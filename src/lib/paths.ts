@@ -32,6 +32,8 @@ export const paths = {
   profile: '/profile',
   // « Modifier ma fiche » d'un compte actif (voir `RequireAuth` dans le routeur).
   profileEdit: '/profile/edit',
+  // Saisie des présences d'un événement (KAN-12, secrétaire et admin).
+  eventAttendances: '/events/:id/attendances',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
 } as const;
@@ -59,6 +61,12 @@ export function getMembersImportReportPath(id: number): string {
 // Chemin de « Modifier la fiche » d'un membre (`paths.memberEdit` est le motif).
 export function getMemberEditPath(id: number): string {
   return `${getMemberPath(id)}/edit`;
+}
+
+// Chemin de la saisie des présences d'un événement (`paths.eventAttendances`
+// est le motif de la route).
+export function getEventAttendancesPath(id: number): string {
+  return `/events/${id}/attendances`;
 }
 
 // Destination d'un compte « en attente » : tant que sa fiche n'est pas

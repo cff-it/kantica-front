@@ -1,0 +1,20 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { recordEventAttendances } from '../api/record-event-attendances';
+import { attendanceKeys } from '../keys';
+
+export function useRecordEventAttendances(eventId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (presentMemberIds: number[]) =>
+      recordEventAttendances(eventId, presentMemberIds),
+    // Même raison que `useAssignMemberVoice` : l'échec doit s'afficher tout de
+    // suite, même hors ligne.
+    networkMode: 'always',
+    // La réponse est la liste de saisie à jour : elle remplace celle du cache.
+    onSuccess: (attendance) => {
+      queryClient.setQueryData(attendanceKeys.event(eventId), attendance);
+    },
+  });
+}

@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import { ComingSoon } from '@/components/common/coming-soon';
+import { EventAttendancesPage } from '@/features/attendance';
 import {
   EditProfilePage,
   ForgotPasswordPage,
@@ -204,6 +205,19 @@ export const router = createBrowserRouter([
                 path: paths.memberEdit,
                 element: <MemberEditPage />,
                 handle: { title: 'Modifier la fiche' },
+              },
+            ],
+          },
+          {
+            // Saisie des présences (KAN-12) : secrétaire et admin. Pas encore
+            // de lien d'entrée : l'écran de choix de l'événement attend les
+            // champs que le back doit ajouter (voir CLAUDE.md).
+            element: <RequireRole roles={['admin', 'secretaire']} />,
+            children: [
+              {
+                path: paths.eventAttendances,
+                element: <EventAttendancesPage />,
+                handle: { title: 'Saisie des présences' },
               },
             ],
           },
