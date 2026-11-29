@@ -1100,7 +1100,9 @@ présences » (`AttendanceEntryLink`), **monté pour la secrétaire et l'admin s
   n'est « modifié » que si `setValue` reçoit `shouldDirty` : les présents sont donc écrits **dans l'ordre de la liste
   des membres**, comme la valeur de départ, pour qu'une case cochée puis décochée ne laisse pas la garde armée.
   L'enregistrement réinitialise le formulaire (`form.reset`), ce qui la lève. Le compteur lit `countPresent` (les
-  membres de la liste), pas la longueur du tableau.
+  membres de la liste), pas la longueur du tableau. **404 à l'enregistrement** (événement supprimé entre-temps) :
+  toast « Cet événement n'existe plus. », retour à « Présences » sans confirmation (`leaveWithoutConfirmation`) et
+  aperçu rechargé par `useRecordEventAttendances` : un nouvel essai échouerait pareil.
 - **Vérifié contre le vrai back** (`develop`, PR back 23, comptes secrétaire et membre) à 390 px et 1440 px, en clair
   et en sombre : trois groupes, filtre, pagination, création, saisie puis retour, 422 du jour J, lien absent et
   `/rankings/attendances` renvoyé au Répertoire pour le compte `membre`, onglet actif et titres, « Tout décocher »,

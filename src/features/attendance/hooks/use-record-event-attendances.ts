@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { isNotFoundError } from '@/lib/api-errors';
+
 import { recordEventAttendances } from '../api/record-event-attendances';
 import { attendanceKeys } from '../keys';
 
@@ -20,6 +22,15 @@ export function useRecordEventAttendances(eventId: number) {
       void queryClient.invalidateQueries({
         queryKey: attendanceKeys.overviews(),
       });
+    },
+    // Un événement supprimé entre-temps (404) : l'écran de choix le propose
+    // encore, il est donc rechargé pour qu'il disparaisse.
+    onError: (error) => {
+      if (isNotFoundError(error)) {
+        void queryClient.invalidateQueries({
+          queryKey: attendanceKeys.overviews(),
+        });
+      }
     },
   });
 }

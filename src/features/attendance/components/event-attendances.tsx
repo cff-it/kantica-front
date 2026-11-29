@@ -1,11 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
 import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { isNotFoundError } from '@/lib/api-errors';
+import { paths } from '@/lib/paths';
 
 import { useRecordEventAttendances } from '../hooks/use-record-event-attendances';
 import { attendanceSchema, type AttendanceInput } from '../schemas';
@@ -40,6 +43,7 @@ export function EventAttendances({
   attendance,
 }: EventAttendancesProps) {
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
+  const navigate = useNavigate();
   // La liste affichée ne change que par la réponse d'un enregistrement : un
   // rechargement en arrière-plan ne doit pas réécrire la saisie en cours.
   const [current, setCurrent] = useState(attendance);
@@ -57,7 +61,9 @@ export function EventAttendances({
   // lien, un onglet ou le geste « retour » demandent confirmation tant que la
   // saisie n'est pas enregistrée. L'enregistrement réinitialise le formulaire
   // (`form.reset`), ce qui lève la garde.
-  const { blocker } = useUnsavedChangesGuard(form.formState.isDirty);
+  const { blocker, leaveWithoutConfirmation } = useUnsavedChangesGuard(
+    form.formState.isDirty,
+  );
   const present = new Set(presentIds);
   const { event, members } = current;
   const presentCount = countPresent(members, present);
@@ -107,6 +113,14 @@ export function EventAttendances({
       },
       onError: (error) => {
         toast.error(getAttendanceErrorMessage(error));
+
+        // Un événement supprimé entre-temps (404) : chaque nouvel essai
+        // échouerait pareil et la garde de sortie retiendrait l'utilisateur sur
+        // une saisie devenue inutile. Retour au choix de l'événement, sans
+        // confirmation.
+        if (isNotFoundError(error)) {
+          leaveWithoutConfirmation(() => void navigate(paths.attendances));
+        }
       },
     });
   });

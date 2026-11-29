@@ -160,7 +160,7 @@ export function CreateEventForm({ onCreated }: CreateEventFormProps) {
         error={errors.location?.message}
         {...form.register('location')}
       />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-base text-muted-foreground">
         Les présences se saisissent à partir du jour de l'événement.
       </p>
       {errors.root?.server ? (
