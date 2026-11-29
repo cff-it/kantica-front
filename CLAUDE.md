@@ -834,15 +834,19 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   cantique. »), posé sous le champ, que le front ne peut pas juger lui-même. Un cantique a **au moins une section** :
   obligatoire à l'ajout, et `sections: []` est refusé (422 sur `sections`) à la modification. Le schéma Zod reprend cette
   seconde règle (`songSectionsSchema`, `.min(1)`, même message que le back) : « Enregistrer » ne part pas sans section.
+  **Écart à connaître** : un cantique enregistré avant cette règle et resté sans section ne s'enregistre plus sans en
+  recevoir une, même pour corriger son titre (le formulaire envoie toujours la liste complète et le back refuse `[]` :
+  même comportement des deux côtés, à confirmer côté produit).
   Auteur et référence restent facultatifs. Le front ne reprend pas les bornes de 100 sections et de 5000 caractères par
   texte : le 422 du back s'affiche.
 - **Erreurs** : une 422 est posée sous les champs par `applyServerErrors` (le premier prend le focus). L'erreur de la
   **liste des sections** (liste vide côté client, 422 sur `sections` du back) s'affiche sous l'en-tête « Sections »,
   au-dessus des cartes (`SongSectionsEditor`, `role="alert"`) : l'éditeur lit `errors.sections.root` (forme d'une
   erreur de tableau) puis `errors.sections`, pour couvrir l'erreur du schéma et celle de `setError('sections')`. Elle
-  disparaît à l'ajout d'une section. Le message est relié à la région (`aria-describedby`) et reçoit le focus quand la liste
+  disparaît à l'ajout d'une section. Le message reçoit le focus (`tabIndex={-1}`) quand la liste
   est seule en erreur : React Hook Form n'a alors aucun champ à focaliser, et « Enregistrer » semblerait ne rien faire si
-  le message est hors écran (longue liste). Avec un autre champ en erreur, le focus reste à celui-ci. `sections` fait partie
+  le message est hors écran (longue liste). Il n'a alors pas de `role="alert"` : le lecteur d'écran le lit au focus, il ne
+  l'annoncerait pas deux fois. Avec un autre champ en erreur, le focus reste à celui-ci et le message garde `role="alert"`. `sections` fait partie
   des champs affichés de `getHiddenValidationMessage`, sinon la même
   erreur ressortirait aussi en toast. Une 422 sur un champ que l'écran n'affiche pas (`sections.N.id` : section retirée
   par un autre admin entre-temps) part en toast (`getHiddenValidationMessage`, `utils.ts`) : sinon l'erreur resterait

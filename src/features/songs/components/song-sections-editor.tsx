@@ -45,7 +45,6 @@ export function SongSectionsEditor() {
     name: 'sections',
   });
   const titleId = useId();
-  const errorId = useId();
   const errorRef = useRef<HTMLParagraphElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -137,11 +136,7 @@ export function SongSectionsEditor() {
   };
 
   return (
-    <section
-      aria-labelledby={titleId}
-      aria-describedby={listError ? errorId : undefined}
-      className="flex flex-col gap-4"
-    >
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id={titleId}
@@ -156,8 +151,9 @@ export function SongSectionsEditor() {
       {listError ? (
         <p
           ref={errorRef}
-          id={errorId}
-          role="alert"
+          // Focalisé quand la liste est seule en erreur : le lecteur d'écran
+          // le lit au focus, `role="alert"` l'annoncerait une seconde fois.
+          role={onlyListInvalid ? undefined : 'alert'}
           tabIndex={-1}
           className="text-sm text-destructive"
         >
