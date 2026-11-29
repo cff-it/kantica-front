@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import { ComingSoon } from '@/components/common/coming-soon';
 import {
   AttendanceOverviewPage,
+  AttendanceRankingsPage,
   EventAttendancesPage,
 } from '@/features/attendance';
 import {
@@ -147,9 +148,11 @@ export const router = createBrowserRouter([
             handle: { title: 'Messes' },
           },
           {
+            // « Présences et Classements » : tous les rôles ; l'entrée vers la
+            // saisie des présences n'est montrée qu'à la secrétaire et à l'admin.
             path: paths.rankings,
-            element: <ComingSoon title="Classements" />,
-            handle: { title: 'Classements' },
+            element: <AttendanceRankingsPage />,
+            handle: { title: 'Présences et Classements' },
           },
           {
             element: <RequireRole roles={['admin', 'secretaire']} />,
@@ -213,8 +216,8 @@ export const router = createBrowserRouter([
           },
           {
             // Présences (KAN-12) : secrétaire et admin. « Présences » (choix de
-            // l'événement, création) s'ouvre depuis Profil > Présence et mène à
-            // la saisie d'un événement.
+            // l'événement, création) s'ouvre depuis « Présences et Classements »
+            // et mène à la saisie d'un événement.
             element: <RequireRole roles={['admin', 'secretaire']} />,
             children: [
               {

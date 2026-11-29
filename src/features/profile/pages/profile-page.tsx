@@ -1,22 +1,19 @@
-import { RoleGuard } from '@/components/common/role-guard';
 import { ThemeSwitch } from '@/components/common/theme-switch';
 import { LogoutButton, useCurrentUser } from '@/features/auth';
-import { paths } from '@/lib/paths';
 
 import { ProfileIdentityCard } from '../components/profile-identity-card';
 import {
   ProfileControlRow,
-  ProfileLinkRow,
   ProfileSection,
   ProfileSoonRow,
 } from '../components/profile-section';
 
 // « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
-// « Saisir les présences » ouvre l'écran « Présences » (KAN-12), pour la
-// secrétaire et l'admin seulement. L'historique de présence, les événements et
-// les paiements n'existent pas encore : leurs lignes portent le badge
-// « Bientôt ». « Gestion des rôles », fonction d'admin, est dans Membres et non
-// dans Réglages comme sur la maquette.
+// L'historique de présence, les événements et les paiements n'existent pas
+// encore : leurs lignes portent le badge « Bientôt ». « Gestion des rôles »,
+// fonction d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
+// « Saisir les présences », fonction de la secrétaire et de l'admin, est dans
+// « Présences et Classements » (onglet Classements) et non dans Présence.
 // « Se déconnecter » : en haut à droite dès `lg`, en bas de l'écran en dessous.
 export function ProfilePage() {
   const { data: user } = useCurrentUser();
@@ -39,12 +36,6 @@ export function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start lg:gap-8">
         <ProfileSection title="Présence">
           <ProfileSoonRow label="Mon historique de présence" />
-          <RoleGuard roles={['admin', 'secretaire']}>
-            <ProfileLinkRow
-              label="Saisir les présences"
-              to={paths.attendances}
-            />
-          </RoleGuard>
         </ProfileSection>
         <ProfileSection title="Vie de la chorale">
           <ProfileSoonRow label="Événements" />

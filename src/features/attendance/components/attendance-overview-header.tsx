@@ -12,24 +12,24 @@ const FOCUS_RING =
 // (le bouton « Nouvel événement » n'est monté qu'une fois), deux mises en page
 // par la grille :
 // - mobile : flèche de retour et bouton sur la première ligne, titre dessous ;
-// - web : « Mon profil » sur la première ligne, puis le titre et son bouton à
-//   droite.
+// - web : « Présences et Classements » sur la première ligne, puis le titre et
+//   son bouton à droite.
 export function AttendanceOverviewHeader() {
   return (
     <header className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 lg:gap-y-1">
       <Link
-        to={paths.profile}
-        aria-label="Retour au profil"
+        to={paths.rankings}
+        aria-label="Retour à Présences et Classements"
         className={`col-start-1 row-start-1 -ml-3 flex size-11 items-center justify-center rounded-full lg:hidden ${FOCUS_RING}`}
       >
         <ArrowLeft aria-hidden className="size-6" />
       </Link>
       <Link
-        to={paths.profile}
+        to={paths.rankings}
         className={`col-start-1 row-start-1 -ml-1 hidden min-h-11 items-center gap-1 justify-self-start rounded-lg pr-2 text-base font-semibold text-link lg:inline-flex ${FOCUS_RING}`}
       >
         <ChevronLeft aria-hidden className="size-5" />
-        Mon profil
+        Présences et Classements
       </Link>
       <div className="col-start-2 row-start-1 lg:row-start-2 lg:self-end">
         <CreateEventDialog />

@@ -10,7 +10,8 @@ import { getPageMeta } from '../utils';
 // Écran « Présences » (KAN-12, maquettes
 // 04-Presence-et-classements/{mobile,web}/05 et 04-Choix-evenement-presences) :
 // choix de l'événement dont on saisit les présences, et création d'un
-// événement. Ouvert depuis Profil > Présence > « Saisir les présences ».
+// événement. Ouvert depuis « Présences et Classements » > « Saisir les
+// présences ».
 export function AttendanceOverviewPage() {
   const filters = useAttendanceFilters();
   const overview = useAttendanceOverview(filters.query);
