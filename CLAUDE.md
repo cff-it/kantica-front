@@ -809,8 +809,9 @@ et `09-Import-membres-verification`. Entrée : bouton « Importer (Excel) » (`I
 
 Routes `/songs/new` (`paths.songNew`, `SongCreatePage`) et `/songs/:id/edit` (`paths.songEdit`, `SongEditPage`), sous
 `RequireRole` (`admin`). Maquettes `03-Repertoire-et-voix/{mobile/04,web/03}-Edition-cantique-admin`. Tickets KAN-4
-(US-02, les sections ; il a absorbé KAN-67) et KAN-13 (US-01, l'ajout : le formulaire livré ici en couvre l'essentiel,
-il reste le thème, voir « Écarts »).
+(US-02, les sections ; il a absorbé KAN-67) et KAN-13 (US-01, l'ajout : le formulaire livré ici en couvre l'essentiel ;
+les réponses du 29 novembre, référence unique et au moins une section, sont reprises ; il reste le thème, voir
+« Écarts »).
 
 - **Formulaire** (`SongForm`, une seule arborescence, bascule `lg`) : Titre (obligatoire), Auteur et Référence
   (`SongInfoCard`), puis `SongSectionsEditor`, enregistrés d'un seul appel (`POST /songs` ou `PUT /songs/{id}`,
@@ -827,11 +828,23 @@ il reste le thème, voir « Écarts »).
   `notes` (absentes de la maquette) repartent telles qu'enregistrées, sinon le back les efface. La liste des sections
   est complète et ordonnée : l'ordre envoyé est la position, une section sans `id` est créée, une section absente de
   la liste est supprimée. `text` est obligatoire.
-- **Erreurs** : une 422 est posée sous les champs par `applyServerErrors` (le premier prend le focus). Une 422 sur un
-  champ que l'écran n'affiche pas (`sections.N.id` : section retirée par un autre admin entre-temps) part en toast
-  (`getHiddenValidationMessage`, `utils.ts`) : sinon l'erreur resterait invisible et chaque essai échouerait pareil. 403
-  et autres erreurs : toast. `useCreateSong` et `useUpdateSong` sont en `networkMode: 'always'` et invalident
-  `songKeys.all`.
+- **Règles du 29 novembre (KAN-13)** : la **référence est unique** dans le répertoire (comparaison exacte après retrait
+  des espaces : « 041 » et « 41 » sont deux références ; un cantique sans référence n'en réserve aucune), à l'ajout
+  comme à la modification ; le doublon revient en 422 sur `reference` (« Cette référence est déjà utilisée par un autre
+  cantique. »), posé sous le champ, que le front ne peut pas juger lui-même. Un cantique a **au moins une section** :
+  obligatoire à l'ajout, et `sections: []` est refusé (422 sur `sections`) à la modification. Le schéma Zod reprend cette
+  seconde règle (`songSectionsSchema`, `.min(1)`, même message que le back) : « Enregistrer » ne part pas sans section.
+  Auteur et référence restent facultatifs. Le front ne reprend pas les bornes de 100 sections et de 5000 caractères par
+  texte : le 422 du back s'affiche.
+- **Erreurs** : une 422 est posée sous les champs par `applyServerErrors` (le premier prend le focus). L'erreur de la
+  **liste des sections** (liste vide côté client, 422 sur `sections` du back) s'affiche sous l'en-tête « Sections »,
+  au-dessus des cartes (`SongSectionsEditor`, `role="alert"`) : l'éditeur lit `errors.sections.root` (forme d'une
+  erreur de tableau) puis `errors.sections`, pour couvrir l'erreur du schéma et celle de `setError('sections')`. Elle
+  disparaît à l'ajout d'une section. `sections` fait partie des champs affichés de `getHiddenValidationMessage`, sinon la même
+  erreur ressortirait aussi en toast. Une 422 sur un champ que l'écran n'affiche pas (`sections.N.id` : section retirée
+  par un autre admin entre-temps) part en toast (`getHiddenValidationMessage`, `utils.ts`) : sinon l'erreur resterait
+  invisible et chaque essai échouerait pareil. 403 et autres erreurs : toast. `useCreateSong` et `useUpdateSong` sont en
+  `networkMode: 'always'` et invalident `songKeys.all`.
 - **Chargement à la modification** (revue de la PR) : `useSong` est en `networkMode: 'always'` (hors ligne, l'erreur et
   « Réessayer » s'affichent au lieu d'un « Chargement » sans fin) et en `refetchOnMount: 'always'`. Le formulaire ne
   lit ses valeurs de départ qu'au montage et le PUT est complet : un cache encore frais (`staleTime` de 30 s) ferait
@@ -911,6 +924,17 @@ il reste le thème, voir « Écarts »).
   d'une navigation sans effet (déduit du code, pas reproduit à l'écran). Le long libellé « Quitter sans enregistrer »
   tient sur une ligne jusqu'à 320 px (texte de 162 px dans un bouton de 272 px, 56 px de haut). Numéro de section :
   `0x10`, `1e2`, `1,5`, `-2`, `0` et `1000` refusés, `12` et `007` acceptés.
+- **Vérifié contre le vrai back** (KAN-13, `develop` du back avec la PR 24, base de dev, compte admin) à 1440 px en
+  sombre et à 390 px en clair : titre seul, sans section, message « Un cantique doit avoir au moins une section. »
+  sous l'en-tête « Sections » et aucune requête ; l'erreur disparaît à l'ajout d'une section ; référence `CFF-001`
+  déjà prise : 422 réel sous « Référence » (focus, `aria-invalid`, pas de toast, formulaire conservé) ; enregistrement
+  valide (201, toast, retour au répertoire) ; modification avec toutes les sections supprimées : refus côté client,
+  aucun PUT ; vrai 422 du back sur `sections` (liste vide forcée dans le corps du PUT depuis la page) : le message du
+  back s'affiche dans l'éditeur, sans toast en double. À 390 px, le message est à 333 px du haut, hors de la barre
+  d'envoi, sans défilement horizontal. **La migration de l'index unique** (`add_unique_reference_to_songs_table`) **n'était
+  pas jouée** sur la base de dev : la règle de validation suffit au doublon, l'index ne couvre que la course entre deux
+  envois simultanés (non testée). **Non vérifié** à l'écran : le mode sombre en mobile, le mode clair en web, le 403.
+  Le cantique de test a été supprimé de la base.
 
 ---
 
@@ -1245,6 +1269,8 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      « Répertoire »)
    - [x] KAN-4 (US-02, absorbe KAN-67) : sections d'un cantique, dans le formulaire d'ajout et de modification (voir
      « Formulaire d'un cantique et sections »)
+   - [x] KAN-13 : référence unique (422 sous le champ) et au moins une section (règle Zod, erreur sous « Sections »),
+     voir « Formulaire d'un cantique et sections »
    - [ ] KAN-13 : thème liturgique du formulaire (avec KAN-23), reste de l'ajout d'un cantique
    - [ ] KAN-18 : pastilles de thème (filtres, couleur, colonne Thème), avec KAN-23
    - [ ] KAN-25 : fiche du cantique (`/songs/:id`, « Bientôt » pour l'instant), avec le crayon qui ouvre

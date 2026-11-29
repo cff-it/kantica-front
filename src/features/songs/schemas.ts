@@ -29,15 +29,24 @@ export const songSectionSchema = z.object({
   text: z.string().trim().min(1, 'Le texte de la section est obligatoire.'),
 });
 
-// Liste ordonnée des sections : le back accepte un cantique sans paroles
-// (SongRequest : `sections` facultatif), aucune section n'est exigée.
-export const songSectionsSchema = z.array(songSectionSchema);
+// Message de la règle « au moins une section » du back (`sections.required` et
+// `sections.min` de SongRequest, KAN-13).
+const SECTIONS_REQUIRED_MESSAGE =
+  'Un cantique doit avoir au moins une section.';
+
+// Liste ordonnée des sections : un cantique a au moins une section, à l'ajout
+// comme à la modification (le back refuse une liste vide en 422 sur `sections`).
+export const songSectionsSchema = z
+  .array(songSectionSchema)
+  .min(1, SECTIONS_REQUIRED_MESSAGE);
 
 export type SongSectionInput = z.infer<typeof songSectionSchema>;
 
 // SongRequest : titre obligatoire (255 caractères au plus), auteur (255) et
-// référence (50) facultatifs, puis les sections. Un champ facultatif vide reste
-// une chaîne vide dans le formulaire et part en `null` (voir `toSongInput`).
+// référence (50) facultatifs, puis au moins une section. Un champ facultatif
+// vide reste une chaîne vide dans le formulaire et part en `null` (voir
+// `toSongInput`). L'unicité de la référence se juge côté back : le 422 est posé
+// sous le champ.
 // Maquette 03-Repertoire-et-voix, « Édition cantique » : le thème liturgique
 // n'est pas saisi (hors `SongRequest`, il arrive avec KAN-23).
 export const songFormSchema = z.object({

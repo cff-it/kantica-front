@@ -22,10 +22,19 @@ const ADD_BUTTON_CLASS =
 // Liste des sections d'un cantique (maquette 03-Repertoire-et-voix, « Édition
 // cantique ») : une carte par section, flèches haut / bas pour réordonner,
 // ajout en bas de liste et suppression avec confirmation. L'ordre affiché est
-// l'ordre envoyé à l'API (voir `toSectionsPayload`). À poser dans le
-// `FormProvider` du cantique, dont le schéma contient `songSectionsSchema`.
+// l'ordre envoyé à l'API (voir `toSectionsPayload`). Un cantique a au moins une
+// section : le refus (liste vide, côté client ou 422 du back) s'affiche sous
+// l'en-tête, au-dessus des cartes. À poser dans le `FormProvider` du cantique,
+// dont le schéma contient `songSectionsSchema`.
 export function SongSectionsEditor() {
-  const { control } = useSongForm();
+  const {
+    control,
+    formState: { errors },
+  } = useSongForm();
+  // Erreur de la liste elle-même : `root` pour le schéma Zod (React Hook Form
+  // range ainsi l'erreur d'un tableau), le champ `sections` pour une 422 posée
+  // par `applyServerErrors`.
+  const listError = errors.sections?.root?.message ?? errors.sections?.message;
   const { fields, append, move, remove } = useFieldArray({
     control,
     name: 'sections',
@@ -121,6 +130,11 @@ export function SongSectionsEditor() {
           {getSectionCountLabel(fields.length)}
         </p>
       </div>
+      {listError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {listError}
+        </p>
+      ) : null}
       {fields.length > 0 ? (
         <ol ref={listRef} className="flex flex-col gap-3.5">
           {fields.map((field, index) => (
