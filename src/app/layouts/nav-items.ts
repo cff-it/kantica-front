@@ -13,6 +13,9 @@ import type { Role } from '@/types';
 export type NavItem = {
   to: string;
   label: string;
+  // Libellé court de la barre d'onglets mobile, trop étroite pour `label`
+  // (cinq onglets sur 390 px). Absent : `label`.
+  shortLabel?: string;
   icon: LucideIcon;
   // Absent : l'onglet est visible par tous les rôles.
   roles?: Role[];
@@ -26,7 +29,15 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: paths.songs, label: 'Répertoire', icon: BookOpen },
   { to: paths.masses, label: 'Messes', icon: CalendarDays },
-  { to: paths.rankings, label: 'Classements', icon: Trophy },
+  // « Présences et Classements » : saisie des présences (secrétaire et admin,
+  // KAN-12) et, plus tard, classements. Les sous-écrans des présences sont sous
+  // `/rankings`, l'onglet reste donc actif dessus.
+  {
+    to: paths.rankings,
+    label: 'Présences et Classements',
+    shortLabel: 'Classements',
+    icon: Trophy,
+  },
   {
     to: paths.members,
     label: 'Membres',

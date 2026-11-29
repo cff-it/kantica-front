@@ -34,10 +34,14 @@ export function AppLayout() {
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="mx-auto flex max-w-xl">
-          {items.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, shortLabel, icon: Icon }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
+                // Le texte visible est le libellé court quand il existe : le nom
+                // accessible reste le libellé complet (« Présences et
+                // Classements »), qui contient le texte visible.
+                aria-label={shortLabel ? label : undefined}
                 className={({ isActive }) =>
                   cn(
                     'relative flex min-h-(--tabbar-item-height)',
@@ -57,7 +61,7 @@ export function AppLayout() {
                       />
                     ) : null}
                     <Icon className="size-6" aria-hidden />
-                    {label}
+                    {shortLabel ?? label}
                   </>
                 )}
               </NavLink>

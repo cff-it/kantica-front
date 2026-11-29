@@ -8,10 +8,12 @@ import {
   ProfileSoonRow,
 } from '../components/profile-section';
 
-// « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil). Les
-// écrans de présence, d'événements et de paiements n'existent pas encore :
-// leurs lignes portent le badge « Bientôt ». « Gestion des rôles », fonction
-// d'admin, est dans Membres et non dans Réglages comme sur la maquette.
+// « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
+// L'historique de présence, les événements et les paiements n'existent pas
+// encore : leurs lignes portent le badge « Bientôt ». « Gestion des rôles »,
+// fonction d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
+// « Saisir les présences », fonction de la secrétaire et de l'admin, est dans
+// « Présences et Classements » (onglet Classements) et non dans Présence.
 // « Se déconnecter » : en haut à droite dès `lg`, en bas de l'écran en dessous.
 export function ProfilePage() {
   const { data: user } = useCurrentUser();
@@ -34,7 +36,6 @@ export function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start lg:gap-8">
         <ProfileSection title="Présence">
           <ProfileSoonRow label="Mon historique de présence" />
-          <ProfileSoonRow label="Saisir les présences" />
         </ProfileSection>
         <ProfileSection title="Vie de la chorale">
           <ProfileSoonRow label="Événements" />

@@ -50,7 +50,8 @@ src/
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4)
 │   ├── masses/               # Messes + PPTX (lot ultérieur)
-│   └── attendance/           # Présences + classements (lot ultérieur)
+│   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
+│                             # présences (KAN-12) ; classements (lot ultérieur)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -440,6 +441,12 @@ La source de vérité est `app/layouts/nav-items.ts`.
 |---|---|
 | `membre` | Répertoire, Messes, Classements, Profil |
 | `secretaire`, `admin` | Répertoire, Messes, Classements, Membres, Profil |
+
+L'onglet « Classements » s'appelle **« Présences et Classements »** (titre de l'écran, onglet du navigateur,
+barre latérale web) : la saisie des présences y est rangée (voir « Présences et Classements »). La barre d'onglets
+mobile garde le libellé court « Classements » (`shortLabel` de `nav-items.ts`) : cinq onglets ne tiennent pas sur
+390 px avec le nom complet. Le nom accessible de l'onglet reste le libellé complet (`aria-label` posé par `AppLayout`
+quand `shortLabel` existe) : un lecteur d'écran annonce « Présences et Classements ».
 
 Événements et Paiements sont rangés dans Profil (« Vie de la chorale », badge « Bientôt ») en attendant leurs
 écrans. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y inventer d'interface.
@@ -915,11 +922,12 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
 - **Carte d'identité** (`ProfileIdentityCard`) : initiales, nom (fiche, sinon compte), badges de voix et de rôle ;
   dès `lg`, email et téléphones à droite (« email · +261 … »).
 - **Sections** (`ProfileSection`, titre au-dessus de la carte sous `lg`, dans la carte dès `lg` ; trois colonnes
-  dès `lg`) : Présence (« Mon historique de présence », « Saisir les présences ») et Vie de la chorale
-  (« Événements », « Paiements ») sont des lignes « Bientôt » sans lien (`ProfileSoonRow`) : leurs écrans
-  n'existent pas. Qui verra « Saisir les présences » reste à définir avec le lot 4. Réglages : « Mode sombre »
-  (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la maquette : c'est
-  une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026).
+  dès `lg`) : Présence (« Mon historique de présence ») et Vie de la chorale (« Événements », « Paiements »)
+  sont des lignes « Bientôt » sans lien (`ProfileSoonRow`) : leurs écrans n'existent pas. Réglages : « Mode
+  sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
+  maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
+  présences » n'y est pas non plus** : c'est une fonction de la secrétaire et de l'admin, rangée dans « Présences
+  et Classements » (décision du 29 novembre 2026).
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
   pas de lien « Modifier ma fiche » (absent de la maquette, voir KAN-59).
@@ -1028,6 +1036,84 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   retiré puis rendu au compte `membre@scenarios.kantica.test`), « Membre introuvable » toujours affiché après le passage à
   `lib/api-errors.ts`. **Non vérifié** à l'écran : le hors-ligne (`networkMode: 'always'`).
 
+## Présences et Classements
+
+Onglet « Classements » de la navigation, renommé « Présences et Classements » (décision du 29 novembre 2026 : la
+saisie des présences est rattachée à la feature des classements, et non au Profil comme sur la maquette). Route
+`/rankings` (`paths.rankings`, `AttendanceRankingsPage` de `features/attendance`), pour tous les rôles : les
+classements arrivent dans un lot ultérieur (une phrase le dit). La section « Présences » porte le lien « Saisir les
+présences » (`AttendanceEntryLink`), **monté pour la secrétaire et l'admin seulement** (`RoleGuard`). Maquettes
+`04-Presence-et-classements/{mobile,web}`, ticket KAN-12 (US-11).
+
+- **Routes** (`RequireRole` : `admin`, `secretaire`), **sous `/rankings`** pour que l'onglet reste actif (`NavLink`
+  compare les préfixes) : `/rankings/attendances` (`paths.attendances`, `AttendanceOverviewPage`, « Présences » :
+  choix de l'événement) et `/rankings/attendances/:id` (`paths.eventAttendances`, `getEventAttendancesPath(id)`,
+  `EventAttendancesPage` : saisie). Retours : « Présences » renvoie à « Présences et Classements », la saisie à
+  « Présences ». Un identifiant illisible (`parseEventId`) ou une 404 affiche `EventNotFound` ; un 403 un message
+  dédié ; toute autre erreur « Réessayer » (`EventAttendancesLoader`).
+- **Back** : `GET /api/events/attendance-overview?type=&page=` (trois groupes : « À saisir », « À venir » (10 au
+  plus) et « Déjà saisis » (20 par page) ; **seul « Déjà saisis » est paginé**, le back renvoie les trois groupes à
+  chaque page : le front n'affiche « À saisir » et « À venir » qu'en page 1), `POST /api/events` (201 ; 422 par
+  champ `type`, `name`, `date_start`, `location`), `GET` et `PUT /api/events/{id}/attendances` (le PUT envoie
+  `present_member_ids`, la liste **complète** des présents, vide pour personne ; idempotent ; la réponse est la liste
+  à jour). 403 pour un autre rôle. **Règle du jour J** : le back refuse (422, clé `event`) la liste d'un événement
+  pas encore ouvert ; l'écran affiche la raison du back et « Retour aux présences », sans « Réessayer ». Types
+  calqués sur les Resources (`types.ts`, snake_case).
+- **Heure de la chorale** : le back répond en UTC mais le jour d'un événement se lit à l'heure de la chorale
+  (`Indian/Antananarivo`, `utils.ts`) : les dates s'affichent à cette heure quel que soit le fuseau de l'appareil,
+  et la date et l'heure saisies dans « Nouvel événement » s'y lisent aussi (15:00 donne 12:00 UTC en base).
+- **Choix de l'événement** (maquettes `05` mobile, `04` web) : filtre de type en pastilles (Tous, Répétitions,
+  Messes, Concerts, comme la maquette : pas « Autres »), qui ramène à la page 1 (`useAttendanceFilters`) et défilent
+  à 390 px ; groupes avec leur compteur ; pendant un changement de filtre ou de page, les groupes précédents restent
+  affichés, estompés (`keepPreviousData`) ; page devenue trop grande : `usePageInRange` comme les autres listes.
+  `useAttendanceOverview` est en `networkMode: 'always'`. Une saisie ou une création recharge l'aperçu
+  (`attendanceKeys.overviews()`).
+- **Nouvel événement** (`CreateEventDialog`, maquettes `06` mobile et `05` web) : feuille en bas sur mobile, fenêtre
+  centrée dès `md`. Type en pastilles (`EventTypePicker`), intitulé prérempli par le type (vide pour « Autre »), date
+  et heure, lieu facultatif ; départ : une répétition le jour même à 15 h. **Champs natifs** `type="date"` et
+  `type="time"` : le sélecteur partagé (`DatePickerDialog`) est borné à aujourd'hui, alors qu'un événement se crée
+  surtout à venir. `date_start` part en « 2026-12-05 15:00 ». Une 422 est posée sous le champ ; celle de `date_start`
+  (date et heure en un seul champ côté back, message du genre « La date et l'heure de l'événement ne sont pas
+  valides. ») vise le couple : elle s'affiche sous la rangée date et heure (`root.dateStart`), le focus va à la date
+  et elle s'efface quand l'un des deux champs change. Toast « Événement créé. » au succès. `useCreateEvent` est en `networkMode: 'always'`.
+- **Saisie** (`EventAttendances`, maquettes `01-Saisie-presences`) : un formulaire RHF porte `present_member_ids` ;
+  deux mises en page, une seule montée (`useMediaQuery`) : liste plate sous `lg` (pastille de voix à droite), cartes
+  par voix dès `lg` (Soprano, Alto, Ténor, Basse avec « présents / membres » de la voix ; quatre colonnes dès `xl`,
+  deux en dessous). Toute la ligne est l'étiquette de la case (64 px, 56 px dès `lg`). Compteur « 5 / 9 présents »
+  mis à jour à chaque case. « **Tout cocher** » et « **Tout décocher** » (grisé quand personne n'est coché ; tous deux
+  grisés pendant l'envoi) portent sur **tous** les membres, même pendant une recherche.
+- **Recherche** (`AttendanceSearch`, enveloppe `SearchField`) : prénom, nom **ou surnom**, sans casse ni accents,
+  plusieurs mots dans n'importe quel ordre (`filterMembers` de `utils.ts`). Elle ne filtre que l'affichage : les cases
+  cochées, le compteur et les compteurs par voix restent ceux de tous les membres. Aucun résultat : « Aucun membre
+  ne correspond à « … » ». Le champ est dans le `<form>` : **Entrée ne l'envoie pas** (elle ferme seulement le clavier
+  du mobile), sinon elle enregistrerait les présences.
+- **Surnom** : `nick_name` (colonne `users.nick_name`) s'affiche **entre parenthèses** après le nom et se cherche.
+  **`EventAttendanceResource` ne le renvoie pas encore** : le champ est optionnel dans `AttendanceMember` et, tant
+  que le back ne l'ajoute pas, rien ne s'affiche et la recherche ne le trouve pas. Côté back, il suffit de l'ajouter
+  à chaque membre de la Resource (`'nick_name' => $member->nick_name`).
+- **Enregistrement** : `useRecordEventAttendances` (`networkMode: 'always'`) met la réponse en cache et recharge
+  l'aperçu ; l'écran reste ouvert sur la liste à jour (la saisie se corrige tout de suite), toast « Présences
+  enregistrées. ». `useEventAttendances` est en `gcTime: 0` et `staleTime: Infinity` : un rechargement en arrière-plan
+  ne doit pas réécrire la saisie en cours. Une 422 donne la raison du back en toast, réseau et 5xx « Réessayez ».
+- **Garde de sortie** : comme le formulaire de cantique, `useUnsavedChangesGuard` et `UnsavedChangesDialog`
+  demandent confirmation (lien, onglet, geste « retour ») tant que des cases ne sont pas enregistrées. Le formulaire
+  n'est « modifié » que si `setValue` reçoit `shouldDirty` : les présents sont donc écrits **dans l'ordre de la liste
+  des membres**, comme la valeur de départ, pour qu'une case cochée puis décochée ne laisse pas la garde armée.
+  L'enregistrement réinitialise le formulaire (`form.reset`), ce qui la lève. Le compteur lit `countPresent` (les
+  membres de la liste), pas la longueur du tableau. **404 à l'enregistrement** (événement supprimé entre-temps) :
+  toast « Cet événement n'existe plus. », retour à « Présences » sans confirmation (`leaveWithoutConfirmation`) et
+  aperçu rechargé par `useRecordEventAttendances` : un nouvel essai échouerait pareil.
+- **Vérifié contre le vrai back** (`develop`, PR back 23, comptes secrétaire et membre) à 390 px et 1440 px, en clair
+  et en sombre : trois groupes, filtre, pagination, création, saisie puis retour, 422 du jour J, lien absent et
+  `/rankings/attendances` renvoyé au Répertoire pour le compte `membre`, onglet actif et titres, « Tout décocher »,
+  recherche (Entrée sans requête), garde de sortie (confirmation, « Rester », « Quitter sans enregistrer », garde
+  levée après un enregistrement dont le PUT était détourné en GET pour ne rien écrire). Le **surnom** n'a été vérifié qu'avec une réponse modifiée dans le navigateur (le
+  back ne l'envoie pas). **Non vérifié** à l'écran : le compte admin, les toasts 403 et d'erreur réseau, « Annuler ».
+- **Écarts et restes** : l'en-tête de la saisie n'affiche pas le type de l'événement (le back ne renvoie que `id`,
+  `name`, `date_start` : tâche laissée ouverte, KAN-12) ; pas de repère des comptes en attente (pas de `status` par
+  membre dans la Resource, la maquette en marque un) ; le fond grisé de la maquette mobile n'est pas reproduit ;
+  « Autres » n'est pas dans les filtres (comme la maquette).
+
 ## Docker
 
 Fichiers : `Dockerfile` (multi-étapes), `docker-compose.yml`, `nginx.conf`, `.dockerignore`.
@@ -1084,6 +1170,18 @@ npm run dev      # Vite hors Docker (http://localhost:5173)
 npm run build    # tsc -b puis vite build
 npm run lint     # ESLint
 ```
+
+---
+
+## Tickets (Notion)
+
+Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numéro de ticket (ex. « KAN-12 ») :
+
+1. Retrouver et lire le ticket dans Notion (`notion-search`, puis `notion-fetch`).
+2. Traiter les tâches **frontend** du ticket, et elles seules : les tâches du back sont laissées de côté.
+3. Commiter le travail (`npm run lint` et `npm run build` doivent passer, voir « Style de code »).
+4. Cocher dans le ticket Notion les tâches frontend traitées, une fois le commit fait. Ne jamais cocher une
+   tâche non faite, ni une tâche du back.
 
 ---
 
@@ -1151,3 +1249,8 @@ npm run lint     # ESLint
    - [ ] KAN-18 : pastilles de thème (filtres, couleur, colonne Thème), avec KAN-23
    - [ ] KAN-25 : fiche du cantique (`/songs/:id`, « Bientôt » pour l'instant), avec le crayon qui ouvre
      `/songs/:id/edit` (écran déjà construit, sans lien d'entrée)
+5. Lot 4
+   - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
+     et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
+   - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni
+     l'un ni l'autre)
