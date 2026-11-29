@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
+import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 
 import { useRecordEventAttendances } from '../hooks/use-record-event-attendances';
 import { attendanceSchema, type AttendanceInput } from '../schemas';
 import type { EventAttendance } from '../types';
 import {
+  countPresent,
   filterMembers,
   formatEventDay,
   getAttendanceErrorMessage,
@@ -50,28 +53,46 @@ export function EventAttendances({
     control: form.control,
     name: 'present_member_ids',
   });
+  // Des dizaines de cases cochées seraient perdues en quittant l'écran : un
+  // lien, un onglet ou le geste « retour » demandent confirmation tant que la
+  // saisie n'est pas enregistrée. L'enregistrement réinitialise le formulaire
+  // (`form.reset`), ce qui lève la garde.
+  const { blocker } = useUnsavedChangesGuard(form.formState.isDirty);
   const present = new Set(presentIds);
   const { event, members } = current;
+  const presentCount = countPresent(members, present);
   const saving = recordAttendances.isPending;
 
-  const setPresent = (memberId: number, checked: boolean) => {
+  // Écrit les présents dans l'ordre de la liste des membres, comme la valeur de
+  // départ : une case cochée puis décochée ramène le même tableau, donc le
+  // formulaire n'est plus « modifié » (`shouldDirty` compare les tableaux dans
+  // l'ordre). Un identifiant absent de la liste est écarté.
+  const setPresentIds = (ids: ReadonlySet<number>) => {
     form.setValue(
       'present_member_ids',
-      checked
-        ? [...presentIds, memberId]
-        : presentIds.filter((id) => id !== memberId),
+      members.filter((member) => ids.has(member.id)).map((member) => member.id),
+      { shouldDirty: true },
     );
+  };
+
+  const setPresent = (memberId: number, checked: boolean) => {
+    const next = new Set(present);
+
+    if (checked) {
+      next.add(memberId);
+    } else {
+      next.delete(memberId);
+    }
+
+    setPresentIds(next);
   };
 
   const checkAll = () => {
-    form.setValue(
-      'present_member_ids',
-      members.map((member) => member.id),
-    );
+    setPresentIds(new Set(members.map((member) => member.id)));
   };
 
   const uncheckAll = () => {
-    form.setValue('present_member_ids', []);
+    setPresentIds(new Set());
   };
 
   // Après l'enregistrement, l'écran reste ouvert sur la liste à jour (celle du
@@ -104,38 +125,44 @@ export function EventAttendances({
   );
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="space-y-6 pb-24 lg:space-y-8 lg:pb-0"
-    >
-      <AttendanceHeader
-        eventName={event.name}
-        dayLabel={formatEventDay(event.date_start)}
-        present={presentIds.length}
-        total={members.length}
-        allChecked={presentIds.length === members.length}
-        saving={saving}
-        onCheckAll={checkAll}
-        onUncheckAll={uncheckAll}
-      />
-      {members.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">
-          Aucun membre actif à pointer.
-        </p>
-      ) : (
-        <>
-          <AttendanceSearch value={search} onChange={setSearch} />
-          {visibleMembers.length === 0 ? (
-            <p role="status" className="py-12 text-center text-muted-foreground">
-              Aucun membre ne correspond à « {search.trim()} ».
-            </p>
-          ) : (
-            list
-          )}
-        </>
-      )}
-      <AttendanceSubmitBar saving={saving} />
-    </form>
+    <>
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="space-y-6 pb-24 lg:space-y-8 lg:pb-0"
+      >
+        <AttendanceHeader
+          eventName={event.name}
+          dayLabel={formatEventDay(event.date_start)}
+          present={presentCount}
+          total={members.length}
+          allChecked={presentCount === members.length}
+          saving={saving}
+          onCheckAll={checkAll}
+          onUncheckAll={uncheckAll}
+        />
+        {members.length === 0 ? (
+          <p className="py-12 text-center text-muted-foreground">
+            Aucun membre actif à pointer.
+          </p>
+        ) : (
+          <>
+            <AttendanceSearch value={search} onChange={setSearch} />
+            {visibleMembers.length === 0 ? (
+              <p
+                role="status"
+                className="py-12 text-center text-muted-foreground"
+              >
+                Aucun membre ne correspond à « {search.trim()} ».
+              </p>
+            ) : (
+              list
+            )}
+          </>
+        )}
+        <AttendanceSubmitBar saving={saving} />
+      </form>
+      <UnsavedChangesDialog blocker={blocker} />
+    </>
   );
 }

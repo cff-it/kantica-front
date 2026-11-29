@@ -1092,10 +1092,17 @@ présences » (`AttendanceEntryLink`), **monté pour la secrétaire et l'admin s
   l'aperçu ; l'écran reste ouvert sur la liste à jour (la saisie se corrige tout de suite), toast « Présences
   enregistrées. ». `useEventAttendances` est en `gcTime: 0` et `staleTime: Infinity` : un rechargement en arrière-plan
   ne doit pas réécrire la saisie en cours. Une 422 donne la raison du back en toast, réseau et 5xx « Réessayez ».
+- **Garde de sortie** : comme le formulaire de cantique, `useUnsavedChangesGuard` et `UnsavedChangesDialog`
+  demandent confirmation (lien, onglet, geste « retour ») tant que des cases ne sont pas enregistrées. Le formulaire
+  n'est « modifié » que si `setValue` reçoit `shouldDirty` : les présents sont donc écrits **dans l'ordre de la liste
+  des membres**, comme la valeur de départ, pour qu'une case cochée puis décochée ne laisse pas la garde armée.
+  L'enregistrement réinitialise le formulaire (`form.reset`), ce qui la lève. Le compteur lit `countPresent` (les
+  membres de la liste), pas la longueur du tableau.
 - **Vérifié contre le vrai back** (`develop`, PR back 23, comptes secrétaire et membre) à 390 px et 1440 px, en clair
   et en sombre : trois groupes, filtre, pagination, création, saisie puis retour, 422 du jour J, lien absent et
   `/rankings/attendances` renvoyé au Répertoire pour le compte `membre`, onglet actif et titres, « Tout décocher »,
-  recherche (Entrée sans requête). Le **surnom** n'a été vérifié qu'avec une réponse modifiée dans le navigateur (le
+  recherche (Entrée sans requête), garde de sortie (confirmation, « Rester », « Quitter sans enregistrer », garde
+  levée après un enregistrement dont le PUT était détourné en GET pour ne rien écrire). Le **surnom** n'a été vérifié qu'avec une réponse modifiée dans le navigateur (le
   back ne l'envoie pas). **Non vérifié** à l'écran : le compte admin, les toasts 403 et d'erreur réseau, « Annuler ».
 - **Écarts et restes** : l'en-tête de la saisie n'affiche pas le type de l'événement (le back ne renvoie que `id`,
   `name`, `date_start` : tâche laissée ouverte, KAN-12) ; pas de repère des comptes en attente (pas de `status` par
