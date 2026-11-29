@@ -840,7 +840,10 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   **liste des sections** (liste vide côté client, 422 sur `sections` du back) s'affiche sous l'en-tête « Sections »,
   au-dessus des cartes (`SongSectionsEditor`, `role="alert"`) : l'éditeur lit `errors.sections.root` (forme d'une
   erreur de tableau) puis `errors.sections`, pour couvrir l'erreur du schéma et celle de `setError('sections')`. Elle
-  disparaît à l'ajout d'une section. `sections` fait partie des champs affichés de `getHiddenValidationMessage`, sinon la même
+  disparaît à l'ajout d'une section. Le message est relié à la région (`aria-describedby`) et reçoit le focus quand la liste
+  est seule en erreur : React Hook Form n'a alors aucun champ à focaliser, et « Enregistrer » semblerait ne rien faire si
+  le message est hors écran (longue liste). Avec un autre champ en erreur, le focus reste à celui-ci. `sections` fait partie
+  des champs affichés de `getHiddenValidationMessage`, sinon la même
   erreur ressortirait aussi en toast. Une 422 sur un champ que l'écran n'affiche pas (`sections.N.id` : section retirée
   par un autre admin entre-temps) part en toast (`getHiddenValidationMessage`, `utils.ts`) : sinon l'erreur resterait
   invisible et chaque essai échouerait pareil. 403 et autres erreurs : toast. `useCreateSong` et `useUpdateSong` sont en
@@ -934,7 +937,10 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   d'envoi, sans défilement horizontal. **La migration de l'index unique** (`add_unique_reference_to_songs_table`) **n'était
   pas jouée** sur la base de dev : la règle de validation suffit au doublon, l'index ne couvre que la course entre deux
   envois simultanés (non testée). **Non vérifié** à l'écran : le mode sombre en mobile, le mode clair en web, le 403.
-  Le cantique de test a été supprimé de la base.
+  Le cantique de test a été supprimé de la base. **Revérifié après la revue de la PR** (focus du message de la liste) à
+  390 px en clair : titre seul, focus sur le message ; liste de 8 sections, page défilée tout en bas (2211 px sur 3055),
+  « Enregistrer » avec un vrai 422 du back sur `sections` : le message revient à l'écran, focalisé, sans toast ; titre et
+  liste vides ensemble : le focus reste sur « Titre ». Rien n'a été écrit en base.
 
 ---
 

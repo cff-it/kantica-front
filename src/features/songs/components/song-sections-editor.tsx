@@ -29,17 +29,24 @@ const ADD_BUTTON_CLASS =
 export function SongSectionsEditor() {
   const {
     control,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = useSongForm();
   // Erreur de la liste elle-même : `root` pour le schéma Zod (React Hook Form
   // range ainsi l'erreur d'un tableau), le champ `sections` pour une 422 posée
   // par `applyServerErrors`.
   const listError = errors.sections?.root?.message ?? errors.sections?.message;
+  // La liste est seule en erreur : aucun champ n'a de référence que React Hook
+  // Form puisse focaliser, c'est à l'éditeur de montrer le message.
+  const onlyListInvalid =
+    Boolean(listError) &&
+    Object.keys(errors).every((field) => field === 'sections');
   const { fields, append, move, remove } = useFieldArray({
     control,
     name: 'sections',
   });
   const titleId = useId();
+  const errorId = useId();
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   // Élément à focaliser une fois la liste redessinée. Déplacer une carte
@@ -66,6 +73,18 @@ export function SongSectionsEditor() {
       element.focus();
     }
   }, [fields]);
+
+  // Un refus de la liste (aucune section, 422 du back) n'a aucun champ à
+  // focaliser : sans cela, « Enregistrer » semble ne rien faire quand le message
+  // est hors écran (longue liste, mobile). Le focus ne bouge que si la liste est
+  // seule en erreur, sinon React Hook Form a déjà focalisé le premier champ
+  // fautif. `submitCount` relance l'effet à chaque essai refusé, même quand le
+  // message ne change pas.
+  useEffect(() => {
+    if (onlyListInvalid) {
+      errorRef.current?.focus();
+    }
+  }, [onlyListInvalid, listError, submitCount]);
 
   // Premier élément trouvé dans la carte, selon l'ordre des sélecteurs.
   const findInCard = (fieldKey: string, selectors: string[]) => {
@@ -118,7 +137,11 @@ export function SongSectionsEditor() {
   };
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={titleId}
+      aria-describedby={listError ? errorId : undefined}
+      className="flex flex-col gap-4"
+    >
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id={titleId}
@@ -131,7 +154,13 @@ export function SongSectionsEditor() {
         </p>
       </div>
       {listError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          ref={errorRef}
+          id={errorId}
+          role="alert"
+          tabIndex={-1}
+          className="text-sm text-destructive"
+        >
           {listError}
         </p>
       ) : null}
