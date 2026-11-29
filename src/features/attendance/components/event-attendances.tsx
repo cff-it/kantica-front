@@ -136,7 +136,7 @@ export function EventAttendances({
           dayLabel={formatEventDay(event.date_start)}
           present={presentCount}
           total={members.length}
-          allChecked={presentCount === members.length}
+          canCheckAll={presentCount < members.length}
           saving={saving}
           onCheckAll={checkAll}
           onUncheckAll={uncheckAll}

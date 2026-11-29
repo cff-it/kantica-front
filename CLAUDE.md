@@ -1071,8 +1071,10 @@ présences » (`AttendanceEntryLink`), **monté pour la secrétaire et l'admin s
   centrée dès `md`. Type en pastilles (`EventTypePicker`), intitulé prérempli par le type (vide pour « Autre »), date
   et heure, lieu facultatif ; départ : une répétition le jour même à 15 h. **Champs natifs** `type="date"` et
   `type="time"` : le sélecteur partagé (`DatePickerDialog`) est borné à aujourd'hui, alors qu'un événement se crée
-  surtout à venir. `date_start` part en « 2026-12-05 15:00 ». Une 422 est posée sous le champ (`date_start` sur le
-  champ date) ; toast « Événement créé. ». `useCreateEvent` est en `networkMode: 'always'`.
+  surtout à venir. `date_start` part en « 2026-12-05 15:00 ». Une 422 est posée sous le champ ; celle de `date_start`
+  (date et heure en un seul champ côté back, message du genre « La date et l'heure de l'événement ne sont pas
+  valides. ») vise le couple : elle s'affiche sous la rangée date et heure (`root.dateStart`), le focus va à la date
+  et elle s'efface quand l'un des deux champs change. Toast « Événement créé. » au succès. `useCreateEvent` est en `networkMode: 'always'`.
 - **Saisie** (`EventAttendances`, maquettes `01-Saisie-presences`) : un formulaire RHF porte `present_member_ids` ;
   deux mises en page, une seule montée (`useMediaQuery`) : liste plate sous `lg` (pastille de voix à droite), cartes
   par voix dès `lg` (Soprano, Alto, Ténor, Basse avec « présents / membres » de la voix ; quatre colonnes dès `xl`,

@@ -52,13 +52,32 @@ export function CreateEventForm({ onCreated }: CreateEventFormProps) {
   };
 
   // Le back lit la date et l'heure en un seul champ, `date_start` : son erreur
-  // se pose sous « Date ».
+  // vise le couple, pas « Date » seule (le message peut parler de l'heure). Elle
+  // se pose sous la rangée date et heure ; le focus va à la date quand elle est
+  // la première erreur de la réponse, et elle s'efface dès que l'un des deux
+  // champs change.
   const setServerError: UseFormSetError<CreateEventFormInput> = (
     name,
     error,
     options,
   ) => {
-    form.setError((name as string) === 'date_start' ? 'date' : name, error, options);
+    const field: string = name;
+
+    if (field !== 'date_start') {
+      form.setError(name, error, options);
+
+      return;
+    }
+
+    form.setError('root.dateStart', error);
+
+    if (options?.shouldFocus) {
+      form.setFocus('date');
+    }
+  };
+
+  const clearDateStartError = () => {
+    form.clearErrors('root.dateStart');
   };
 
   const onSubmit = form.handleSubmit((values) => {
@@ -104,27 +123,34 @@ export function CreateEventForm({ onCreated }: CreateEventFormProps) {
         error={errors.name?.message}
         {...form.register('name')}
       />
-      <div className="grid grid-cols-5 gap-4">
-        <div className="col-span-3 min-w-0">
-          <FormField
-            label="Date"
-            type="date"
-            aria-required
-            className={NATIVE_PICKER}
-            error={errors.date?.message}
-            {...form.register('date')}
-          />
+      <div className="space-y-2">
+        <div className="grid grid-cols-5 gap-4">
+          <div className="col-span-3 min-w-0">
+            <FormField
+              label="Date"
+              type="date"
+              aria-required
+              className={NATIVE_PICKER}
+              error={errors.date?.message}
+              {...form.register('date', { onChange: clearDateStartError })}
+            />
+          </div>
+          <div className="col-span-2 min-w-0">
+            <FormField
+              label="Heure"
+              type="time"
+              aria-required
+              className={NATIVE_PICKER}
+              error={errors.time?.message}
+              {...form.register('time', { onChange: clearDateStartError })}
+            />
+          </div>
         </div>
-        <div className="col-span-2 min-w-0">
-          <FormField
-            label="Heure"
-            type="time"
-            aria-required
-            className={NATIVE_PICKER}
-            error={errors.time?.message}
-            {...form.register('time')}
-          />
-        </div>
+        {errors.root?.dateStart ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.dateStart.message}
+          </p>
+        ) : null}
       </div>
       <FormField
         label="Lieu"

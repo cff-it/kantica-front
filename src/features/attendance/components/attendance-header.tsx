@@ -45,7 +45,9 @@ type AttendanceHeaderProps = {
   dayLabel: string;
   present: number;
   total: number;
-  allChecked: boolean;
+  // Faux quand tout le monde est déjà coché ou qu'il n'y a aucun membre :
+  // « Tout cocher » est alors grisé.
+  canCheckAll: boolean;
   saving: boolean;
   onCheckAll: () => void;
   onUncheckAll: () => void;
@@ -67,7 +69,7 @@ export function AttendanceHeader({
   dayLabel,
   present,
   total,
-  allChecked,
+  canCheckAll,
   saving,
   onCheckAll,
   onUncheckAll,
@@ -87,7 +89,7 @@ export function AttendanceHeader({
             <Button
               type="button"
               variant="ghost"
-              disabled={allChecked || saving}
+              disabled={!canCheckAll || saving}
               onClick={onCheckAll}
               className="h-11 px-2 text-base font-semibold text-link"
             >
@@ -133,7 +135,7 @@ export function AttendanceHeader({
             <Button
               type="button"
               variant="outline"
-              disabled={allChecked || saving}
+              disabled={!canCheckAll || saving}
               onClick={onCheckAll}
               className="h-12 rounded-xl px-5 text-base font-semibold text-link"
             >
