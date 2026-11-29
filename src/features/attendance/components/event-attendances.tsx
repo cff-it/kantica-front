@@ -9,12 +9,14 @@ import { useRecordEventAttendances } from '../hooks/use-record-event-attendances
 import { attendanceSchema, type AttendanceInput } from '../schemas';
 import type { EventAttendance } from '../types';
 import {
+  filterMembers,
   formatEventDay,
   getAttendanceErrorMessage,
   getPresentIds,
 } from '../utils';
 import { AttendanceHeader } from './attendance-header';
 import { AttendanceMembersList } from './attendance-members-list';
+import { AttendanceSearch } from './attendance-search';
 import { AttendanceSubmitBar } from './attendance-submit-bar';
 import { AttendanceVoiceGroups } from './attendance-voice-groups';
 
@@ -27,7 +29,9 @@ type EventAttendancesProps = {
 // 04-Presence-et-classements/{mobile,web}/01-Saisie-presences). Le formulaire
 // porte la liste des identifiants présents : le PUT l'envoie en entier.
 // Deux mises en page, une seule montée (`useMediaQuery`) : liste plate sous
-// `lg`, cartes par voix dès `lg`.
+// `lg`, cartes par voix dès `lg`. La recherche ne filtre que l'affichage : les
+// cases cochées restent dans le formulaire, et le compteur, « Tout cocher » et
+// « Tout décocher » portent sur tous les membres, pas sur les résultats.
 export function EventAttendances({
   eventId,
   attendance,
@@ -36,6 +40,7 @@ export function EventAttendances({
   // La liste affichée ne change que par la réponse d'un enregistrement : un
   // rechargement en arrière-plan ne doit pas réécrire la saisie en cours.
   const [current, setCurrent] = useState(attendance);
+  const [search, setSearch] = useState('');
   const recordAttendances = useRecordEventAttendances(eventId);
   const form = useForm<AttendanceInput>({
     resolver: zodResolver(attendanceSchema),
@@ -65,6 +70,10 @@ export function EventAttendances({
     );
   };
 
+  const uncheckAll = () => {
+    form.setValue('present_member_ids', []);
+  };
+
   // Après l'enregistrement, l'écran reste ouvert sur la liste à jour (celle du
   // back) : la saisie peut se corriger tout de suite. Le retour vers l'écran de
   // choix de l'événement est le lien de l'en-tête.
@@ -81,14 +90,15 @@ export function EventAttendances({
     });
   });
 
+  const visibleMembers = filterMembers(members, search);
   const listProps = {
-    members,
+    members: visibleMembers,
     present,
     disabled: saving,
     onToggle: setPresent,
   };
   const list = isDesktop ? (
-    <AttendanceVoiceGroups {...listProps} />
+    <AttendanceVoiceGroups {...listProps} allMembers={members} />
   ) : (
     <AttendanceMembersList {...listProps} />
   );
@@ -107,13 +117,23 @@ export function EventAttendances({
         allChecked={presentIds.length === members.length}
         saving={saving}
         onCheckAll={checkAll}
+        onUncheckAll={uncheckAll}
       />
       {members.length === 0 ? (
         <p className="py-12 text-center text-muted-foreground">
           Aucun membre actif à pointer.
         </p>
       ) : (
-        list
+        <>
+          <AttendanceSearch value={search} onChange={setSearch} />
+          {visibleMembers.length === 0 ? (
+            <p role="status" className="py-12 text-center text-muted-foreground">
+              Aucun membre ne correspond à « {search.trim()} ».
+            </p>
+          ) : (
+            list
+          )}
+        </>
       )}
       <AttendanceSubmitBar saving={saving} />
     </form>

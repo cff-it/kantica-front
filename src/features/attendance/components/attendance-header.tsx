@@ -48,17 +48,19 @@ type AttendanceHeaderProps = {
   allChecked: boolean;
   saving: boolean;
   onCheckAll: () => void;
+  onUncheckAll: () => void;
 };
 
 const FOCUS_RING =
   'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
 // En-tête de la saisie. Deux mises en page, une seule bascule (`lg`) :
-// - mobile : flèche de retour et « Tout cocher », puis date, intitulé de
-//   l'événement et compteur à droite (le bouton d'enregistrement est dans la
-//   barre fixe, `AttendanceSubmitBar`) ;
-// - web : fil de retour, intitulé et date, puis compteur, « Tout cocher » et
-//   « Enregistrer les présences » à droite.
+// - mobile : flèche de retour, « Tout cocher » et « Tout décocher », puis date,
+//   intitulé de l'événement et compteur à droite (le bouton d'enregistrement est
+//   dans la barre fixe, `AttendanceSubmitBar`) ;
+// - web : fil de retour, intitulé et date, puis compteur, « Tout cocher »,
+//   « Tout décocher » et « Enregistrer les présences » à droite.
+// « Tout décocher » est grisé quand personne n'est coché (compteur à 0).
 // Le retour mène à l'écran « Présences » (choix de l'événement).
 export function AttendanceHeader({
   eventName,
@@ -68,6 +70,7 @@ export function AttendanceHeader({
   allChecked,
   saving,
   onCheckAll,
+  onUncheckAll,
 }: AttendanceHeaderProps) {
   return (
     <>
@@ -80,15 +83,26 @@ export function AttendanceHeader({
           >
             <ArrowLeft aria-hidden className="size-6" />
           </Link>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={allChecked || saving}
-            onClick={onCheckAll}
-            className="-mr-2 h-11 px-2 text-base font-semibold text-link"
-          >
-            Tout cocher
-          </Button>
+          <div className="-mr-2 flex items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={allChecked || saving}
+              onClick={onCheckAll}
+              className="h-11 px-2 text-base font-semibold text-link"
+            >
+              Tout cocher
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={present === 0 || saving}
+              onClick={onUncheckAll}
+              className="h-11 px-2 text-base font-semibold text-link"
+            >
+              Tout décocher
+            </Button>
+          </div>
         </div>
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
@@ -124,6 +138,15 @@ export function AttendanceHeader({
               className="h-12 rounded-xl px-5 text-base font-semibold text-link"
             >
               Tout cocher
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={present === 0 || saving}
+              onClick={onUncheckAll}
+              className="h-12 rounded-xl px-5 text-base font-semibold text-link"
+            >
+              Tout décocher
             </Button>
             <ActionButton
               type="submit"

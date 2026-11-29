@@ -1,19 +1,37 @@
 import { VoiceBadge } from '@/components/common/voice-badge';
 
-import type { AttendanceListProps } from '../types';
-import { countPresent, groupMembersByVoice } from '../utils';
+import type { AttendanceListProps, AttendanceMember } from '../types';
+import {
+  countPresent,
+  groupMembersByVoice,
+  type VoiceGroup,
+} from '../utils';
 import { AttendanceRow } from './attendance-row';
+
+type AttendanceVoiceGroupsProps = AttendanceListProps & {
+  // Tous les membres de l'événement : `members` est la liste filtrée par la
+  // recherche, alors que « présents / membres » compte toute la voix.
+  allMembers: AttendanceMember[];
+};
 
 // Cartes par voix du web (maquette web 01-Saisie-presences) : badge de la voix
 // et « présents / membres » de la voix en tête de chaque carte. Quatre colonnes
 // dès `xl` ; en dessous, deux, car les noms longs ne tiennent pas à quatre
-// à côté de la barre latérale.
+// à côté de la barre latérale. Une recherche ne garde que les cartes qui ont
+// un résultat.
 export function AttendanceVoiceGroups({
   members,
+  allMembers,
   present,
   disabled,
   onToggle,
-}: AttendanceListProps) {
+}: AttendanceVoiceGroupsProps) {
+  const voiceMembers = new Map(
+    groupMembersByVoice(allMembers).map((group) => [group.key, group.members]),
+  );
+  const getVoiceMembers = (group: VoiceGroup) =>
+    voiceMembers.get(group.key) ?? group.members;
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2 xl:grid-cols-4">
       {groupMembersByVoice(members).map((group) => (
@@ -31,7 +49,8 @@ export function AttendanceVoiceGroups({
               </span>
             )}
             <span className="text-base text-muted-foreground tabular-nums">
-              {countPresent(group.members, present)} / {group.members.length}
+              {countPresent(getVoiceMembers(group), present)} /{' '}
+              {getVoiceMembers(group).length}
             </span>
           </div>
           <ul className="divide-y">

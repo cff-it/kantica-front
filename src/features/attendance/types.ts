@@ -20,6 +20,11 @@ export type AttendanceMember = {
   voice_group: string | null;
   // Voix précise (« A2 »), non affichée par cet écran.
   voice: string | null;
+  // Surnom du compte (`users.nick_name`), affiché entre parenthèses et cherché
+  // par la recherche. `EventAttendanceResource` ne le renvoie pas encore : le
+  // champ est absent tant que le back ne l'ajoute pas, l'écran n'affiche alors
+  // que le nom.
+  nick_name?: string | null;
   present: boolean;
 };
 

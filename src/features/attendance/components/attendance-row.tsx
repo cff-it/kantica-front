@@ -69,6 +69,9 @@ export function AttendanceRow({
           // nom accessible et on ne saurait pas qui cocher.
           <span className="text-muted-foreground">Nom non renseigné</span>
         )}
+        {member.nick_name ? (
+          <span className="text-muted-foreground"> ({member.nick_name})</span>
+        ) : null}
         {showVoice && voice ? (
           <span className="sr-only">, {voice.label}</span>
         ) : null}

@@ -127,6 +127,36 @@ export function getPresentIds(members: AttendanceMember[]): number[] {
   return members.filter((member) => member.present).map((member) => member.id);
 }
 
+// Texte comparé sans casse ni accents, comme la recherche des listes du back.
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+}
+
+// Membres dont le prénom, le nom ou le surnom contient chaque mot cherché,
+// dans n'importe quel ordre (« paul andria » et « andria paul » trouvent
+// « Paul ANDRIAMAMPIANINA »). Sans mot, la liste entière.
+export function filterMembers(
+  members: AttendanceMember[],
+  search: string,
+): AttendanceMember[] {
+  const terms = normalizeSearch(search).split(/\s+/).filter(Boolean);
+
+  if (terms.length === 0) {
+    return members;
+  }
+
+  return members.filter((member) => {
+    const text = normalizeSearch(
+      [member.first_name, member.last_name, member.nick_name].join(' '),
+    );
+
+    return terms.every((term) => text.includes(term));
+  });
+}
+
 export function countPresent(
   members: AttendanceMember[],
   present: ReadonlySet<number>,
