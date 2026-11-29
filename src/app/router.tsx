@@ -1,7 +1,10 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import { ComingSoon } from '@/components/common/coming-soon';
-import { EventAttendancesPage } from '@/features/attendance';
+import {
+  AttendanceOverviewPage,
+  EventAttendancesPage,
+} from '@/features/attendance';
 import {
   EditProfilePage,
   ForgotPasswordPage,
@@ -209,11 +212,16 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            // Saisie des présences (KAN-12) : secrétaire et admin. Pas encore
-            // de lien d'entrée : l'écran de choix de l'événement attend les
-            // champs que le back doit ajouter (voir CLAUDE.md).
+            // Présences (KAN-12) : secrétaire et admin. « Présences » (choix de
+            // l'événement, création) s'ouvre depuis Profil > Présence et mène à
+            // la saisie d'un événement.
             element: <RequireRole roles={['admin', 'secretaire']} />,
             children: [
+              {
+                path: paths.attendances,
+                element: <AttendanceOverviewPage />,
+                handle: { title: 'Présences' },
+              },
               {
                 path: paths.eventAttendances,
                 element: <EventAttendancesPage />,

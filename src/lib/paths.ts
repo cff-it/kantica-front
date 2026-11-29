@@ -32,6 +32,9 @@ export const paths = {
   profile: '/profile',
   // « Modifier ma fiche » d'un compte actif (voir `RequireAuth` dans le routeur).
   profileEdit: '/profile/edit',
+  // Choix de l'événement dont on saisit les présences, et création d'un
+  // événement (KAN-12, secrétaire et admin) : ouvert depuis le Profil.
+  attendances: '/attendances',
   // Saisie des présences d'un événement (KAN-12, secrétaire et admin).
   eventAttendances: '/events/:id/attendances',
   // Premier onglet de la navigation, page d'accueil après connexion.

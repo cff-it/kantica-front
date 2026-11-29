@@ -67,7 +67,7 @@ export function EventAttendances({
 
   // Après l'enregistrement, l'écran reste ouvert sur la liste à jour (celle du
   // back) : la saisie peut se corriger tout de suite. Le retour vers l'écran de
-  // choix de l'événement viendra avec lui.
+  // choix de l'événement est le lien de l'en-tête.
   const onSubmit = form.handleSubmit((values) => {
     recordAttendances.mutate(values.present_member_ids, {
       onSuccess: (saved) => {

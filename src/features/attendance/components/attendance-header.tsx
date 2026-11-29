@@ -59,8 +59,7 @@ const FOCUS_RING =
 //   barre fixe, `AttendanceSubmitBar`) ;
 // - web : fil de retour, intitulé et date, puis compteur, « Tout cocher » et
 //   « Enregistrer les présences » à droite.
-// Le retour mène au Profil : l'écran « Présences » (choix de l'événement) n'est
-// pas encore construit.
+// Le retour mène à l'écran « Présences » (choix de l'événement).
 export function AttendanceHeader({
   eventName,
   dayLabel,
@@ -75,8 +74,8 @@ export function AttendanceHeader({
       <header className="space-y-4 lg:hidden">
         <div className="flex items-center justify-between">
           <Link
-            to={paths.profile}
-            aria-label="Retour au profil"
+            to={paths.attendances}
+            aria-label="Retour aux présences"
             className={`-ml-3 flex size-11 items-center justify-center rounded-full ${FOCUS_RING}`}
           >
             <ArrowLeft aria-hidden className="size-6" />
@@ -104,11 +103,11 @@ export function AttendanceHeader({
 
       <header className="hidden lg:block">
         <Link
-          to={paths.profile}
+          to={paths.attendances}
           className={`-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg pr-2 text-base font-semibold text-link ${FOCUS_RING}`}
         >
           <ChevronLeft aria-hidden className="size-5" />
-          Mon profil
+          Présences
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">

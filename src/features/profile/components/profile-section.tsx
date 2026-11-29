@@ -1,4 +1,6 @@
+import { ChevronRight } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
 
@@ -23,7 +25,7 @@ export function ProfileSection({ title, children }: ProfileSectionProps) {
       >
         {title}
       </h2>
-      <ul className="divide-y rounded-2xl border bg-card lg:rounded-t-none">
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-card lg:rounded-t-none">
         {children}
       </ul>
     </section>
@@ -52,6 +54,31 @@ export function ProfileSoonRow({
       <span className="shrink-0 rounded-lg bg-muted px-3 py-1 text-base font-semibold text-muted-foreground">
         Bientôt
       </span>
+    </li>
+  );
+}
+
+// Ligne qui ouvre un écran : libellé et chevron de fin de ligne (décoratif).
+// Toute la ligne est le lien ; le fond de survol est rogné par les coins arrondis
+// de la carte (`overflow-hidden`).
+export function ProfileLinkRow({ label, to }: { label: string; to: string }) {
+  return (
+    <li>
+      <Link
+        to={to}
+        className={cn(
+          ROW,
+          'outline-none transition-colors hover:bg-muted/50',
+          'focus-visible:ring-3 focus-visible:ring-ring/50',
+          'focus-visible:ring-inset',
+        )}
+      >
+        <span className="text-lg font-semibold">{label}</span>
+        <ChevronRight
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground"
+        />
+      </Link>
     </li>
   );
 }

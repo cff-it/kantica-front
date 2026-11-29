@@ -16,7 +16,7 @@ export function EventNotFound() {
         variant="outline"
         className="h-12 rounded-xl px-5 text-base font-semibold"
       >
-        <Link to={paths.profile}>Retour au profil</Link>
+        <Link to={paths.attendances}>Retour aux présences</Link>
       </Button>
     </div>
   );
