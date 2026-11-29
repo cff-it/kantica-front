@@ -445,7 +445,8 @@ La source de vérité est `app/layouts/nav-items.ts`.
 L'onglet « Classements » s'appelle **« Présences et Classements »** (titre de l'écran, onglet du navigateur,
 barre latérale web) : la saisie des présences y est rangée (voir « Présences et Classements »). La barre d'onglets
 mobile garde le libellé court « Classements » (`shortLabel` de `nav-items.ts`) : cinq onglets ne tiennent pas sur
-390 px avec le nom complet.
+390 px avec le nom complet. Le nom accessible de l'onglet reste le libellé complet (`aria-label` posé par `AppLayout`
+quand `shortLabel` existe) : un lecteur d'écran annonce « Présences et Classements ».
 
 Événements et Paiements sont rangés dans Profil (« Vie de la chorale », badge « Bientôt ») en attendant leurs
 écrans. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y inventer d'interface.

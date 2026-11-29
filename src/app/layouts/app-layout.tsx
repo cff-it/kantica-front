@@ -38,6 +38,10 @@ export function AppLayout() {
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
+                // Le texte visible est le libellé court quand il existe : le nom
+                // accessible reste le libellé complet (« Présences et
+                // Classements »), qui contient le texte visible.
+                aria-label={shortLabel ? label : undefined}
                 className={({ isActive }) =>
                   cn(
                     'relative flex min-h-(--tabbar-item-height)',
