@@ -4,38 +4,46 @@ import { useDebounce } from '@/hooks/use-debounce';
 
 import type { SongsQuery } from '../types';
 
-// Recherche et page du répertoire : la recherche est retardée, et chaque
-// nouvelle recherche ramène à la première page, même quand elle revient à une
-// valeur déjà vue (« a » en page 3, effacée, puis « a » de nouveau).
+// Recherche, thème liturgique (KAN-23) et page du répertoire : la recherche est
+// retardée, et chaque changement de recherche ou de thème ramène à la première
+// page, même quand il revient à des filtres déjà vus (« a » en page 3, effacée,
+// puis « a » de nouveau ; Noël en page 2, puis Avent, puis Noël). Même motif
+// que `useMembersFilters`.
 export function useSongsFilters() {
   const [search, setSearch] = useState('');
+  const [theme, setTheme] = useState<number | undefined>(undefined);
   const debouncedSearch = useDebounce(search.trim());
   const [page, setPage] = useState(1);
-  // Recherche pour laquelle `page` a été choisie. Quand la recherche retardée
-  // change, la page revient à 1 pendant le rendu (motif React « ajuster un
-  // état quand une valeur change ») : ni effet, ni requête pour l'ancienne
-  // page.
-  const [pageSearch, setPageSearch] = useState(debouncedSearch);
 
-  if (pageSearch !== debouncedSearch) {
-    setPageSearch(debouncedSearch);
+  // Filtres pour lesquels `page` a été choisie (le thème, un nombre, vient
+  // avant « | » : la clé est sans ambiguïté). Quand ils changent, la page
+  // revient à 1 pendant le rendu (motif React « ajuster un état quand une
+  // valeur change ») : ni effet, ni requête pour l'ancienne page.
+  const filterKey = `${theme ?? ''}|${debouncedSearch}`;
+  const [pageFilterKey, setPageFilterKey] = useState(filterKey);
+
+  if (pageFilterKey !== filterKey) {
+    setPageFilterKey(filterKey);
     setPage(1);
   }
 
-  // Dans le rendu où la recherche vient de changer, `page` vaut encore
+  // Dans le rendu où les filtres viennent de changer, `page` vaut encore
   // l'ancienne page : React ne rejoue le composant qu'après la fin de ce rendu,
   // et `useSongs` est appelé entre-temps avec cette requête. Demander déjà la
   // page 1 évite d'y créer une entrée de cache pour l'ancienne page.
   const query: SongsQuery = {
     search: debouncedSearch || undefined,
-    page: pageSearch === debouncedSearch ? page : 1,
+    theme,
+    page: pageFilterKey === filterKey ? page : 1,
   };
 
   return {
     search,
+    theme,
     query,
-    filtered: Boolean(query.search),
+    filtered: Boolean(query.search || theme),
     setSearch,
+    setTheme,
     setPage,
   };
 }

@@ -49,7 +49,7 @@ src/
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
-│   │                         # fiche du cantique (KAN-25)
+│   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23)
 │   ├── masses/               # Messes + PPTX (lot ultérieur)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
@@ -432,8 +432,9 @@ héritent de la charte sans retouche.
   `08` et `09` du lot 1, mode sombre dérivé. `failure` est le rouge foncé des imports en échec, distinct du rouge CFF
   (`destructive`) ; `excel` est le vert de la pastille XLSX. Les tuiles bleues et ambre réutilisent `secondary` et
   `warning`.
-- Couleurs liturgiques : définies dans la charte, pas encore codées. Ajouter leurs tokens quand un écran
-  en a besoin, en relevant les valeurs sur la maquette.
+- Couleurs liturgiques : définies dans la charte, pas encore codées en tokens. La couleur d'un thème liturgique
+  (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
+  `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
   (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`), `verse-badge` et
   `verse-badge-foreground` (contour et numéro de la pastille d'un couplet, `#C8CCD4` / `#3A4150` et `#4A505C` /
@@ -885,8 +886,9 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   page mise en veille puis supprimée par le système ne reçoit aucun événement, la saisie y reste fragile (il faudrait
   un brouillon enregistré dans le navigateur). À reprendre pour les autres longs formulaires (fiche membre, ajout d'un
   membre).
-- **Écarts avec les maquettes** : le thème liturgique n'est pas saisi (le back ne l'accepte pas, KAN-23) ; le titre de
-  l'ajout est « Nouveau cantique » (libellé du ticket).
+- **Écarts avec les maquettes** : thèmes liturgiques en pastilles à cocher, plusieurs possibles, au lieu de la liste
+  déroulante à choix unique de la maquette (voir « Thèmes liturgiques ») ; le titre de l'ajout est « Nouveau cantique »
+  (libellé du ticket).
 - **Champ invisible** : `section_id` (et non `id`, réservé par `useFieldArray`) voyage avec la section sans être
   affiché. Sans lui, le PUT recréerait chaque section. Le type `pont` du back n'est pas proposé par le sélecteur : une
   section `pont` existante est conservée, sans segment coché.
@@ -1063,8 +1065,9 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   de 44 px aligné sur le bas du bloc titre. Le tableau web reprend les classes de celui des membres. En-têtes de
   colonnes en `text-xs`, capitales espacées : la maquette web les dessine en capitales de 8,5 px de haut (17 px sur le
   PNG @2x), soit du 12 à 13 px ; la règle des 16 px vise le texte courant, pas ces libellés.
-- **Écarts avec les maquettes** : pas encore de thème (pastilles de filtre « Tous, Avent, Noël… », pastille de couleur après
-  l'auteur, colonne Thème) : il arrive avec KAN-23, dont le modèle n'est pas tranché ; « Venez, divin Messie » passe avant
+- **Thèmes liturgiques** (KAN-23, voir « Thèmes liturgiques ») : pastilles de filtre « Tous, Avent, Noël… », « · ● Noël »
+  après l'auteur en mobile, colonne Thème en web, bouton « Thèmes » de l'admin.
+- **Écarts avec les maquettes** : « Venez, divin Messie » passe avant
   « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse). La recherche n'est pas gardée dans l'URL :
   elle est perdue au retour de la fiche, comme pour la liste des membres.
 - **Vérifié contre le vrai back** (branches `feature/kan-18-repertoire`, base de dev, `SongReferenceSeeder`) à 1440 px et
@@ -1118,7 +1121,7 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
 - **Mesures relevées sur les PNG** (canvas, polices réelles) : barre mobile de 64 px, boutons de 44 px (« A− » en 15 px,
   « A+ » en 20 px), paroles en interligne 1,55, écart de 22 px entre sections (26 px en web), refrain en `px-5` (`px-7`
   en web). Couleurs du refrain et de la pastille : tokens de la fiche (voir « Thème et charte graphique »).
-- **Écarts avec les maquettes** : pas de badge du thème (« Noël »), qui arrive avec KAN-23 ; refrain non répété (voir
+- **Écarts avec les maquettes** : un badge par thème liturgique (KAN-23, plusieurs possibles) ; refrain non répété (voir
   plus haut) ; barre d'onglets gardée en mobile (la maquette de la fiche ne la dessine pas, pas plus que celle de
   l'édition) ; en sombre, titre et couplets en `foreground` (les deux maquettes sombres divergent : blanc chaud
   `#E9E6DF` en mobile, `#ECEEF3` en web) ; libellés des boutons web et ligne de l'auteur en 16 px (15 px sur les
@@ -1133,6 +1136,49 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Thèmes liturgiques
+
+Ticket KAN-23 (US-03). Maquettes `03-Repertoire-et-voix` : liste déroulante « Thème liturgique » de l'édition, pastilles de
+filtre et colonne Thème du répertoire, badge de la fiche. **Décisions du cadrage (30 novembre 2026)**, qui s'écartent des
+maquettes : les thèmes sont **administrables** par l'admin (ajout et modification, pas de suppression), leur couleur est
+**libre**, et un cantique peut en avoir **plusieurs**.
+
+- **Back** : `GET /api/liturgical-themes` (trois rôles), `POST` et `PUT /api/liturgical-themes/{id}` (admin, `{name, color}`,
+  nom unique sans tenir compte de la casse, couleur `#rrggbb`). Type `LiturgicalTheme` (`id`, `name`, `color`). Un cantique
+  envoie `theme_ids` (liste complète : vide pour n'en garder aucun) et reçoit `themes`, dans l'ordre de la liste des thèmes.
+  Filtre `GET /api/songs?theme={id}`. Thèmes de départ (migration du back) : Avent, Noël, Pâques, Pentecôte, Marial, aux
+  couleurs de la maquette.
+- **Données** : `useLiturgicalThemes` (`songKeys.themes()`, sous `songKeys.all`), `useSaveLiturgicalTheme` (ajout sans `id`,
+  modification avec), qui invalide `songKeys.all` : thèmes et répertoire (badges) sont rechargés.
+- **Écran « Thèmes liturgiques »** (`/songs/themes`, `paths.songThemes`, `LiturgicalThemesPage`, sous `RequireRole` admin ; un
+  membre qui l'ouvre est renvoyé au répertoire) : ouvert par le bouton « Thèmes » du répertoire (`ThemesLink`, `RoleGuard`
+  admin : icône seule sous `lg`, nom accessible « Thèmes liturgiques »). Aucune maquette : en-tête de « Gestion des rôles »
+  (retour, titre, « N thèmes »), « + Ajouter un thème », lignes du répertoire en mobile et carte en web ; chaque ligne a
+  sa pastille, son nom et « Modifier ». Dès `lg`, l'écran garde la largeur de la liste (`max-w-2xl`).
+- **Fenêtre « Nouveau thème » / « Modifier le thème »** (`ThemeFormDialog`, feuille en bas sur mobile, fenêtre centrée dès
+  `md`) : « Nom » et « Couleur » (sélecteur natif `type="color"`, la valeur `#rrggbb` écrite à côté ; Bleu CFF au départ d'un
+  ajout). Schéma `liturgicalThemeSchema` (nom obligatoire, 50 caractères au plus). Le doublon se juge côté back : 422 « Ce
+  thème existe déjà. » sous le champ. Le formulaire de la fenêtre arrête la propagation de son envoi : rendue dans un
+  portail, elle reste dans l'arbre React du formulaire du cantique, qui serait sinon enregistré avec elle.
+- **Formulaire d'un cantique** (`SongThemesField`, dans `SongInfoCard`) : « Thèmes liturgiques (facultatif) », pastilles à
+  cocher avec la couleur de chaque thème (comme `ChoiceChips`), puis « + Nouveau thème » : le thème créé dans la fenêtre est
+  aussitôt coché. Thèmes indisponibles (chargement, erreur avec « Réessayer ») : les thèmes déjà choisis restent dans
+  `theme_ids` et repartent avec l'enregistrement. Une 422 sur `theme_ids` (rare) part en toast (`getHiddenValidationMessage`).
+- **Répertoire** : pastilles de filtre (`ThemeFilter`, même pastille que le filtre de voix des membres, `aria-pressed`) :
+  rangée qui défile sous la recherche en mobile, avec la couleur ; à droite de la recherche en web, texte seul (maquette),
+  sur plusieurs lignes au-delà de cinq ou six thèmes. Un thème choisi ramène en page 1 (`useSongsFilters`, même motif que les
+  membres) ; le filtre n'est pas gardé dans l'URL. Sans thème chargé, pas de pastilles. Lignes mobiles « Auteur · ● Noël ·
+  ● Marial » (`SongRowDetails`), colonne « Thème » en web (`ThemeBadges`, « - » sans thème).
+- **Fiche** : `SongMeta` ajoute un badge par thème (`ThemeBadges`) après « Auteur · Réf. 041 ».
+- **Vérifié contre le vrai back** (branches `feature/kan-23-theme-liturgique`, base de dev migrée, cantiques de démonstration
+  avec leur thème) : répertoire à 1440 px en clair et en sombre et à 390 px (pastilles, colonne Thème, lignes, bouton
+  « Thèmes », pas de défilement horizontal), filtre « Noël » (4 cantiques, compteur inchangé), écran « Thèmes » à 1440 et
+  390 px, ajout (« noël » refusé sous le champ, « Carême » ajouté), modification d'une couleur, « Nouveau thème » depuis le
+  formulaire (thème coché, cantique **non** enregistré, Entrée et Échap compris), nom vide refusé côté client, enregistrement
+  d'un cantique avec Pâques puis badge sur la fiche, feuille du bas en mobile sombre, membre (jeton de test supprimé ensuite) :
+  ni « Thèmes » ni « Ajouter », pastilles et badges visibles, `/songs/themes` renvoie au répertoire. Les thèmes de test ont
+  été retirés de la base. **Non vérifié** : le hors-ligne, un lecteur d'écran réel.
 
 ## Présences et Classements
 
@@ -1345,11 +1391,10 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      « Formulaire d'un cantique et sections »)
    - [x] KAN-13 : référence unique (422 sous le champ) et au moins une section (règle Zod, erreur sous « Sections »),
      voir « Formulaire d'un cantique et sections »
-   - [ ] KAN-13 : thème liturgique du formulaire (avec KAN-23), reste de l'ajout d'un cantique
-   - [ ] KAN-18 : pastilles de thème (filtres, couleur, colonne Thème), avec KAN-23
+   - [x] KAN-23 : thèmes liturgiques administrables (écran « Thèmes », « Nouveau thème » du formulaire), plusieurs par
+     cantique, pastilles de filtre, colonne Thème et badges de la fiche (voir « Thèmes liturgiques »)
    - [x] KAN-25 : fiche du cantique (`/songs/:id`), avec le crayon qui ouvre `/songs/:id/edit` (voir « Fiche d'un
      cantique »)
-   - [ ] KAN-25 : badge du thème liturgique de la fiche, avec KAN-23
 5. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)

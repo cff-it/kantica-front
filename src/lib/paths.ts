@@ -12,6 +12,9 @@ export const paths = {
   // Ajout d'un cantique (KAN-13, admin) : le segment fixe `new` l'emporte sur
   // `:id` de `song`.
   songNew: '/songs/new',
+  // Thèmes liturgiques (KAN-23, admin), ouverts par « Thèmes » du répertoire :
+  // le segment fixe `themes` l'emporte sur `:id` de `song`.
+  songThemes: '/songs/themes',
   // Fiche d'un cantique (KAN-25), ouverte depuis une ligne du répertoire.
   song: '/songs/:id',
   // Modification d'un cantique (admin), ouverte par le crayon de la fiche.

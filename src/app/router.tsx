@@ -27,6 +27,7 @@ import {
 } from '@/features/members';
 import { ProfilePage } from '@/features/profile';
 import {
+  LiturgicalThemesPage,
   SongCreatePage,
   SongDetailPage,
   SongEditPage,
@@ -132,6 +133,13 @@ export const router = createBrowserRouter([
                 path: paths.songEdit,
                 element: <SongEditPage />,
                 handle: { title: 'Modifier le cantique' },
+              },
+              {
+                // Thèmes liturgiques (KAN-23) : ouverts par « Thèmes » du
+                // répertoire.
+                path: paths.songThemes,
+                element: <LiturgicalThemesPage />,
+                handle: { title: 'Thèmes liturgiques' },
               },
             ],
           },

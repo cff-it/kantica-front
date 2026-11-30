@@ -8,6 +8,30 @@ export type SongListItem = {
   title: string;
   author: string | null;
   reference: string | null;
+  // Relation conditionnelle côté back (`whenLoaded`) : toujours chargée par la
+  // liste.
+  themes?: LiturgicalTheme[];
+};
+
+// Calqué sur `LiturgicalThemeResource` (`/api/liturgical-themes` et `themes`
+// d'un cantique, KAN-23) : thème administré par l'admin, nom unique et couleur
+// libre (`#rrggbb`, en minuscules).
+export type LiturgicalTheme = {
+  id: number;
+  name: string;
+  color: string;
+};
+
+// Corps du POST et du PUT d'un thème (`LiturgicalThemeRequest`).
+export type LiturgicalThemeInput = {
+  name: string;
+  color: string;
+};
+
+// Variables de la mutation de modification d'un thème.
+export type UpdateLiturgicalThemeVariables = {
+  id: number;
+  input: LiturgicalThemeInput;
 };
 
 // Clé ajoutée à `meta` par SongController::index : nombre de cantiques de tout
@@ -19,9 +43,11 @@ export type SongsMeta = {
 
 export type SongsPage = Paginated<SongListItem, SongsMeta>;
 
-// Paramètres acceptés par ListSongsRequest.
+// Paramètres acceptés par ListSongsRequest. `theme` : identifiant d'un thème
+// liturgique, les cantiques qui l'ont parmi d'autres (KAN-23).
 export type SongsQuery = {
   search?: string;
+  theme?: number;
   page?: number;
 };
 
@@ -55,6 +81,8 @@ export type Song = {
   author: string | null;
   reference: string | null;
   notes: string | null;
+  // Thèmes liturgiques (KAN-23), dans l'ordre de la liste des thèmes.
+  themes?: LiturgicalTheme[];
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
@@ -78,6 +106,9 @@ export type SongInput = {
   author: string | null;
   reference: string | null;
   notes: string | null;
+  // Thèmes liturgiques (KAN-23) : la liste remplace les précédents, vide pour
+  // n'en garder aucun.
+  theme_ids: number[];
   sections: SongSectionPayload[];
 };
 

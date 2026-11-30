@@ -3,13 +3,13 @@ import { useId } from 'react';
 import { FormField } from '@/components/common/form-field';
 
 import { useSongForm } from '../hooks/use-song-form';
+import { SongThemesField } from './song-themes-field';
 
 // Champs Titre, Auteur et Référence (maquette 03-Repertoire-et-voix, « Édition
 // cantique »). Deux mises en page, une seule bascule (`lg`) :
 // - mobile : champs à plat, Auteur et Référence sur une même ligne ;
 // - web : carte « Informations » à gauche des sections, champs empilés.
-// Le thème liturgique de la maquette n'est pas saisi : le back ne l'accepte pas
-// encore (KAN-23).
+// Puis les thèmes liturgiques (KAN-23, `SongThemesField`), plusieurs possibles.
 export function SongInfoCard() {
   const titleId = useId();
   const {
@@ -54,6 +54,7 @@ export function SongInfoCard() {
             />
           </div>
         </div>
+        <SongThemesField />
       </div>
     </section>
   );

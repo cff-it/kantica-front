@@ -10,6 +10,7 @@ export function getSongDefaults(song?: Song): SongFormInput {
     title: song?.title ?? '',
     author: song?.author ?? '',
     reference: song?.reference ?? '',
+    theme_ids: song?.themes?.map((theme) => theme.id) ?? [],
     sections: getSectionsDefaults(song?.sections),
   };
 }
@@ -26,6 +27,7 @@ export function toSongInput(
     author: values.author === '' ? null : values.author,
     reference: values.reference === '' ? null : values.reference,
     notes,
+    theme_ids: values.theme_ids,
     sections: toSectionsPayload(values.sections),
   };
 }

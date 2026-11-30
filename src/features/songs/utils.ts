@@ -6,6 +6,11 @@ export function getSongsCountLabel(count: number): string {
   return `${count} cantique${count > 1 ? 's' : ''}`;
 }
 
+// Sous-titre de l'écran « Thèmes liturgiques » : « 5 thèmes », « 1 thème ».
+export function getThemesCountLabel(count: number): string {
+  return `${count} thème${count > 1 ? 's' : ''}`;
+}
+
 // Identifiant d'un cantique lu dans l'adresse : entier positif, rien d'autre.
 // `undefined` sinon : l'écran affiche « introuvable » sans appeler le back.
 export function parseSongId(value: string | undefined): number | undefined {
