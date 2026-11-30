@@ -1377,7 +1377,10 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   (`/public/masses/{jeton}`) part dans la feuille de partage du téléphone (`navigator.share`, pointeur tactile) ou est copié
   (toast « Lien du programme copié. »). Partage natif refusé (iOS l'exige au moment du geste, perdu après la requête) : copie ;
   copie refusée : toast « Lien du programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Toasts posés par le
-  hook. Arrêter le partage n'a pas d'écran (aucune maquette) : route du back seulement.
+  hook. Limite connue : le **premier** partage d'une messe passe par une requête, après laquelle iOS refuse la feuille de partage
+  native : il aboutit à la copie (ou au toast « Copier ») ; les partages suivants, sans requête, ouvrent la feuille native.
+  Publier dès l'ouverture de l'écran éviterait cela, mais rendrait la messe publique sans geste de l'utilisateur (revue de la
+  PR). Arrêter le partage n'a pas d'écran (aucune maquette) : route du back seulement.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale).
@@ -1399,7 +1402,8 @@ PPTX »).
 - **Back** : `GET /api/public/masses/{jeton}` (type `PublicMass` : date, nom, cycle, temps, `parts` `{id, name, title}`, les
   parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
   `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
-  arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429). `usePublicMass`, `usePublicMassLyrics`
+  arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
+  `NO_RETRY_STATUSES` de `lib/query-client.ts`). `usePublicMass`, `usePublicMassLyrics`
   (`massKeys.publicProgram`, `networkMode: 'always'`). Le jeton, lu dans l'adresse, est encodé dans les chemins (lien trafiqué).
 - **Page du programme** : marque (logo au-dessus du nom sous `lg`, à sa gauche dès `lg`), date complète (« Dimanche 29 novembre
   2026 »), nom (34 px, 52 px dès `lg`), badges du temps et du cycle, « PROGRAMME DES CHANTS » (au-dessus de la carte sous `lg`,
