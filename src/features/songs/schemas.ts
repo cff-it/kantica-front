@@ -47,8 +47,8 @@ export type SongSectionInput = z.infer<typeof songSectionSchema>;
 // vide reste une chaîne vide dans le formulaire et part en `null` (voir
 // `toSongInput`). L'unicité de la référence se juge côté back : le 422 est posé
 // sous le champ.
-// Maquette 03-Repertoire-et-voix, « Édition cantique » : le thème liturgique
-// n'est pas saisi (hors `SongRequest`, il arrive avec KAN-23).
+// Maquette 03-Repertoire-et-voix, « Édition cantique ». Les thèmes liturgiques
+// (KAN-23) sont des identifiants de thèmes existants, plusieurs possibles.
 export const songFormSchema = z.object({
   title: z
     .string()
@@ -60,7 +60,25 @@ export const songFormSchema = z.object({
     .string()
     .trim()
     .max(50, 'Référence trop longue (50 caractères au plus).'),
+  theme_ids: z.array(z.number()),
   sections: songSectionsSchema,
 });
 
 export type SongFormInput = z.infer<typeof songFormSchema>;
+
+// Un thème liturgique (KAN-23), mêmes règles que `LiturgicalThemeRequest` : nom
+// obligatoire de 50 caractères au plus (l'unicité se juge côté back, 422 sous
+// le champ), couleur libre au format `#rrggbb` (le sélecteur natif n'en donne
+// pas d'autre).
+export const liturgicalThemeSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom du thème est obligatoire.')
+    .max(50, 'Le nom du thème ne peut pas dépasser 50 caractères.'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'La couleur doit être au format #rrggbb.'),
+});
+
+export type LiturgicalThemeFormInput = z.infer<typeof liturgicalThemeSchema>;
