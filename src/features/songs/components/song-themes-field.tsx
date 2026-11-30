@@ -28,7 +28,7 @@ const CHIP = cn(
 // Thèmes indisponibles (chargement, erreur) : les thèmes déjà choisis restent
 // dans le formulaire et repartent avec l'enregistrement, même sans pastilles.
 export function SongThemesField() {
-  const { control } = useSongForm();
+  const { control, getValues } = useSongForm();
   const { field } = useController({ control, name: 'theme_ids' });
   const themes = useLiturgicalThemes();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -97,10 +97,18 @@ export function SongThemesField() {
         </div>
       )}
 
+      {/* Le thème créé est ajouté à la liste lue au moment de la réponse, pas à
+          celle du rendu qui a ouvert la fenêtre (revue de la PR). */}
       <ThemeFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        onSaved={(theme) => field.onChange([...selected, theme.id])}
+        onSaved={(theme) => {
+          const current = getValues('theme_ids');
+
+          if (!current.includes(theme.id)) {
+            field.onChange([...current, theme.id]);
+          }
+        }}
       />
     </fieldset>
   );
