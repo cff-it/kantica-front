@@ -1337,7 +1337,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   ignorée » (maquette web) ou « Aucune section chantée : partie ignorée » (cantique sans section cochée). Un lecteur d'écran
   entend le numéro avant le nom.
 - **Générer le PPTX** (`GeneratePptxButton`, `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
-  désactivé, second appui ignoré), puis téléchargement (`downloadBlob`, dans le hook : il aboutit même si l'écran est quitté) et
+  désactivé, second appui ignoré ; aussi tant qu'un envoi de la composition est en route, `useIsMutating` sur
+  `massKeys.composition`, sans quoi le fichier serait généré sans lui : revue de la PR), puis téléchargement (`downloadBlob`, dans le hook : il aboutit même si l'écran est quitté) et
   toast « PPTX généré. ». Échec (`getPptxErrorMessage`) : la raison du back pour une 422 (relue par `readBlobErrorBody`, la
   réponse étant lue en `Blob`), « Cette messe n'existe plus. » (404), refus (403), sinon « Réessayez ».
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
