@@ -1,0 +1,208 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+
+import { ActionButton } from '@/components/common/action-button';
+import { FormField } from '@/components/common/form-field';
+import { Button } from '@/components/ui/button';
+import {
+  DialogClose,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
+import { isForbiddenError } from '@/lib/api-errors';
+import { applyServerErrors } from '@/lib/form-errors';
+
+import { useCreateMass } from '../hooks/use-create-mass';
+import { massSchema, type MassFormInput } from '../schemas';
+import type { Mass } from '../types';
+import { getLiturgicalCycle, getMassDefaults } from '../utils';
+import { CyclePicker } from './cycle-picker';
+
+type CreateMassFormProps = {
+  // Envoi en cours, de la validation à la réponse du back : la fenêtre ne se
+  // ferme pas et ses boutons « Annuler » sont désactivés.
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  // Appelé après la création : la fenêtre se ferme et la composition s'ouvre.
+  onCreated: (mass: Mass) => void;
+};
+
+// Formulaire « Nouvelle messe » (maquettes 05-Messes-et-PPTX/{mobile,web}/
+// 02-Creation-messe) : date (sélecteur natif, prochain dimanche par défaut),
+// nom liturgique et cycle, coché d'après la date. Monté à l'ouverture de la
+// fenêtre : il repart toujours des valeurs par défaut.
+//
+// Mobile : écran plein, « Annuler » en haut à gauche, « Créer et composer » en
+// bas. Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
+export function CreateMassForm({
+  busy,
+  onBusyChange,
+  onCreated,
+}: CreateMassFormProps) {
+  const createMass = useCreateMass();
+  const form = useForm<MassFormInput>({
+    resolver: zodResolver(massSchema),
+    defaultValues: getMassDefaults(),
+  });
+  const { errors } = form.formState;
+  const saving = createMass.isPending;
+  // Focus sur le nom à l'ouverture en web seulement : sur un téléphone, il
+  // ouvrirait le clavier, qui cacherait la date, le cycle et le bouton (revue
+  // de la PR). Sans lui, Radix place le focus sur le premier bouton.
+  const isWeb = useMediaQuery(LG_MEDIA_QUERY);
+
+  // Cycle proposé pour la date en cours. Changer la date coche le cycle de la
+  // nouvelle date tant que le cycle coché est celui proposé : un cycle choisi à
+  // la main est gardé.
+  const [suggestedCycle, setSuggestedCycle] = useState(() =>
+    form.getValues('prayer_cycle'),
+  );
+
+  const changeDate = (event: ChangeEvent<HTMLInputElement>) => {
+    const next = getLiturgicalCycle(event.target.value);
+
+    if (!next) {
+      return;
+    }
+
+    if (form.getValues('prayer_cycle') === suggestedCycle) {
+      form.setValue('prayer_cycle', next, { shouldDirty: true });
+    }
+
+    setSuggestedCycle(next);
+  };
+
+  const submit = form.handleSubmit(
+    (values) => {
+      createMass.mutate(values, {
+        onSuccess: (mass) => {
+          toast.success('Messe créée.');
+          onCreated(mass);
+        },
+        onError: (error) => {
+          onBusyChange(false);
+
+          if (applyServerErrors(error, form.setError)) {
+            return;
+          }
+
+          toast.error(
+            isForbiddenError(error)
+              ? "Vous n'avez pas le droit de créer une messe."
+              : 'Impossible de créer la messe. Réessayez.',
+          );
+        },
+      });
+    },
+    () => onBusyChange(false),
+  );
+
+  // La fenêtre est bloquée dès l'envoi, avant la validation (asynchrone) : sans
+  // cela, un Échap juste après Entrée la fermerait avant le départ de la
+  // requête, et la réponse se perdrait.
+  // Un second appui pendant l'envoi est ignoré : sans cela, entre le clic et le
+  // départ de la requête, deux messes pouvaient être créées (revue de la PR).
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (busy) {
+      event.preventDefault();
+
+      return;
+    }
+
+    onBusyChange(true);
+    void submit(event);
+  };
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="flex-1 overflow-y-auto px-6 pt-3 pb-6 lg:overflow-visible lg:p-0">
+        <DialogClose asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            className="-ml-3 h-11 px-3 text-base font-semibold text-muted-foreground lg:hidden"
+          >
+            Annuler
+          </Button>
+        </DialogClose>
+        <DialogHeader className="mt-4 gap-1 text-left lg:mt-0 lg:gap-2 lg:pr-12">
+          <DialogTitle className="text-[34px] leading-[1.1] font-semibold lg:text-3xl lg:leading-tight">
+            Nouvelle messe
+          </DialogTitle>
+          <DialogDescription className="text-base text-muted-foreground">
+            Vous choisirez les cantiques à l'étape suivante.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-5 grid gap-5 lg:mt-4 lg:grid-cols-[3fr_5fr] lg:gap-x-3 lg:gap-y-4">
+          <FormField
+            label="Date"
+            type="date"
+            min="2000-01-01"
+            max="2100-12-31"
+            aria-required
+            className="dark:scheme-dark"
+            error={errors.date?.message}
+            {...form.register('date', { onChange: changeDate })}
+          />
+          <FormField
+            label="Nom liturgique"
+            autoComplete="off"
+            autoFocus={isWeb}
+            aria-required
+            placeholder="Ex. 1er dimanche de l'Avent"
+            error={errors.liturgical_name?.message}
+            {...form.register('liturgical_name')}
+          />
+          <Controller
+            control={form.control}
+            name="prayer_cycle"
+            render={({ field }) => (
+              <CyclePicker
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                disabled={saving}
+                error={errors.prayer_cycle?.message}
+                className="lg:col-span-2"
+              />
+            )}
+          />
+        </div>
+        {errors.root?.server ? (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {errors.root.server.message}
+          </p>
+        ) : null}
+      </div>
+      <div className="px-6 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] lg:mt-5 lg:flex lg:justify-end lg:gap-3 lg:p-0">
+        <DialogClose asChild>
+          <ActionButton
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            className="hidden text-muted-foreground lg:inline-flex lg:h-11 lg:w-auto"
+          >
+            Annuler
+          </ActionButton>
+        </DialogClose>
+        <ActionButton
+          type="submit"
+          loading={busy || saving}
+          className="lg:h-11 lg:w-auto lg:px-5"
+        >
+          Créer et composer
+        </ActionButton>
+      </div>
+    </form>
+  );
+}

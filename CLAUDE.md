@@ -50,7 +50,7 @@ src/
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
 │   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23)
-│   ├── masses/               # Messes + PPTX (lot ultérieur)
+│   ├── masses/               # Messes : liste et création (KAN-21) ; composition et PPTX (lots suivants)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
 │
@@ -70,7 +70,7 @@ src/
 │                             # suivante des listes), SearchField (recherche des listes : membres, rôles,
 │                             # répertoire), RoleBadge (badge du rôle), ThemeSwitch (interrupteur
 │                             # « Mode sombre » du Profil), SegmentedControl (choix unique en segments :
-│                             # Couplet / Refrain), UnsavedChangesDialog (confirmation avant de quitter un
+│                             # Couplet / Refrain, onglets des messes), UnsavedChangesDialog (confirmation avant de quitter un
 │                             # formulaire modifié, avec `useUnsavedChangesGuard`)
 │
 ├── lib/
@@ -432,7 +432,9 @@ héritent de la charte sans retouche.
   `08` et `09` du lot 1, mode sombre dérivé. `failure` est le rouge foncé des imports en échec, distinct du rouge CFF
   (`destructive`) ; `excel` est le vert de la pastille XLSX. Les tuiles bleues et ambre réutilisent `secondary` et
   `warning`.
-- Couleurs liturgiques : définies dans la charte, pas encore codées en tokens. La couleur d'un thème liturgique
+- Couleurs liturgiques de la charte (KAN-21) : tokens `liturgical-green` (Temps ordinaire, `#2e7d4f`), `liturgical-violet` (Avent,
+  Carême, `#6b3fa0`) et `liturgical-gold` (Noël, Pâques, `#d9b648`), relevés sur la charte et sur les maquettes des messes ; mode
+  sombre éclairci (`#3f9d66`, `#9068c8`, or inchangé). Ils colorent la pastille du temps liturgique d'une messe. La couleur d'un thème liturgique
   (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
   `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
@@ -1182,6 +1184,59 @@ maquettes : les thèmes sont **administrables** par l'admin (ajout et modificati
   ni « Thèmes » ni « Ajouter », pastilles et badges visibles, `/songs/themes` renvoie au répertoire. Les thèmes de test ont
   été retirés de la base. **Non vérifié** : le hors-ligne, un lecteur d'écran réel.
 
+## Messes
+
+Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour tous les rôles. Maquettes
+`05-Messes-et-PPTX/{mobile,web}/01-Liste-messes` et `02-Creation-messe`. Ticket KAN-21 (US-16).
+
+- **Back** : `GET /api/masses?period=upcoming|past&page=` (20 par page ; « À venir » à partir du jour même, à l'heure de la
+  chorale, de la plus proche ; « Passées » de la plus récente) et `POST /api/masses` (`{date, liturgical_name, prayer_cycle}`,
+  201, la messe avec ses parties vides). Type `Mass` calqué sur `MassResource` : `liturgical_season` (`advent`, `christmas`,
+  `lent`, `easter`, `ordinary`) est **calculé par le back** d'après la date, jamais saisi ; `parts_count` et `ready_parts_count`
+  (parties qui ont un cantique) ne viennent que de la liste. `PUT` et `DELETE /api/masses/{mass}` existent côté back, sans écran
+  (aucune maquette).
+- **Liste** : « Messes » et « + Nouvelle messe » (tous les rôles), onglets « À venir » (par défaut) et « Passées »
+  (`MassesTabs`, `SegmentedControl` dont les segments prennent la largeur du libellé dès `lg` grâce à `itemClassName`) ; changer
+  d'onglet ramène à la page 1 (`useMassesFilters`). Deux mises en page (`useMediaQuery`) : cartes sous `lg` (bloc date
+  `MassDateBlock` « DIM. 25 OCT. », nom en Cormorant Garamond, badges du temps et du cycle ; toute la carte ouvre la
+  composition) ; tableau dès `lg` (Date, Nom liturgique, Temps, Cycle, Chants « 0 / 7 parties », « Composer »). Dès `xl`, les
+  colonnes prennent les largeurs de la maquette ; entre 1024 et 1280 px, marges resserrées et nom à la ligne entre les mots :
+  le tableau tient sans défilement à 1024 px. États : chargement, liste vide (« Aucune messe à venir. », « Aucune messe
+  passée. »), erreur avec « Réessayer », 403 sans bouton, pagination et page devenue trop grande (`usePageInRange`).
+  `useMasses` et `useCreateMass` sont en `networkMode: 'always'`.
+- **Badges** : `SeasonBadge` (contour, pastille de la couleur liturgique, nom : « Temps ordinaire », « Avent », « Noël »,
+  « Carême », « Pâques ») et `CycleBadge` (« Année A »), en 13 px (repères relevés sur les maquettes, comme « REFRAIN »). En
+  sombre, le bloc date et le badge du cycle prennent `secondary` : `muted` y est le gris des cartes, ils disparaissaient.
+- **Nouvelle messe** (`CreateMassDialog`, `CreateMassForm`) : écran plein sous `lg` (« Annuler » en haut à gauche, « Créer et
+  composer » en bas), fenêtre centrée de 560 px dès `lg` (Date et Nom liturgique sur une ligne, croix « Fermer », « Annuler » et
+  « Créer et composer » en bas à droite). Date : sélecteur natif (`type="date"`, bornes 2000 à 2100 comme le back), **prochain
+  dimanche** par défaut (le jour même un dimanche, à l'heure de la chorale). Nom liturgique : focus à l'ouverture dès `lg`
+  seulement (sur un téléphone, le clavier cacherait la date, le cycle et le bouton ; revue de la PR), 255 caractères au plus. Cycle en trois tuiles (`CyclePicker`, radios natifs), **coché d'après la date** (`getLiturgicalCycle` :
+  l'année change au premier dimanche de l'Avent, l'année liturgique qui se termine en 2026 est l'année A) ; changer la date
+  recoche le cycle tant qu'il est celui proposé, un cycle choisi à la main est gardé. Schéma `massSchema` ; une 422 est posée
+  sous le champ (`applyServerErrors`, focus), 403 et autres erreurs en toast. Succès : toast « Messe créée. », la fenêtre se
+  ferme et `/masses/:id` s'ouvre. **Pendant l'envoi** (dès l'appui, validation comprise : `busy`, posé par le formulaire), la
+  fenêtre ne se ferme pas (Échap, clic à côté, « Annuler », croix désactivés) et un second appui est ignoré, le bouton restant
+  en chargement : fermée, la fenêtre perdait la réponse (messe créée sans toast ni composition), et deux appuis rapides
+  créaient deux messes (revue de la PR). Vérifié avec une requête ralentie de 3 s : Échap ignoré, trois Entrée pour un seul
+  envoi, puis toast et composition ; la garde est levée après une erreur de validation ou une 422.
+- **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`) affiche `ComingSoon` (« Composition de la messe ») en attendant
+  KAN-7 ; « Créer et composer », « Composer » et les cartes y mènent déjà.
+- **Mesures relevées sur les PNG** : nom des messes en 21 px (mobile et web), badges en 13 px, bloc date de 52 px de large
+  (numéro en 22 px, jour et mois en 11 px), titre « Nouvelle messe » en 34 px (30 px en web), tuiles de 84 px de haut (72 px en
+  web), lettre du cycle en 34 px (30 px en web), fenêtre de 560 px. Les libellés des boutons restent en 16 px (15 px sur les
+  maquettes).
+- **Écarts avec les maquettes** : icône de duplication absente (US-21) ; « Fête » (Toussaint, Christ Roi) n'existe pas, ces
+  messes affichent le temps de leur date ; onglets de 44 px de haut en web (38 px sur la maquette) ; champs de 48 px (52 px sur
+  la maquette mobile) ; Modifier et Supprimer n'ont pas d'écran.
+- **Vérifié contre le vrai back** (branches `feature/kan-21-creer-messe`, base de dev, compte admin, 11 messes de démonstration
+  créées puis supprimées) à 1440 px et 390 px, en clair et en sombre, et à 1024 px : création depuis la fenêtre (201, écran
+  « Bientôt » de la composition, toast), cycle recoché d'après la date et cycle choisi à la main gardé, nom vide refusé côté
+  client (focus, aucune requête), vraie 422 d'une date hors bornes (sous le champ, focus), « Annuler » et Échap, onglets et tri,
+  « N / 7 parties », temps et cycle, aucun défilement horizontal ; positions relevées dans le DOM à 1 ou 2 px de la maquette web
+  (colonnes du tableau) et à 4 px de la maquette mobile (écran de création). **Non vérifié** : un compte membre ou secrétaire à
+  l'écran (droits couverts par les tests du back), le 403 et l'erreur réseau à l'écran, un lecteur d'écran réel, le hors-ligne.
+
 ## Présences et Classements
 
 Onglet « Classements » de la navigation, renommé « Présences et Classements » (décision du 29 novembre 2026 : la
@@ -1397,7 +1452,10 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      cantique, pastilles de filtre, colonne Thème et badges de la fiche (voir « Thèmes liturgiques »)
    - [x] KAN-25 : fiche du cantique (`/songs/:id`), avec le crayon qui ouvre `/songs/:id/edit` (voir « Fiche d'un
      cantique »)
-5. Lot 4
+5. Lot 3
+   - [x] KAN-21 : liste des messes (« À venir », « Passées ») et « Nouvelle messe » (voir « Messes »)
+   - [ ] KAN-7 : composition d'une messe (`/masses/:id` affiche « Bientôt »)
+6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni

@@ -15,6 +15,9 @@ type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
   onBlur?: () => void;
   className?: string;
+  // Classes ajoutées à chaque segment (par exemple, des segments à la largeur
+  // de leur libellé au lieu de se partager toute la largeur).
+  itemClassName?: string;
 };
 
 // Sélecteur segmenté à choix unique (maquette 03-Repertoire-et-voix,
@@ -30,6 +33,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   onBlur,
   className,
+  itemClassName,
 }: SegmentedControlProps<T>) {
   return (
     <fieldset className={cn('min-w-0', className)}>
@@ -45,6 +49,7 @@ export function SegmentedControl<T extends string>({
               'has-checked:bg-background has-checked:text-foreground',
               'has-checked:shadow-xs dark:has-checked:bg-secondary',
               'has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+              itemClassName,
             )}
           >
             <input

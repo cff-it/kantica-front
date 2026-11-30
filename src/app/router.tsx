@@ -25,6 +25,7 @@ import {
   MembersListPage,
   RolesPage,
 } from '@/features/members';
+import { MassesListPage } from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
   LiturgicalThemesPage,
@@ -151,9 +152,17 @@ export const router = createBrowserRouter([
             handle: { title: 'Fiche du cantique' },
           },
           {
+            // Messes (KAN-21) : tous les rôles listent et créent les messes.
             path: paths.masses,
-            element: <ComingSoon title="Messes" />,
+            element: <MassesListPage />,
             handle: { title: 'Messes' },
+          },
+          {
+            // Composition d'une messe (KAN-7) : pas encore faite. « Créer et
+            // composer » et « Composer » y mènent déjà.
+            path: paths.mass,
+            element: <ComingSoon title="Composition de la messe" />,
+            handle: { title: 'Composition de la messe' },
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la
