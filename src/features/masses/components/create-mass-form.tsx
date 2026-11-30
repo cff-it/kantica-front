@@ -99,7 +99,15 @@ export function CreateMassForm({
   // La fenêtre est bloquée dès l'envoi, avant la validation (asynchrone) : sans
   // cela, un Échap juste après Entrée la fermerait avant le départ de la
   // requête, et la réponse se perdrait.
+  // Un second appui pendant l'envoi est ignoré : sans cela, entre le clic et le
+  // départ de la requête, deux messes pouvaient être créées (revue de la PR).
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (busy) {
+      event.preventDefault();
+
+      return;
+    }
+
     onBusyChange(true);
     void submit(event);
   };
@@ -184,7 +192,7 @@ export function CreateMassForm({
         </DialogClose>
         <ActionButton
           type="submit"
-          loading={saving}
+          loading={busy || saving}
           className="lg:h-11 lg:w-auto lg:px-5"
         >
           Créer et composer

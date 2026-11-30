@@ -1215,7 +1215,11 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   l'année change au premier dimanche de l'Avent, l'année liturgique qui se termine en 2026 est l'année A) ; changer la date
   recoche le cycle tant qu'il est celui proposé, un cycle choisi à la main est gardé. Schéma `massSchema` ; une 422 est posée
   sous le champ (`applyServerErrors`, focus), 403 et autres erreurs en toast. Succès : toast « Messe créée. », la fenêtre se
-  ferme et `/masses/:id` s'ouvre.
+  ferme et `/masses/:id` s'ouvre. **Pendant l'envoi** (dès l'appui, validation comprise : `busy`, posé par le formulaire), la
+  fenêtre ne se ferme pas (Échap, clic à côté, « Annuler », croix désactivés) et un second appui est ignoré, le bouton restant
+  en chargement : fermée, la fenêtre perdait la réponse (messe créée sans toast ni composition), et deux appuis rapides
+  créaient deux messes (revue de la PR). Vérifié avec une requête ralentie de 3 s : Échap ignoré, trois Entrée pour un seul
+  envoi, puis toast et composition ; la garde est levée après une erreur de validation ou une 422.
 - **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`) affiche `ComingSoon` (« Composition de la messe ») en attendant
   KAN-7 ; « Créer et composer », « Composer » et les cartes y mènent déjà.
 - **Mesures relevées sur les PNG** : nom des messes en 21 px (mobile et web), badges en 13 px, bloc date de 52 px de large
