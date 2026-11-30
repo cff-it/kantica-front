@@ -11,8 +11,9 @@ export const attendanceKeys = {
     [...attendanceKeys.overviews(), params] as const,
   // Historique de présence du membre connecté (KAN-22), page par page.
   history: () => [...attendanceKeys.all, 'history'] as const,
-  // Classements (KAN-3) : `rankings()` les regroupe, pour les recharger après
-  // une saisie des présences.
+  // Classements (KAN-3, KAN-26) : `rankings()` les regroupe, pour les
+  // recharger après une saisie des présences ou des animateurs d'une messe.
   rankings: () => [...attendanceKeys.all, 'ranking'] as const,
-  ranking: (type: 'attendance') => [...attendanceKeys.rankings(), type] as const,
+  ranking: (type: 'attendance' | 'animation') =>
+    [...attendanceKeys.rankings(), type] as const,
 };

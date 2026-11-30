@@ -6,14 +6,16 @@ import { paths } from '@/lib/paths';
 import { formatMassShortDate, getReadyPartsLabel } from '../composition';
 import type { MassComposition } from '../types';
 import { CycleBadge } from './cycle-badge';
+import { MassAnimators } from './mass-animators';
 import { PreviewProgramButton } from './preview-program-link';
 import { SeasonBadge } from './season-badge';
 
 // En-tête de la composition (maquettes 03-Composition-messe) : retour aux
 // messes, avancement (« 6 / 7 parties prêtes », en haut à droite sous `lg`, à
 // la suite de la date dès `lg`), nom liturgique, date courte, badges du temps
-// et du cycle. « Prévisualiser le programme » (KAN-5) est à droite du nom dès
-// `lg` ; sous `lg`, il est fixé en bas de l'écran (`PreviewProgramBar`).
+// et du cycle, puis la ligne « Animation » (KAN-26). « Prévisualiser le
+// programme » (KAN-5) est à droite du nom dès `lg` ; sous `lg`, il est fixé en
+// bas de l'écran (`PreviewProgramBar`).
 export function MassCompositionHeader({ mass }: { mass: MassComposition }) {
   const ready = getReadyPartsLabel(mass.parts);
 
@@ -45,6 +47,7 @@ export function MassCompositionHeader({ mass }: { mass: MassComposition }) {
         {mass.prayer_cycle ? <CycleBadge cycle={mass.prayer_cycle} /> : null}
         <span className="hidden lg:inline">· {ready}</span>
       </div>
+      <MassAnimators mass={mass} />
     </header>
   );
 }
