@@ -69,8 +69,8 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
                 {ignored ? (
                   <p
                     className={cn(
-                      'text-warning-foreground italic',
-                      part.song ? 'mt-1 text-sm' : 'mt-0.5 text-base',
+                      'text-base text-warning-foreground italic',
+                      part.song ? 'mt-1' : 'mt-0.5',
                     )}
                   >
                     {ignored}

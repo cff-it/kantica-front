@@ -53,7 +53,7 @@ export function SlidePreview({ slide, caption, className }: SlidePreviewProps) {
           Aucune diapositive : la messe n'a encore aucun cantique à projeter.
         </div>
       )}
-      <figcaption className="mt-2 text-sm text-muted-foreground">
+      <figcaption className="mt-2 text-base text-muted-foreground">
         {caption}
       </figcaption>
     </figure>

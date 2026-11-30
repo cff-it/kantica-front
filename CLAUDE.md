@@ -1331,15 +1331,18 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 - **Aperçu** (`SlidePreview`) : le gabarit du PPTX (`MassSlideDeck` du back) à l'échelle de sa largeur : positions et tailles
   en `cqw` d'un conteneur `@container` (`toSlideUnits` : points du PPTX sur 960), taille des paroles celle du back pour cette
   diapositive, surtitre en capitales, logo en haut à droite. Sans diapositive, un cadre en pointillés l'annonce. Légende
-  « Aperçu de la 1re diapositive · 16:9 » (« · format 16:9, aux couleurs de la charte » en web), en 14 px comme la maquette.
+  « Aperçu de la 1re diapositive · 16:9 » (« · format 16:9, aux couleurs de la charte » en web), en 16 px (14 px sur la
+  maquette, règle des 16 px : revue de la PR).
 - **Liste** (`ProgramParts`) : numéro en Cormorant Garamond bleu, nom de la partie en capitales, titre du cantique, résumé (à
   droite en web, dessous en mobile). Partie ignorée (`getIgnoredPartLabel`) : fond `warning`, « Aucun cantique : partie
-  ignorée » (maquette web) ou « Aucune section chantée : partie ignorée » (cantique sans section cochée). Un lecteur d'écran
-  entend le numéro avant le nom.
+  ignorée » (maquette web) ou « Aucune section chantée : partie ignorée » (cantique sans section cochée), en 16 px. Le résumé
+  (« R · C1 · R · C2 ») reste en 14 px, comme sur les cartes de la composition (KAN-7) : un repère court, pas du texte
+  courant. Un lecteur d'écran entend le numéro avant le nom.
 - **Générer le PPTX** (`GeneratePptxButton`, `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
   désactivé, second appui ignoré ; aussi tant qu'un envoi de la composition est en route, `useIsMutating` sur
-  `massKeys.composition`, sans quoi le fichier serait généré sans lui : revue de la PR), puis téléchargement (`downloadBlob`, dans le hook : il aboutit même si l'écran est quitté) et
-  toast « PPTX généré. ». Échec (`getPptxErrorMessage`) : la raison du back pour une 422 (relue par `readBlobErrorBody`, la
+  `massKeys.composition`, sans quoi le fichier serait généré sans lui : revue de la PR), puis téléchargement (`downloadBlob`)
+  et toast « PPTX généré. », tous deux dans le hook : ils aboutissent même si l'écran est quitté (les rappels de `mutate` ne
+  sont plus appelés une fois le composant démonté, revue de la PR). Échec (`getPptxErrorMessage`) : la raison du back pour une 422 (relue par `readBlobErrorBody`, la
   réponse étant lue en `Blob`), « Cette messe n'existe plus. » (404), refus (403), sinon « Réessayez ».
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
