@@ -6,6 +6,18 @@ export function getSongsCountLabel(count: number): string {
   return `${count} cantique${count > 1 ? 's' : ''}`;
 }
 
+// « Abbé Pellegrin · Avent · Noël » : auteur et thèmes d'un cantique, chaque
+// partie omise si elle manque. Choix d'un cantique et composition des messes
+// (KAN-7).
+export function getSongAuthorAndThemes(song: {
+  author: string | null;
+  themes?: { name: string }[];
+}): string {
+  return [song.author, ...(song.themes ?? []).map((theme) => theme.name)]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 // Sous-titre de l'écran « Thèmes liturgiques » : « 5 thèmes », « 1 thème ».
 export function getThemesCountLabel(count: number): string {
   return `${count} thème${count > 1 ? 's' : ''}`;

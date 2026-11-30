@@ -1,0 +1,43 @@
+import { ChevronLeft } from 'lucide-react';
+import { Link } from 'react-router';
+
+import { paths } from '@/lib/paths';
+
+import { formatMassShortDate, getReadyPartsLabel } from '../composition';
+import type { MassComposition } from '../types';
+import { CycleBadge } from './cycle-badge';
+import { SeasonBadge } from './season-badge';
+
+// En-tête de la composition (maquettes 03-Composition-messe) : retour aux
+// messes, avancement (« 6 / 7 parties prêtes », en haut à droite sous `lg`, à
+// la suite de la date dès `lg`), nom liturgique, date courte, badges du temps
+// et du cycle. « Prévisualiser le programme » attend KAN-5.
+export function MassCompositionHeader({ mass }: { mass: MassComposition }) {
+  const ready = getReadyPartsLabel(mass.parts);
+
+  return (
+    <header className="pb-4 lg:pb-6">
+      <div className="-mt-3 flex items-center justify-between gap-4 lg:-mt-3.5">
+        <Link
+          to={paths.masses}
+          className="-ml-2 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <ChevronLeft aria-hidden className="size-6 lg:size-5" />
+          <span className="max-lg:sr-only">Messes</span>
+        </Link>
+        <p className="text-base font-semibold text-muted-foreground lg:hidden">
+          {ready}
+        </p>
+      </div>
+      <h1 className="mt-1 text-[28px] leading-tight wrap-anywhere lining-nums lg:mt-0 lg:text-4xl lg:leading-tight">
+        {mass.liturgical_name ?? 'Messe sans nom'}
+      </h1>
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted-foreground lg:mt-2.5 lg:text-lg">
+        <span>{formatMassShortDate(mass.date)}</span>
+        <SeasonBadge season={mass.liturgical_season} />
+        {mass.prayer_cycle ? <CycleBadge cycle={mass.prayer_cycle} /> : null}
+        <span className="hidden lg:inline">· {ready}</span>
+      </div>
+    </header>
+  );
+}

@@ -49,8 +49,9 @@ src/
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
-│   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23)
-│   ├── masses/               # Messes : liste et création (KAN-21) ; composition et PPTX (lots suivants)
+│   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23), choix d'un cantique
+│   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
+│   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17) ; PPTX (lots suivants)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
 │
@@ -1220,8 +1221,11 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   en chargement : fermée, la fenêtre perdait la réponse (messe créée sans toast ni composition), et deux appuis rapides
   créaient deux messes (revue de la PR). Vérifié avec une requête ralentie de 3 s : Échap ignoré, trois Entrée pour un seul
   envoi, puis toast et composition ; la garde est levée après une erreur de validation ou une 422.
-- **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`) affiche `ComingSoon` (« Composition de la messe ») en attendant
-  KAN-7 ; « Créer et composer », « Composer » et les cartes y mènent déjà.
+- **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`), voir « Composition d'une messe » ; « Créer et composer »,
+  « Composer » et les cartes y mènent.
+- **Chiffres alignés** : les noms des messes (cartes, tableau, titre de la composition) portent `lining-nums`. Cormorant Garamond
+  dessine par défaut des chiffres elzéviriens (« 1er » se lisait « ıer »), alors que les maquettes ont des chiffres alignés
+  (relevé avec KAN-7, en agrandissant les PNG).
 - **Mesures relevées sur les PNG** : nom des messes en 21 px (mobile et web), badges en 13 px, bloc date de 52 px de large
   (numéro en 22 px, jour et mois en 11 px), titre « Nouvelle messe » en 34 px (30 px en web), tuiles de 84 px de haut (72 px en
   web), lettre du cycle en 34 px (30 px en web), fenêtre de 560 px. Les libellés des boutons restent en 16 px (15 px sur les
@@ -1236,6 +1240,68 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   « N / 7 parties », temps et cycle, aucun défilement horizontal ; positions relevées dans le DOM à 1 ou 2 px de la maquette web
   (colonnes du tableau) et à 4 px de la maquette mobile (écran de création). **Non vérifié** : un compte membre ou secrétaire à
   l'écran (droits couverts par les tests du back), le 403 et l'erreur réseau à l'écran, un lecteur d'écran réel, le hors-ligne.
+
+## Composition d'une messe
+
+Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. Maquettes `05-Messes-et-PPTX/{mobile,web}/
+03-Composition-messe`. Tickets KAN-7 (US-17, cantique de chaque partie) et KAN-17 (US-18, ordre de chant des sections), livrés
+ensemble (décision du cadrage, 30 novembre 2026).
+
+- **Back** : `GET /api/masses/{id}` (messe composée), `PUT` et `DELETE /api/masses/{id}/parts/{part}/song` (`{ song_id }` :
+  associer ou remplacer, retirer), `PUT /api/masses/{id}/parts/{part}/sections` (`{ items: [{section_id, selected}] }`, liste
+  complète). Chaque réponse est la messe composée. Types `MassComposition` et `MassPart` (calqués sur `MassPartResource`) :
+  `song` est le `Song` du répertoire (`SongResource`, avec `sections` et `themes`), `order` l'ordre de chant (une même section
+  peut revenir), `summary` le résumé calculé par le back (« R · C1 · R · C2 », « Texte complet » pour un cantique d'une seule
+  section). Un seul cantique par partie ; une partie est « prête » dès qu'elle a un cantique.
+- **Chargement** : `MassLoader` (chargement, « Messe introuvable » pour une 404 ou un identifiant illisible, `parseMassId`, 403
+  sans « Réessayer », autres erreurs avec « Réessayer ») ; une fois affichée, la messe reste à l'écran si un rechargement échoue,
+  sauf sur une 404 (messe supprimée entre-temps : « Messe introuvable »).
+- **En-tête** (`MassCompositionHeader`) : retour « Messes » (chevron seul sous `lg`), nom liturgique (28 px en mobile, 36 px en
+  web), « Dim. 29 nov. », badges du temps et du cycle, « N / 7 parties prêtes » (en haut à droite sous `lg`, à la suite de la date
+  dès `lg`). « Prévisualiser le programme » attend KAN-5 (masqué, aucun bouton sans action).
+- **Web** : les parties à gauche (cartes : pastille numérotée bleue, ou en pointillés pour une partie vide ; nom de la partie en
+  capitales ; titre du cantique ; résumé ou « Aucun cantique choisi »), la partie choisie à droite, la première à l'ouverture
+  (`MassPartDetails` en panneau : « 1 · ENTRÉE », titre en 28 px, « Auteur · Thème », « Changer de cantique », sections).
+  **Mobile** : cartes en accordéon sur bande grise (une seule dépliée, encadrée en bleu, la première partie composée dépliée à
+  l'ouverture) ; une partie vide ouvre directement le choix du cantique. Une partie vide en web propose « Choisir un cantique ».
+- **Choix d'un cantique** (`SongPickerDialog` de `features/songs`, aucune maquette, décision du cadrage) : feuille en bas sur
+  mobile, fenêtre centrée dès `md` ; « Titre ou auteur », pastilles des thèmes et liste du répertoire (mêmes hooks que l'onglet
+  Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi », et l'appuyer ferme la fenêtre sans rien envoyer. « Auteur · Thèmes » vient de
+  `getSongAuthorAndThemes`, exportée par `features/songs` (une seule copie pour la fenêtre et le panneau, revue de la PR). Choisir enregistre aussitôt (toast « « Titre » :
+  Entrée. »), la fenêtre se ferme et la partie s'affiche.
+- **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, case à cocher (chantée
+  ou non), « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches
+  haut et bas. Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
+  des cartes). **« Refrain entre les couplets »** (décision du cadrage, l'ordre par défaut étant celui du répertoire) place le
+  refrain avant chaque couplet qui n'en a pas juste avant (R · C1 · R · C2 · R · C3), puis, au second appui, retire ses
+  répétitions (`aria-pressed`). Chaque changement envoie la liste complète (`useSetMassSectionOrder`) et l'écran change tout de
+  suite (mise à jour optimiste).
+- **File des envois** (revue de la PR, `hooks/composition-mutation.ts`) : choix, retrait et ordre de chant d'une même messe
+  partagent une file (`scope`) et une clé de mutation ; ils partent l'un après l'autre, et seule la réponse du dernier remplace le
+  cache (une réponse plus ancienne effacerait un changement encore en route). Un envoi qui échoue ne revient en arrière, et ne
+  recharge la messe, que si aucun envoi ne le suit (`reloadAfterCompositionError`) : sinon la réponse du suivant fait foi. Messages d'échec (`getCompositionErrorMessage`) : 404 « Cette messe ou
+  cette partie n'existe plus. » (la messe est rechargée : « Messe introuvable » si elle a été supprimée), 403 « Vous n'avez pas le
+  droit de composer cette messe. », 422 la raison du back ; la fenêtre ouverte se ferme dans ces deux premiers cas. Une section ajoutée au répertoire après la
+  composition apparaît en fin de liste, décochée. Après un déplacement, le focus reste sur la flèche (l'autre en bout de liste)
+  et une région `status` annonce la position.
+- **Retirer ce cantique** (non maquetté, validé au cadrage) : confirmation (« « Titre » quittera la partie « Entrée », avec
+  l'ordre de ses sections »), puis toast.
+- **Mesures relevées sur les PNG** (canvas) : web, cartes et panneau en haut à 177 px, colonnes de 427 et 641 px, titre de la
+  messe en 36 px, titre du cantique en 28 px, lignes de 72 px, cases de 28 px ; mobile, titre en 28 px, cartes à 160 px, titre du
+  cantique en 20 px, lignes de 68 px. Petits libellés (nom de la partie 12 px, résumé 14 px) comme les repères des maquettes.
+- **Écarts avec les maquettes** : « Prévisualiser le programme » masqué (KAN-5) ; barre d'onglets gardée en mobile ; « Antienne »
+  n'existe pas (le résumé suit les sections) ; « Refrain entre les couplets », « Retirer ce cantique » et le choix d'un cantique
+  ajoutés (décisions du cadrage).
+- **Vérifié contre le vrai back** (branches `feature/kan-7-composer-messe`, base de dev, compte admin, messe et sections de
+  démonstration créées puis retirées) à 1440 px et 390 px, en clair et en sombre : choix d'un cantique par la recherche
+  (« venez »), résumé « R · C1 · C2 · C3 », « Refrain entre les couplets » aller et retour (ordre relu en base), cases décochées
+  (« R · C1 · R · C2 »), deux cases cochées à 300 ms d'écart, flèche (focus et annonce), retrait avec confirmation (« 4 / 7
+  parties prêtes »), « Texte complet », cantique sans paroles, accordéon et partie vide en mobile, messe inconnue et identifiant
+  illisible ; positions relevées dans le DOM à quelques pixels des maquettes. Après la revue : quatre gestes enchaînés à 50 ms
+  (refrain, deux cases, flèche), même ordre à l'écran et en base ; messe supprimée en base puis « Retirer » : toast de la 404,
+  fenêtre fermée, « Messe introuvable ». **Non vérifié** : un compte membre ou secrétaire à
+  l'écran (droits couverts par les tests du back), l'échec réseau d'un ordre (retour en arrière déduit du code), un lecteur
+  d'écran réel.
 
 ## Présences et Classements
 
@@ -1454,7 +1520,8 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      cantique »)
 5. Lot 3
    - [x] KAN-21 : liste des messes (« À venir », « Passées ») et « Nouvelle messe » (voir « Messes »)
-   - [ ] KAN-7 : composition d'une messe (`/masses/:id` affiche « Bientôt »)
+   - [x] KAN-7 et KAN-17 : composition d'une messe (cantique de chaque partie, choix dans le répertoire, ordre de chant, refrain
+     entre les couplets ; voir « Composition d'une messe »)
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
