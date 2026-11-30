@@ -132,8 +132,55 @@ export type MassProgram = {
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
+  // Jeton du lien public (KAN-11) quand la messe est partagée, `null` sinon.
+  share_token: string | null;
   parts: MassProgramPart[];
   slides: MassProgramSlide[];
+};
+
+// Partage d'une messe (`MassShareResource`, KAN-11) : son état et le jeton de
+// son lien, `null` une fois le partage arrêté.
+export type MassShare = {
+  id: number;
+  is_public: boolean;
+  share_token: string | null;
+};
+
+// Programme public (`PublicMassResource`, KAN-11) : rien d'autre que ce que la
+// maquette 06-Programme-public affiche ; les parties chantées seulement.
+export type PublicMassPart = {
+  id: number;
+  name: string;
+  title: string;
+};
+
+export type PublicMass = {
+  date: string;
+  liturgical_name: string | null;
+  prayer_cycle: LiturgicalCycle | null;
+  liturgical_season: LiturgicalSeason;
+  parts: PublicMassPart[];
+};
+
+// Paroles d'un cantique du programme public (`PublicMassLyricsResource`) : les
+// sections chantées dans l'ordre de la messe (un refrain répété revient), avec
+// le numéro de la pastille d'un couplet.
+export type PublicLyricsSection = {
+  type: 'couplet' | 'refrain' | 'pont' | null;
+  number: number | null;
+  text: string;
+};
+
+export type PublicMassLyrics = {
+  part: {
+    id: number;
+    name: string;
+  };
+  song: {
+    title: string;
+    author: string | null;
+  };
+  sections: PublicLyricsSection[];
 };
 
 // PPTX téléchargé (KAN-19) : le fichier et le nom proposé par le back

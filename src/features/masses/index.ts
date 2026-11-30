@@ -3,3 +3,6 @@
 export { MassCompositionPage } from './pages/mass-composition-page';
 export { MassProgramPage } from './pages/mass-program-page';
 export { MassesListPage } from './pages/masses-list-page';
+// Programme public (KAN-11), ouvert sans connexion par le lien de partage.
+export { PublicMassLyricsPage } from './pages/public-mass-lyrics-page';
+export { PublicMassPage } from './pages/public-mass-page';

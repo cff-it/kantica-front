@@ -26,6 +26,10 @@ export const paths = {
   // Programme d'une messe (KAN-5) et son PPTX (KAN-19) : ouvert par
   // « Prévisualiser le programme » de la composition.
   massProgram: '/masses/:id/program',
+  // Programme public d'une messe (KAN-11), sans connexion : le lien de partage
+  // (jeton de 32 caractères), puis les paroles d'un cantique.
+  publicMass: '/public/masses/:token',
+  publicMassLyrics: '/public/masses/:token/parts/:partId',
   rankings: '/rankings',
   members: '/members',
   // Import Excel : le segment fixe `import` l'emporte sur `:id` de `member`.
@@ -69,6 +73,18 @@ export function getMassPath(id: number): string {
 // Chemin du programme d'une messe (`paths.massProgram` est le motif).
 export function getMassProgramPath(id: number): string {
   return `${getMassPath(id)}/program`;
+}
+
+// Chemin du programme public d'une messe (`paths.publicMass` est le motif) :
+// c'est le lien de partage. Le jeton est encodé : un lien trafiqué (« / »,
+// « ? ») ne change jamais la route (revue de la PR).
+export function getPublicMassPath(token: string): string {
+  return `/public/masses/${encodeURIComponent(token)}`;
+}
+
+// Chemin des paroles d'un cantique du programme public.
+export function getPublicMassLyricsPath(token: string, partId: number): string {
+  return `${getPublicMassPath(token)}/parts/${partId}`;
 }
 
 // Chemin de la fiche d'un membre (`paths.member` est le motif de la route).

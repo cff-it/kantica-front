@@ -28,6 +28,8 @@ import {
   MassCompositionPage,
   MassesListPage,
   MassProgramPage,
+  PublicMassLyricsPage,
+  PublicMassPage,
 } from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
@@ -47,10 +49,28 @@ import {
 } from './guards';
 import { AppLayout } from './layouts/app-layout';
 import { AuthLayout } from './layouts/auth-layout';
+import { PublicLayout } from './layouts/public-layout';
 
 // `handle.title` : titre de la page dans l'onglet, lu par `useRouteTitle` dans
 // les layouts (« Titre - Chorale Francophone de Faravohitra »).
 export const router = createBrowserRouter([
+  {
+    // Programme public d'une messe (KAN-11) : ouvert par le lien de partage,
+    // avec ou sans compte (aucun guard).
+    element: <PublicLayout />,
+    children: [
+      {
+        path: paths.publicMass,
+        element: <PublicMassPage />,
+        handle: { title: 'Programme' },
+      },
+      {
+        path: paths.publicMassLyrics,
+        element: <PublicMassLyricsPage />,
+        handle: { title: 'Paroles' },
+      },
+    ],
+  },
   {
     element: <RequireGuest />,
     children: [

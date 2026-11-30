@@ -32,6 +32,7 @@ src/
 │   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole
 │   └── layouts/
 │       ├── auth-layout.tsx   # Écrans publics et parcours « en attente » : panneau de marque (grand écran)
+│       ├── public-layout.tsx # Pages ouvertes par un lien public, sans connexion (programme d'une messe, KAN-11)
 │       ├── app-layout.tsx    # Écrans connectés : barre d'onglets (sous `lg`) ou barre latérale (dès `lg`)
 │       ├── app-sidebar.tsx   # Barre latérale web : marque, entrées selon le rôle, carte de l'utilisateur
 │       └── nav-items.ts      # Entrées de navigation et rôles autorisés
@@ -52,7 +53,7 @@ src/
 │   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23), choix d'un cantique
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
-│   │                         # (KAN-5, KAN-19)
+│   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
 │
@@ -1369,7 +1370,18 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
-- **Écarts avec les maquettes** : « Partager le programme » et l'icône de partage arrivent avec KAN-11 ; barre d'onglets gardée en
+- **Partager le programme** (KAN-11, `ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
+  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. La messe est publiée (`POST
+  /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête ; le programme est rechargé à chaque
+  ouverture de l'écran et au retour sur la fenêtre, pour ne jamais partager le lien d'un partage arrêté ailleurs), puis le lien
+  (`/public/masses/{jeton}`) part dans la feuille de partage du téléphone (`navigator.share`, pointeur tactile) ou est copié
+  (toast « Lien du programme copié. »). Partage natif refusé (iOS l'exige au moment du geste, perdu après la requête) : copie ;
+  copie refusée : toast « Lien du programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Toasts posés par le
+  hook. Limite connue : le **premier** partage d'une messe passe par une requête, après laquelle iOS refuse la feuille de partage
+  native : il aboutit à la copie (ou au toast « Copier ») ; les partages suivants, sans requête, ouvrent la feuille native.
+  Publier dès l'ouverture de l'écran éviterait cela, mais rendrait la messe publique sans geste de l'utilisateur (revue de la
+  PR). Arrêter le partage n'a pas d'écran (aucune maquette) : route du back seulement.
+- **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale).
 - **Vérifié contre le vrai back** (branches `feature/kan-5-kan-19-programme-pptx`, base de dev, compte admin, messes et sections
@@ -1378,6 +1390,36 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   rien d'enregistré sur le poste), bouton en chargement pendant la génération, 422 d'une messe vide en toast, « Prévisualiser le
   programme » de la composition en web et en mobile (dernière partie visible au-dessus de la barre). **Non vérifié** : un compte
   membre ou secrétaire à l'écran (droits couverts par les tests du back), le hors-ligne, un lecteur d'écran réel.
+
+## Programme public d'une messe
+
+Routes `/public/masses/:token` (`paths.publicMass`, `getPublicMassPath`, `PublicMassPage`) et `/public/masses/:token/parts/:partId`
+(`paths.publicMassLyrics`, `PublicMassLyricsPage`), **sans connexion** : hors des guards, dans `PublicLayout` (ni barre d'onglets
+ni barre latérale, filigrane en bas à droite). Un membre connecté voit la même page. Maquettes `05-Messes-et-PPTX/{mobile,web}/
+06-Programme-public`, ticket KAN-11 (US-22). Le lien se partage depuis l'écran « Programme » (voir « Programme d'une messe et
+PPTX »).
+
+- **Back** : `GET /api/public/masses/{jeton}` (type `PublicMass` : date, nom, cycle, temps, `parts` `{id, name, title}`, les
+  parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
+  `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
+  arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
+  `NO_RETRY_STATUSES` de `lib/query-client.ts`). `usePublicMass`, `usePublicMassLyrics`
+  (`massKeys.publicProgram`, `networkMode: 'always'`). Le jeton, lu dans l'adresse, est encodé dans les chemins (lien trafiqué).
+- **Page du programme** : marque (logo au-dessus du nom sous `lg`, à sa gauche dès `lg`), date complète (« Dimanche 29 novembre
+  2026 »), nom (34 px, 52 px dès `lg`), badges du temps et du cycle, « PROGRAMME DES CHANTS » (au-dessus de la carte sous `lg`,
+  dans la carte dès `lg`) avec une ligne par partie (nom en capitales, titre en Cormorant Garamond, « Paroles › »), pied « Programme
+  en lecture seule, partagé par la CFF ».
+- **Paroles** (`PublicLyrics`, pas de maquette) : la marque, « ‹ Programme », le nom de la partie, le titre et l'auteur, puis
+  l'affichage de la fiche du cantique (`SongLyrics`, exporté par `features/songs`, taille de la maquette), refrain répété compris
+  (chaque élément a son rang : une même section peut revenir).
+- **États** (`PublicLoader`) : chargement ; 404 « Programme introuvable » (« Ce lien n'est plus actif… », sans lien vers la
+  connexion) ; 429 « Trop de demandes » et autres erreurs avec « Réessayer ».
+- **Mesures relevées sur les PNG** : web, marque, date, nom, badges, carte (en-tête de 52 px, lignes de 90 px) à 1 ou 2 px ; mobile,
+  logo, nom de la chorale, date, titre, intitulé et carte (lignes de 84 px) à 2 px au plus.
+- **Vérifié contre le vrai back** (branches `feature/kan-11-programme-public`, base de dev migrée, messe de démonstration partagée
+  puis retirée) à 1440 et 390 px, en clair et en sombre : partage depuis l'écran « Programme » (lien copié par un vrai clic ; repli
+  « Lien du programme prêt. » quand la copie est refusée), programme public sans jeton de connexion, paroles de l'Entrée (refrain
+  répété), jeton inconnu. **Non vérifié** : la feuille de partage d'un vrai téléphone (iOS, Android), un lecteur d'écran réel.
 
 ## Présences et Classements
 
@@ -1601,6 +1643,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-5 et KAN-19 : écran « Programme » (aperçu de la 1re diapositive, liste des parties) et « Générer le PPTX » (voir
      « Programme d'une messe et PPTX »)
    - [x] KAN-24 : « Dupliquer la messe » depuis la liste (voir « Messes »)
+   - [x] KAN-11 : partage du programme et programme public sans connexion (voir « Programme public d'une messe »)
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
