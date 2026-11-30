@@ -1239,8 +1239,9 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   prochain dimanche si cette date est passée ; le nom de la source, à corriger ; le cycle de la date. « Dupliquer et modifier »
   (`useDuplicateMass`, `POST /api/masses/{id}/duplicate`, `networkMode: 'always'`) : toast « Messe dupliquée. », la fenêtre se
   ferme et la composition de la copie s'ouvre. Mêmes gardes que « Nouvelle messe » pendant l'envoi (fenêtre bloquée dès
-  l'appui, second appui ignoré) ; 422 sous le champ, 404 « Cette messe n'existe plus. » (fenêtre fermée, listes rechargées),
-  403 et autres erreurs en toast. La fenêtre garde sa messe après la fermeture, le temps de l'animation.
+  l'appui, second appui ignoré, date et nom en lecture seule) ; 422 sous le champ, 404 « Cette messe n'existe plus. » (fenêtre
+  fermée, listes rechargées), 403 et autres erreurs en toast. Les toasts sont posés par le hook : ils s'affichent même si la
+  liste est quittée pendant l'envoi (revue de la PR). La fenêtre garde sa messe après la fermeture, le temps de l'animation.
 - **Chiffres alignés** : les noms des messes (cartes, tableau, titre de la composition) portent `lining-nums`. Cormorant Garamond
   dessine par défaut des chiffres elzéviriens (« 1er » se lisait « ıer »), alors que les maquettes ont des chiffres alignés
   (relevé avec KAN-7, en agrandissant les PNG).

@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Copy } from 'lucide-react';
 import { type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
 import {
@@ -12,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
-import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
+import { isNotFoundError } from '@/lib/api-errors';
 import { applyServerErrors } from '@/lib/form-errors';
 
 import { useDuplicateMass } from '../hooks/use-duplicate-mass';
@@ -64,29 +63,16 @@ export function DuplicateMassForm({
       duplicateMass.mutate(
         { sourceId: source.id, input: values },
         {
-          onSuccess: (copy) => {
-            toast.success('Messe dupliquée.');
-            onDuplicated(copy);
-          },
+          // Le toast est posé par `useDuplicateMass`, même si la liste a été
+          // quittée ; la fenêtre, elle, n'a plus qu'à ouvrir la composition.
+          onSuccess: onDuplicated,
           onError: (error) => {
             onBusyChange(false);
-
-            if (applyServerErrors(error, form.setError)) {
-              return;
-            }
+            applyServerErrors(error, form.setError);
 
             if (isNotFoundError(error)) {
-              toast.error("Cette messe n'existe plus.");
               onSourceGone();
-
-              return;
             }
-
-            toast.error(
-              isForbiddenError(error)
-                ? "Vous n'avez pas le droit de dupliquer une messe."
-                : 'Impossible de dupliquer la messe. Réessayez.',
-            );
           },
         },
       );

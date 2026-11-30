@@ -10,6 +10,8 @@ import { CyclePicker } from './cycle-picker';
 
 type MassFieldsProps = {
   form: UseFormReturn<MassFormInput>;
+  // Envoi en cours : la date et le nom passent en lecture seule (ils gardent le
+  // focus), le cycle est désactivé (revue de la PR).
   disabled: boolean;
   // Focus sur le nom à l'ouverture (en web seulement : sur un téléphone, le
   // clavier cacherait la date, le cycle et le bouton).
@@ -62,6 +64,7 @@ export function MassFields({
         min="2000-01-01"
         max="2100-12-31"
         aria-required
+        readOnly={disabled}
         className="dark:scheme-dark"
         error={errors.date?.message}
         {...form.register('date', { onChange: changeDate })}
@@ -71,6 +74,7 @@ export function MassFields({
         autoComplete="off"
         autoFocus={autoFocusName}
         aria-required
+        readOnly={disabled}
         placeholder="Ex. 1er dimanche de l'Avent"
         error={errors.liturgical_name?.message}
         {...form.register('liturgical_name')}
