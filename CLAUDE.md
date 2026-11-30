@@ -1101,11 +1101,16 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   premier vers (`items-baseline`, à toutes les tailles) ; un lecteur d'écran entend « Couplet 2 » (`sr-only`). Pont
   (type que seul le back connaît) : comme un couplet, sans pastille. Retours à la ligne conservés
   (`whitespace-pre-line`), mot trop long coupé. Sans section : « Aucune parole saisie pour ce cantique. »
+  **Libellés sous 16 px, voulus** : l'étiquette « REFRAIN » (13 px, capitales espacées) et le numéro de la pastille
+  (14 px) sont des repères relevés sur la maquette, comme les en-têtes de colonnes du répertoire ; la règle des 16 px
+  vise le texte courant, et les paroles ne descendent jamais sous 16 px.
 - **Taille du texte** (`useLyricsSize`) : « A− » et « A+ » ne changent que les paroles (l'étiquette et la pastille
   restent fixes, comme sur la maquette sombre, dessinée un cran au-dessus), de 2 px par cran autour de la maquette
   (22 px en mobile, 26 px en web, variable `--lyrics-base`, en rem) : de 16 à 30 px en mobile, de 20 à 34 px en web
   (crans -3 à +4). Le cran est gardé dans le navigateur (clé `kantica-lyrics-size`, copie en mémoire si le stockage est
-  indisponible). Aux bornes, `aria-disabled` plutôt que `disabled` : le bouton garde le focus du clavier.
+  indisponible), enregistré par un effet après chaque changement ; le cran suivant part de l'état à jour (mise à jour
+  fonctionnelle) : deux appuis rapprochés comptent deux crans (revue de la PR). Aux bornes, `aria-disabled` plutôt que
+  `disabled` : le bouton garde le focus du clavier.
 - **Mode sombre** : le thème de toute l'application (`ThemeToggle`, next-themes, choix déjà mémorisé), le même réglage
   que dans le Profil et la barre latérale ; en web, `ThemeToggle withLabel`.
 - **Crayon et « Modifier »** : seulement si `can.update` (admin) ; ils ouvrent `/songs/:id/edit`, dont « Annuler » et

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'kantica-lyrics-size';
 
@@ -16,7 +16,8 @@ function clampStep(step: number): number {
   return Math.min(LYRICS_STEP_MAX, Math.max(LYRICS_STEP_MIN, step));
 }
 
-// Cran enregistré ; une valeur illisible (modifiée à la main) vaut 0.
+// Cran enregistré. Rien d'enregistré, ou stockage illisible : la copie en
+// mémoire ; une valeur enregistrée mais illisible (modifiée à la main) vaut 0.
 function readStep(): number {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -47,15 +48,20 @@ function saveStep(step: number): void {
 // « A+ ». Le cran est gardé dans le navigateur (clé `kantica-lyrics-size`) : la
 // fiche suivante, ou la même après un rechargement, s'ouvre à la même taille.
 // Un seul cran pour les deux mises en page, chacune partant de sa maquette.
+//
+// Le cran suivant part de l'état à jour (mise à jour fonctionnelle) : deux
+// appuis rapprochés, traités avant un nouveau rendu, avancent de deux crans.
+// L'enregistrement suit chaque changement (effet), hors de la mise à jour, qui
+// doit rester pure.
 export function useLyricsSize() {
   const [step, setStep] = useState(readStep);
 
-  const changeBy = (delta: number) => {
-    const next = clampStep(step + delta);
+  useEffect(() => {
+    saveStep(step);
+  }, [step]);
 
-    setStep(next);
-    saveStep(next);
-  };
+  const changeBy = (delta: number) =>
+    setStep((current) => clampStep(current + delta));
 
   return {
     step,
