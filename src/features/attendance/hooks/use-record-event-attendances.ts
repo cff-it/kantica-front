@@ -26,6 +26,10 @@ export function useRecordEventAttendances(eventId: number) {
       void queryClient.invalidateQueries({
         queryKey: attendanceKeys.rankings(),
       });
+      // L'historique de présence (KAN-22) suit aussi la saisie.
+      void queryClient.invalidateQueries({
+        queryKey: attendanceKeys.history(),
+      });
     },
     // Un événement supprimé entre-temps (404) : l'écran de choix le propose
     // encore, il est donc rechargé pour qu'il disparaisse.

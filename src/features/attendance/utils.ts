@@ -89,6 +89,56 @@ export function getEventDateParts(value: string): {
   };
 }
 
+const monthFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: CHOIR_TIME_ZONE,
+  month: 'long',
+  year: 'numeric',
+});
+
+// Historique de présence (KAN-22), date d'une ligne web : « sam. 7 nov. », à
+// l'heure de la chorale.
+export function formatHistoryDate(value: string): string {
+  return dateBlockFormatter.format(new Date(value));
+}
+
+export type HistoryMonth<T> = {
+  // « octobre 2026 » (affiché en capitales).
+  label: string;
+  items: T[];
+};
+
+// Lignes de l'historique groupées par mois, dans l'ordre reçu (du plus récent
+// au plus ancien) : un nouveau groupe à chaque changement de mois, à l'heure
+// de la chorale.
+export function groupHistoryByMonth<T extends { date_start: string }>(
+  items: T[],
+): HistoryMonth<T>[] {
+  const groups: HistoryMonth<T>[] = [];
+
+  for (const item of items) {
+    const label = monthFormatter.format(new Date(item.date_start));
+    const last = groups.at(-1);
+
+    if (last?.label === label) {
+      last.items.push(item);
+    } else {
+      groups.push({ label, items: [item] });
+    }
+  }
+
+  return groups;
+}
+
+// Résumé de l'historique : « présences sur les 10 derniers événements »,
+// accordé au nombre (« présence sur le dernier événement »).
+export function getHistorySummaryLabel(present: number, events: number): string {
+  const presences = present > 1 ? 'présences' : 'présence';
+
+  return events > 1
+    ? `${presences} sur les ${events} derniers événements`
+    : `${presences} sur le dernier événement`;
+}
+
 // « 15 h 00 » (« 9 h 00 » le matin), à l'heure de la chorale.
 export function formatEventTime(value: string): string {
   const parts = timeFormatter.formatToParts(new Date(value));
