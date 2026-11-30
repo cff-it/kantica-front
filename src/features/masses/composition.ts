@@ -1,9 +1,31 @@
-import type { Song, SongSection } from '@/features/songs';
+import type { SongSection } from '@/features/songs';
+import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
+import { getValidationMessage } from '@/lib/form-errors';
 
 import type { MassOrderItem, MassPart } from './types';
 
 // Composition d'une messe (KAN-7, KAN-17) : identifiant de l'adresse, en-tête,
 // et ordre de chant des sections. Fonctions pures, sans état React.
+
+// Message d'un échec de la composition (choix, retrait, ordre de chant). 404 :
+// la messe ou la partie a disparu entre-temps (la messe est rechargée) ; 403 :
+// droit retiré ; 422 : la raison du back ; sinon, `fallback`. Seul le dernier
+// cas invite à réessayer : un nouvel essai échouerait pareil dans les autres.
+export function getCompositionErrorMessage(
+  error: unknown,
+  field: string,
+  fallback: string,
+): string {
+  if (isNotFoundError(error)) {
+    return "Cette messe ou cette partie n'existe plus.";
+  }
+
+  if (isForbiddenError(error)) {
+    return "Vous n'avez pas le droit de composer cette messe.";
+  }
+
+  return getValidationMessage(error, field) ?? fallback;
+}
 
 // Identifiant d'une messe lu dans l'adresse (`/masses/:id`) : un entier
 // positif, sinon `null` (« Messe introuvable », sans appel au back).
@@ -42,13 +64,6 @@ export function getReadyPartsLabel(parts: MassPart[]): string {
   const ready = parts.filter((part) => part.song !== null).length;
 
   return `${ready} / ${parts.length} ${parts.length > 1 ? 'parties prêtes' : 'partie prête'}`;
-}
-
-// « Abbé Pellegrin · Avent » : auteur et thèmes du cantique, sous son titre.
-export function getSongLine(song: Song): string {
-  return [song.author, ...(song.themes ?? []).map((theme) => theme.name)]
-    .filter(Boolean)
-    .join(' · ');
 }
 
 // Libellé d'une section dans l'ordre de chant : « Refrain », « Couplet 2 »,

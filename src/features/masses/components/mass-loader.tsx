@@ -14,9 +14,15 @@ type MassLoaderProps = {
 
 // Chargement de la messe composée : chargement, messe introuvable (404), refus
 // (403, compte sans rôle) et autres erreurs avec « Réessayer ». Une fois la
-// messe affichée, un rechargement en arrière-plan qui échoue ne la retire pas.
+// messe affichée, un rechargement en arrière-plan qui échoue ne la retire pas,
+// sauf s'il répond 404 : la messe a été supprimée entre-temps (constaté en
+// retirant un cantique d'une messe supprimée ailleurs).
 export function MassLoader({ id, children }: MassLoaderProps) {
   const mass = useMass(id);
+
+  if (mass.isError && isNotFoundError(mass.error)) {
+    return <MassNotFound />;
+  }
 
   if (mass.data) {
     return children(mass.data);
@@ -28,10 +34,6 @@ export function MassLoader({ id, children }: MassLoaderProps) {
         Chargement de la messe…
       </p>
     );
-  }
-
-  if (isNotFoundError(mass.error)) {
-    return <MassNotFound />;
   }
 
   const forbidden = isForbiddenError(mass.error);

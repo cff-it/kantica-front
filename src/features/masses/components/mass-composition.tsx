@@ -4,10 +4,10 @@ import { toast } from 'sonner';
 
 import { SongPickerDialog, type SongListItem } from '@/features/songs';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
-import { isForbiddenError } from '@/lib/api-errors';
-import { getValidationMessage } from '@/lib/form-errors';
+import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
 
+import { getCompositionErrorMessage } from '../composition';
 import { useAssignMassSong } from '../hooks/use-assign-mass-song';
 import { useRemoveMassSong } from '../hooks/use-remove-mass-song';
 import type { MassComposition as MassCompositionData, MassPart } from '../types';
@@ -185,13 +185,20 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
           setSelectedId(pickerPart.id);
           setExpandedId(pickerPart.id);
         },
-        onError: (error) =>
+        onError: (error) => {
           toast.error(
-            getValidationMessage(error, 'song_id') ??
-              (isForbiddenError(error)
-                ? "Vous n'avez pas le droit de composer cette messe."
-                : 'Impossible de choisir ce cantique. Réessayez.'),
-          ),
+            getCompositionErrorMessage(
+              error,
+              'song_id',
+              'Impossible de choisir ce cantique. Réessayez.',
+            ),
+          );
+
+          // Un nouvel essai échouerait pareil : la fenêtre se ferme.
+          if (isNotFoundError(error) || isForbiddenError(error)) {
+            setPickerPartId(null);
+          }
+        },
       },
     );
   };
@@ -206,7 +213,19 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
         toast.success(`Cantique retiré : ${getPartName(removePart, removeIndex)}.`);
         setRemovePartId(null);
       },
-      onError: () => toast.error('Impossible de retirer ce cantique. Réessayez.'),
+      onError: (error) => {
+        toast.error(
+          getCompositionErrorMessage(
+            error,
+            'part',
+            'Impossible de retirer ce cantique. Réessayez.',
+          ),
+        );
+
+        if (isNotFoundError(error) || isForbiddenError(error)) {
+          setRemovePartId(null);
+        }
+      },
     });
   };
 

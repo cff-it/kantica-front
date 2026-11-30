@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { getValidationMessage } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
 
 import {
   getChorus,
+  getCompositionErrorMessage,
   getEditorItems,
   getSectionExcerpt,
   getSectionLabel,
@@ -72,8 +72,11 @@ export function SectionOrderEditor({
       {
         onError: (error) =>
           toast.error(
-            getValidationMessage(error, 'items') ??
+            getCompositionErrorMessage(
+              error,
+              'items',
               "Impossible d'enregistrer l'ordre des sections. Réessayez.",
+            ),
           ),
       },
     );

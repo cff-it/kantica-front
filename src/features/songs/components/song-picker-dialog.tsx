@@ -17,6 +17,7 @@ import { useLiturgicalThemes } from '../hooks/use-liturgical-themes';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
+import { getSongAuthorAndThemes } from '../utils';
 import { ThemeFilter } from './theme-filter';
 
 type SongPickerDialogProps = {
@@ -35,14 +36,6 @@ type SongPickerResultsProps = Pick<
   SongPickerDialogProps,
   'currentSongId' | 'pending' | 'onSelect'
 >;
-
-// Ligne sous le titre : « Auteur · Avent · Noël », chaque partie omise si elle
-// manque.
-function getSongDetails(song: SongListItem): string {
-  return [song.author, ...(song.themes ?? []).map((theme) => theme.name)]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 // Recherche « Titre ou auteur », pastilles des thèmes et liste du répertoire
 // (mêmes données que l'onglet Répertoire, `GET /api/songs`). Monté à
@@ -117,7 +110,7 @@ function SongPickerResults({
             >
               {list.map((song) => {
                 const current = song.id === currentSongId;
-                const details = getSongDetails(song);
+                const details = getSongAuthorAndThemes(song);
 
                 return (
                   <li key={song.id}>

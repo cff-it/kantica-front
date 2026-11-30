@@ -1254,7 +1254,8 @@ ensemble (décision du cadrage, 30 novembre 2026).
   peut revenir), `summary` le résumé calculé par le back (« R · C1 · R · C2 », « Texte complet » pour un cantique d'une seule
   section). Un seul cantique par partie ; une partie est « prête » dès qu'elle a un cantique.
 - **Chargement** : `MassLoader` (chargement, « Messe introuvable » pour une 404 ou un identifiant illisible, `parseMassId`, 403
-  sans « Réessayer », autres erreurs avec « Réessayer ») ; une fois affichée, la messe reste à l'écran si un rechargement échoue.
+  sans « Réessayer », autres erreurs avec « Réessayer ») ; une fois affichée, la messe reste à l'écran si un rechargement échoue,
+  sauf sur une 404 (messe supprimée entre-temps : « Messe introuvable »).
 - **En-tête** (`MassCompositionHeader`) : retour « Messes » (chevron seul sous `lg`), nom liturgique (28 px en mobile, 36 px en
   web), « Dim. 29 nov. », badges du temps et du cycle, « N / 7 parties prêtes » (en haut à droite sous `lg`, à la suite de la date
   dès `lg`). « Prévisualiser le programme » attend KAN-5 (masqué, aucun bouton sans action).
@@ -1265,16 +1266,22 @@ ensemble (décision du cadrage, 30 novembre 2026).
   l'ouverture) ; une partie vide ouvre directement le choix du cantique. Une partie vide en web propose « Choisir un cantique ».
 - **Choix d'un cantique** (`SongPickerDialog` de `features/songs`, aucune maquette, décision du cadrage) : feuille en bas sur
   mobile, fenêtre centrée dès `md` ; « Titre ou auteur », pastilles des thèmes et liste du répertoire (mêmes hooks que l'onglet
-  Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi ». Choisir enregistre aussitôt (toast « « Titre » :
+  Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi ». « Auteur · Thèmes » vient de
+  `getSongAuthorAndThemes`, exportée par `features/songs` (une seule copie pour la fenêtre et le panneau, revue de la PR). Choisir enregistre aussitôt (toast « « Titre » :
   Entrée. »), la fenêtre se ferme et la partie s'affiche.
 - **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, case à cocher (chantée
   ou non), « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches
   haut et bas. Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
   des cartes). **« Refrain entre les couplets »** (décision du cadrage, l'ordre par défaut étant celui du répertoire) place le
   refrain avant chaque couplet qui n'en a pas juste avant (R · C1 · R · C2 · R · C3), puis, au second appui, retire ses
-  répétitions (`aria-pressed`). Chaque changement envoie la liste complète (`useSetMassSectionOrder`) : l'écran change tout de
-  suite (mise à jour optimiste), les envois d'une messe passent l'un après l'autre (`scope`), seule la réponse du dernier
-  remplace le cache, et un échec revient en arrière (toast avec la raison du back). Une section ajoutée au répertoire après la
+  répétitions (`aria-pressed`). Chaque changement envoie la liste complète (`useSetMassSectionOrder`) et l'écran change tout de
+  suite (mise à jour optimiste).
+- **File des envois** (revue de la PR, `hooks/composition-mutation.ts`) : choix, retrait et ordre de chant d'une même messe
+  partagent une file (`scope`) et une clé de mutation ; ils partent l'un après l'autre, et seule la réponse du dernier remplace le
+  cache (une réponse plus ancienne effacerait un changement encore en route). Un ordre qui échoue ne revient en arrière que si
+  aucun envoi ne le suit, puis la messe est rechargée. Messages d'échec (`getCompositionErrorMessage`) : 404 « Cette messe ou
+  cette partie n'existe plus. » (la messe est rechargée : « Messe introuvable » si elle a été supprimée), 403 « Vous n'avez pas le
+  droit de composer cette messe. », 422 la raison du back ; la fenêtre ouverte se ferme dans ces deux premiers cas. Une section ajoutée au répertoire après la
   composition apparaît en fin de liste, décochée. Après un déplacement, le focus reste sur la flèche (l'autre en bout de liste)
   et une région `status` annonce la position.
 - **Retirer ce cantique** (non maquetté, validé au cadrage) : confirmation (« « Titre » quittera la partie « Entrée », avec
@@ -1290,7 +1297,9 @@ ensemble (décision du cadrage, 30 novembre 2026).
   (« venez »), résumé « R · C1 · C2 · C3 », « Refrain entre les couplets » aller et retour (ordre relu en base), cases décochées
   (« R · C1 · R · C2 »), deux cases cochées à 300 ms d'écart, flèche (focus et annonce), retrait avec confirmation (« 4 / 7
   parties prêtes »), « Texte complet », cantique sans paroles, accordéon et partie vide en mobile, messe inconnue et identifiant
-  illisible ; positions relevées dans le DOM à quelques pixels des maquettes. **Non vérifié** : un compte membre ou secrétaire à
+  illisible ; positions relevées dans le DOM à quelques pixels des maquettes. Après la revue : quatre gestes enchaînés à 50 ms
+  (refrain, deux cases, flèche), même ordre à l'écran et en base ; messe supprimée en base puis « Retirer » : toast de la 404,
+  fenêtre fermée, « Messe introuvable ». **Non vérifié** : un compte membre ou secrétaire à
   l'écran (droits couverts par les tests du back), l'échec réseau d'un ordre (retour en arrière déduit du code), un lecteur
   d'écran réel.
 

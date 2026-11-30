@@ -3,19 +3,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assignMassSong } from '../api/assign-mass-song';
 import { massKeys } from '../keys';
 import type { AssignMassSongVariables } from '../types';
+import {
+  applyCompositionResponse,
+  getCompositionMutationOptions,
+} from './composition-mutation';
 
 export function useAssignMassSong(massId: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    ...getCompositionMutationOptions(massId),
     mutationFn: (variables: AssignMassSongVariables) =>
       assignMassSong(massId, variables),
-    networkMode: 'always',
-    // La réponse est la messe composée : elle remplace celle du cache. Les
-    // listes (colonne « Chants ») seront rechargées.
-    onSuccess: (mass) => {
-      queryClient.setQueryData(massKeys.detail(massId), mass);
-      void queryClient.invalidateQueries({ queryKey: massKeys.lists() });
-    },
+    onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
+    // La messe affichée peut être périmée (partie supprimée, 404) : rechargée.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: massKeys.detail(massId) }),
   });
 }

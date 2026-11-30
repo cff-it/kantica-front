@@ -6,7 +6,8 @@ export const massKeys = {
   list: (params: MassesQuery) => [...massKeys.lists(), params] as const,
   // Messe composée (KAN-7).
   detail: (id: number) => [...massKeys.all, 'detail', id] as const,
-  // Mutations de l'ordre de chant d'une messe (KAN-17) : `useIsMutating` sait
-  // si une réponse plus récente est attendue.
-  sectionOrder: (id: number) => [...massKeys.all, 'section-order', id] as const,
+  // Mutations de la composition d'une messe (KAN-7, KAN-17 : cantique choisi,
+  // retiré, ordre de chant) : `isMutating` dit si une réponse plus récente est
+  // attendue (voir `composition-mutation.ts`).
+  composition: (id: number) => [...massKeys.all, 'composition', id] as const,
 };

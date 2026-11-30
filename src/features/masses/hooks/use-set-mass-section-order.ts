@@ -3,24 +3,26 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { setMassSectionOrder } from '../api/set-mass-section-order';
 import { massKeys } from '../keys';
 import type { MassComposition, SetMassSectionOrderVariables } from '../types';
+import {
+  applyCompositionResponse,
+  getCompositionMutationOptions,
+  isLastCompositionMutation,
+} from './composition-mutation';
 
 // Ordre de chant (KAN-17) : chaque case, flèche ou « Refrain entre les
 // couplets » envoie la liste complète. L'écran change tout de suite (mise à
-// jour optimiste) ; les envois d'une même messe passent l'un après l'autre
-// (`scope`), et seule la réponse du dernier remplace la messe du cache : une
-// réponse plus ancienne ferait revenir l'écran en arrière un instant. En cas
-// d'échec, l'écran revient à l'état d'avant et la messe est rechargée.
+// jour optimiste). Même file que le choix et le retrait d'un cantique (voir
+// `composition-mutation.ts`). En cas d'échec, l'écran ne revient à l'état
+// d'avant que si aucun autre envoi ne suit (sinon la réponse du suivant fait
+// foi), puis la messe est rechargée.
 export function useSetMassSectionOrder(massId: number) {
   const queryClient = useQueryClient();
   const detailKey = massKeys.detail(massId);
-  const mutationKey = massKeys.sectionOrder(massId);
 
   return useMutation({
-    mutationKey,
+    ...getCompositionMutationOptions(massId),
     mutationFn: (variables: SetMassSectionOrderVariables) =>
       setMassSectionOrder(massId, variables),
-    scope: { id: `mass-section-order-${massId}` },
-    networkMode: 'always',
     onMutate: async ({ partId, items }) => {
       await queryClient.cancelQueries({ queryKey: detailKey });
       const previous = queryClient.getQueryData<MassComposition>(detailKey);
@@ -39,16 +41,12 @@ export function useSetMassSectionOrder(massId: number) {
       return { previous };
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous) {
+      if (context?.previous && isLastCompositionMutation(queryClient, massId)) {
         queryClient.setQueryData(detailKey, context.previous);
       }
 
       void queryClient.invalidateQueries({ queryKey: detailKey });
     },
-    onSuccess: (mass) => {
-      if (queryClient.isMutating({ mutationKey }) <= 1) {
-        queryClient.setQueryData(detailKey, mass);
-      }
-    },
+    onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
   });
 }
