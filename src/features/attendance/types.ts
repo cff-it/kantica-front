@@ -112,6 +112,31 @@ export type OverviewRowProps =
   | { group: 'to_record' | 'upcoming'; event: OverviewEvent }
   | { group: 'recorded'; event: RecordedEvent };
 
+// Une ligne d'un classement (`RankingResource` du back, KAN-3) : rang de 1 à 7
+// sans ex-aequo (égalité départagée par le nom), le membre et son total.
+export type RankingEntry = {
+  rank: number;
+  id: number;
+  // Prénoms rejoints (« Marie Hélène ») ; null sans prénom.
+  first_name: string | null;
+  last_name: string | null;
+  // Initiales de l'avatar, calculées par le back (« VR »).
+  initials: string;
+  total: number;
+};
+
+// Réponse d'un classement : les rangs, du premier au dernier (moins de 7, ou
+// aucun, si peu de membres ont un total), et la période.
+export type Ranking = {
+  data: RankingEntry[];
+  meta: {
+    // Début de la période (« 2023-01-01 ») : « Présences depuis janvier 2023 ».
+    since: string;
+    // Nombre de rangs du classement (7 pour la présence).
+    limit: number;
+  };
+};
+
 // Props communes aux deux mises en page de la liste (mobile et web).
 export type AttendanceListProps = {
   members: AttendanceMember[];
