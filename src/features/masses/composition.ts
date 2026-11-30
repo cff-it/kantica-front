@@ -1,0 +1,204 @@
+import type { Song, SongSection } from '@/features/songs';
+
+import type { MassOrderItem, MassPart } from './types';
+
+// Composition d'une messe (KAN-7, KAN-17) : identifiant de l'adresse, en-tête,
+// et ordre de chant des sections. Fonctions pures, sans état React.
+
+// Identifiant d'une messe lu dans l'adresse (`/masses/:id`) : un entier
+// positif, sinon `null` (« Messe introuvable », sans appel au back).
+export function parseMassId(value: string | undefined): number | null {
+  if (!value || !/^[1-9][0-9]{0,17}$/.test(value)) {
+    return null;
+  }
+
+  return Number(value);
+}
+
+const shortDateFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+// « Dim. 29 nov. » : date de l'en-tête de la composition (maquette).
+export function formatMassShortDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (!match) {
+    return value;
+  }
+
+  const [year, month, day] = match.slice(1).map(Number);
+  const text = shortDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
+
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// « 6 / 7 parties prêtes » : une partie est prête dès qu'elle a un cantique
+// (décision du cadrage).
+export function getReadyPartsLabel(parts: MassPart[]): string {
+  const ready = parts.filter((part) => part.song !== null).length;
+
+  return `${ready} / ${parts.length} ${parts.length > 1 ? 'parties prêtes' : 'partie prête'}`;
+}
+
+// « Abbé Pellegrin · Avent » : auteur et thèmes du cantique, sous son titre.
+export function getSongLine(song: Song): string {
+  return [song.author, ...(song.themes ?? []).map((theme) => theme.name)]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+// Libellé d'une section dans l'ordre de chant : « Refrain », « Couplet 2 »,
+// « Pont ». Le numéro est celui de la pastille de la fiche (`display_number`).
+export function getSectionLabel(section: SongSection): string {
+  if (section.type === 'refrain') {
+    return 'Refrain';
+  }
+
+  if (section.type === 'couplet') {
+    return section.display_number === null
+      ? 'Couplet'
+      : `Couplet ${section.display_number}`;
+  }
+
+  return 'Pont';
+}
+
+// Première ligne des paroles (« Venez, divin Messie, sauver nos jours
+// infortunés… »), coupée à l'affichage : des points de suspension remplacent
+// la ponctuation de fin quand d'autres lignes suivent.
+export function getSectionExcerpt(section: SongSection): string {
+  const lines = section.text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+
+  if (lines.length === 0) {
+    return '';
+  }
+
+  return lines.length > 1
+    ? `${lines[0].replace(/[\s,;:.!?…]+$/u, '')}…`
+    : lines[0];
+}
+
+export type EditorItem = MassOrderItem & {
+  section: SongSection;
+};
+
+// Lignes de l'éditeur de l'ordre de chant : l'ordre enregistré, puis, décochées,
+// les sections du cantique qui n'y figurent pas (section ajoutée au répertoire
+// après la composition). Le back exige chaque section au moins une fois : le
+// premier envoi les enregistre. Un élément qui renvoie à une section inconnue
+// est ignoré.
+export function getEditorItems(part: MassPart): EditorItem[] {
+  const sections = part.song?.sections ?? [];
+  const byId = new Map(sections.map((section) => [section.id, section]));
+  const items: EditorItem[] = [];
+
+  for (const item of part.order) {
+    const section = byId.get(item.section_id);
+
+    if (section) {
+      items.push({ ...item, section });
+    }
+  }
+
+  for (const section of sections) {
+    if (!items.some((item) => item.section_id === section.id)) {
+      items.push({ section_id: section.id, selected: false, section });
+    }
+  }
+
+  return items;
+}
+
+// Corps de l'envoi : la liste complète, sans les sections jointes.
+export function toOrderItems(items: EditorItem[]): MassOrderItem[] {
+  return items.map(({ section_id, selected }) => ({ section_id, selected }));
+}
+
+export function toggleOrderItem(items: EditorItem[], index: number): EditorItem[] {
+  return items.map((item, position) =>
+    position === index ? { ...item, selected: !item.selected } : item,
+  );
+}
+
+// Flèches haut et bas : l'élément change de place avec son voisin.
+export function moveOrderItem(
+  items: EditorItem[],
+  index: number,
+  offset: -1 | 1,
+): EditorItem[] {
+  const target = index + offset;
+
+  if (target < 0 || target >= items.length) {
+    return items;
+  }
+
+  const moved = [...items];
+  [moved[index], moved[target]] = [moved[target], moved[index]];
+
+  return moved;
+}
+
+// Refrain du cantique (le premier, s'il y en a plusieurs) et ses couplets :
+// sans refrain ni couplet, « Refrain entre les couplets » n'a pas de sens.
+export function getChorus(items: EditorItem[]): SongSection | null {
+  const hasVerse = items.some((item) => item.section.type === 'couplet');
+
+  return hasVerse
+    ? (items.find((item) => item.section.type === 'refrain')?.section ?? null)
+    : null;
+}
+
+// Le refrain revient plusieurs fois : « Refrain entre les couplets » est actif.
+export function hasRepeatedChorus(items: EditorItem[], chorus: SongSection): boolean {
+  return items.filter((item) => item.section_id === chorus.id).length > 1;
+}
+
+// « Refrain entre les couplets » (décision du cadrage) : le refrain est placé
+// avant chaque couplet qui n'en a pas déjà un juste avant (R · C1 · R · C2 · R ·
+// C3 pour l'ordre du répertoire R · C1 · C2 · C3) ; au second appui, seules ses
+// répétitions partent, la première occurrence reste avec sa case. Les cases et
+// les flèches restent pour ajuster.
+export function toggleChorusBetweenVerses(
+  items: EditorItem[],
+  chorus: SongSection,
+): EditorItem[] {
+  if (hasRepeatedChorus(items, chorus)) {
+    let kept = false;
+
+    return items.filter((item) => {
+      if (item.section_id !== chorus.id) {
+        return true;
+      }
+
+      if (kept) {
+        return false;
+      }
+
+      kept = true;
+
+      return true;
+    });
+  }
+
+  const result: EditorItem[] = [];
+
+  for (const item of items) {
+    if (
+      item.section.type === 'couplet' &&
+      result.at(-1)?.section_id !== chorus.id
+    ) {
+      result.push({ section_id: chorus.id, selected: true, section: chorus });
+    }
+
+    result.push(item);
+  }
+
+  return result;
+}

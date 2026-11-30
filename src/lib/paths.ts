@@ -20,8 +20,8 @@ export const paths = {
   // Modification d'un cantique (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
-  // Composition d'une messe (KAN-7, pas encore faite) : ouverte par « Créer et
-  // composer » et « Composer » de la liste des messes (KAN-21).
+  // Composition d'une messe (KAN-7, KAN-17) : ouverte par « Créer et
+  // composer », « Composer » et les cartes de la liste des messes (KAN-21).
   mass: '/masses/:id',
   rankings: '/rankings',
   members: '/members',

@@ -22,8 +22,9 @@ type MassesListProps = {
 };
 
 // Mise en page mobile (sous `lg`, maquette mobile 01-Liste-messes) : une carte
-// par messe, bloc date à gauche, nom en Cormorant Garamond, badges du temps et
-// du cycle. Toute la carte ouvre la composition de la messe. L'icône de
+// par messe, bloc date à gauche, nom en Cormorant Garamond (chiffres alignés,
+// `lining-nums` : « 33e » et non les chiffres elzéviriens de la police, comme
+// sur les maquettes), badges du temps et du cycle. Toute la carte ouvre la composition de la messe. L'icône de
 // duplication de la maquette attend US-21.
 function MassCards({ masses }: MassesListProps) {
   return (
@@ -36,7 +37,7 @@ function MassCards({ masses }: MassesListProps) {
           >
             <MassDateBlock date={mass.date} className="self-stretch" />
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="font-heading text-[21px] leading-tight font-semibold wrap-anywhere">
+              <p className="font-heading text-[21px] leading-tight font-semibold wrap-anywhere lining-nums">
                 {mass.liturgical_name ?? UNNAMED_MASS}
               </p>
               <MassBadges mass={mass} />
@@ -89,7 +90,7 @@ function MassesTable({ masses }: MassesListProps) {
                 <td className="py-3 pr-3 pl-4 xl:pr-5">
                   <MassDateBlock date={mass.date} />
                 </td>
-                <td className="px-3 py-3 font-heading text-[21px] leading-tight font-semibold wrap-break-word xl:px-5">
+                <td className="px-3 py-3 font-heading text-[21px] leading-tight font-semibold wrap-break-word lining-nums xl:px-5">
                   {name}
                 </td>
                 <td className="px-3 py-3 xl:px-5">

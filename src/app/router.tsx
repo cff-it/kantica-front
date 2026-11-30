@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
-import { ComingSoon } from '@/components/common/coming-soon';
 import {
   AttendanceOverviewPage,
   AttendanceRankingsPage,
@@ -25,7 +24,7 @@ import {
   MembersListPage,
   RolesPage,
 } from '@/features/members';
-import { MassesListPage } from '@/features/masses';
+import { MassCompositionPage, MassesListPage } from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
   LiturgicalThemesPage,
@@ -158,10 +157,9 @@ export const router = createBrowserRouter([
             handle: { title: 'Messes' },
           },
           {
-            // Composition d'une messe (KAN-7) : pas encore faite. « Créer et
-            // composer » et « Composer » y mènent déjà.
+            // Composition d'une messe (KAN-7, KAN-17) : tous les rôles.
             path: paths.mass,
-            element: <ComingSoon title="Composition de la messe" />,
+            element: <MassCompositionPage />,
             handle: { title: 'Composition de la messe' },
           },
           {
