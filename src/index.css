@@ -89,6 +89,12 @@
   --voice-t-foreground: #1d6a55;
   --voice-b: #e2e6f7; /* Basse */
   --voice-b-foreground: #3a4a8c;
+  /* Fiche du cantique (KAN-25), relevés sur les maquettes 03-Repertoire-et-voix */
+  --chorus: #f1f5fc; /* Fond du bloc d'un refrain */
+  --chorus-foreground: #1d3566; /* Paroles du refrain */
+  --chorus-label: #2f5dae; /* Étiquette « REFRAIN » */
+  --verse-badge: #c8ccd4; /* Contour de la pastille d'un couplet */
+  --verse-badge-foreground: #4a505c; /* Numéro de la pastille */
 }
 
 .dark {
@@ -140,6 +146,12 @@
   --voice-t-foreground: #7fd1b4;
   --voice-b: #252b49;
   --voice-b-foreground: #a9b7f0;
+  /* Fiche du cantique : relevés sur les deux maquettes sombres (mobile et web) */
+  --chorus: #182033;
+  --chorus-foreground: #cfddf8;
+  --chorus-label: #93b5f0;
+  --verse-badge: #3a4150;
+  --verse-badge-foreground: #b9beca;
 }
 
 @theme inline {
@@ -192,6 +204,11 @@
   --color-voice-t-foreground: var(--voice-t-foreground);
   --color-voice-b: var(--voice-b);
   --color-voice-b-foreground: var(--voice-b-foreground);
+  --color-chorus: var(--chorus);
+  --color-chorus-foreground: var(--chorus-foreground);
+  --color-chorus-label: var(--chorus-label);
+  --color-verse-badge: var(--verse-badge);
+  --color-verse-badge-foreground: var(--verse-badge-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

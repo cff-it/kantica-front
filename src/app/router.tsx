@@ -28,6 +28,7 @@ import {
 import { ProfilePage } from '@/features/profile';
 import {
   SongCreatePage,
+  SongDetailPage,
   SongEditPage,
   SongsListPage,
 } from '@/features/songs';
@@ -118,9 +119,8 @@ export const router = createBrowserRouter([
           {
             // Ajout et modification d'un cantique (KAN-13, KAN-4) : réservés à
             // l'admin. L'ajout est ouvert par « + Ajouter » du répertoire, la
-            // modification par le crayon de la fiche (KAN-25, pas encore
-            // construite : l'écran s'ouvre par son adresse). `new` passe avant
-            // `paths.song` (`:id`).
+            // modification par le crayon de la fiche (KAN-25). `new` passe
+            // avant `paths.song` (`:id`).
             element: <RequireRole roles={['admin']} />,
             children: [
               {
@@ -136,10 +136,10 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            // Fiche d'un cantique : écran de KAN-25, ouvert depuis une ligne
-            // du répertoire.
+            // Fiche d'un cantique (KAN-25) : tous les rôles, ouverte depuis une
+            // ligne du répertoire.
             path: paths.song,
-            element: <ComingSoon title="Fiche du cantique" />,
+            element: <SongDetailPage />,
             handle: { title: 'Fiche du cantique' },
           },
           {

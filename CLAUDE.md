@@ -48,7 +48,8 @@ src/
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
-│   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4)
+│   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
+│   │                         # fiche du cantique (KAN-25)
 │   ├── masses/               # Messes + PPTX (lot ultérieur)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
@@ -416,7 +417,9 @@ héritent de la charte sans retouche.
 - Thème géré par `next-themes` : préférence du système par défaut, choix mémorisé sous la clé `kantica-theme`.
   `components/common/theme-toggle.tsx` bascule clair et sombre : en haut à droite de `AuthLayout`, et dans la
   languette de la barre latérale web. Sous `lg`, l'écran connecté n'a plus de bouton flottant : le réglage est
-  l'interrupteur « Mode sombre » du Profil (`ThemeSwitch`, maquette 06-Profil).
+  l'interrupteur « Mode sombre » du Profil (`ThemeSwitch`, maquette 06-Profil). Exception, la fiche du cantique
+  (KAN-25) : lune ou soleil dans sa barre mobile, et `ThemeToggle withLabel` (« Mode sombre » / « Mode clair », à
+  contour) dans son en-tête web. Toujours le même réglage, celui de toute l'application.
 - Titres (`h1` à `h3`) en Cormorant Garamond 600 (`font-heading`), interface en Source Sans 3 (`font-sans`).
   Les polices sont importées dans `src/main.tsx`.
 - Badges de voix (Soprano, Alto, Ténor, Basse), `success` et `warning` : tokens codés dans `src/index.css`,
@@ -431,6 +434,10 @@ héritent de la charte sans retouche.
   `warning`.
 - Couleurs liturgiques : définies dans la charte, pas encore codées. Ajouter leurs tokens quand un écran
   en a besoin, en relevant les valeurs sur la maquette.
+- Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
+  (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`), `verse-badge` et
+  `verse-badge-foreground` (contour et numéro de la pastille d'un couplet, `#C8CCD4` / `#3A4150` et `#4A505C` /
+  `#B9BECA`). Les deux modes sont relevés sur les maquettes, identiques sur les maquettes sombres mobile et web.
 
 ### Navigation par rôle
 
@@ -821,8 +828,8 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   (`SongSubmitBar`, le formulaire garde `pb-20`). Web : fil d'Ariane, titre, « Annuler » et « Enregistrer le cantique »
   dans la barre collée en haut, carte « Informations » à gauche et sections à droite.
 - **Après l'envoi** : ajout, toast « Cantique ajouté. » puis répertoire (rechargé) ; modification, toast « Cantique
-  modifié. » puis la fiche `/songs/:id`, un « Bientôt » jusqu'à KAN-25. « Annuler » mène au même endroit. **Aucun lien
-  d'entrée vers la modification** : c'est le crayon de la fiche (KAN-25) ; l'écran s'ouvre par son adresse.
+  modifié. » puis la fiche `/songs/:id` (KAN-25). « Annuler » mène au même endroit. Lien d'entrée de la modification :
+  le crayon de la fiche (« Modifier » en web), affiché pour l'admin (`can.update`, voir « Fiche d'un cantique »).
 - **Back** (`SongRequest`) : `{title, author, reference, notes, sections: [{id?, type, number?, text}]}`. Titre 255
   caractères au plus, auteur 255, référence 50 ; auteur et référence vides partent en `null`. Le PUT est complet :
   `notes` (absentes de la maquette) repartent telles qu'enregistrées, sinon le back les efface. La liste des sections
@@ -1045,8 +1052,8 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   mobiles, vérifié à 1440 px ; le tableau des membres n'a encore que le fond grisé). Un auteur ou une référence absents
   s'affichent « - » dans le tableau ;
   sous `lg`, la ligne de l'auteur est omise. Un titre trop long passe à la ligne, même sans espace (`wrap-anywhere`, qui
-  laisse aussi la colonne du tableau se resserrer). Une ligne ouvre `/songs/:id` (`getSongPath`), un `<ComingSoon />`
-  « Fiche du cantique » en attendant KAN-25 (l'onglet Répertoire reste actif). Pagination `ListPagination`, états
+  laisse aussi la colonne du tableau se resserrer). Une ligne ouvre `/songs/:id` (`getSongPath`), la fiche du cantique
+  (KAN-25, voir « Fiche d'un cantique » ; l'onglet Répertoire reste actif). Pagination `ListPagination`, états
   chargement, liste vide (message différent pendant une recherche) et erreur : « Impossible de charger le répertoire. »
   avec « Réessayer », ou, pour un 403 (compte sans rôle), « Votre compte n'a pas accès au répertoire. » sans bouton.
 - `useSongs` est en `networkMode: 'always'` : hors ligne, le mode par défaut met la requête en pause et la page d'accueil
@@ -1069,6 +1076,58 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   espace (trois lignes à 390 px, deux dans le tableau à 1440 px, sans défilement), vrai 403 d'un compte sans rôle (rôle
   retiré puis rendu au compte `membre@scenarios.kantica.test`), « Membre introuvable » toujours affiché après le passage à
   `lib/api-errors.ts`. **Non vérifié** à l'écran : le hors-ligne (`networkMode: 'always'`).
+
+## Fiche d'un cantique
+
+Route `/songs/:id` (`paths.song`, `SongDetailPage`), pour tous les rôles, ouverte depuis une ligne du répertoire (l'onglet
+Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-cantique`, `mobile/03-Fiche-cantique-sombre`,
+`web/02-Fiche-cantique` et `02-Mode-sombre-et-charte/web/03-Fiche-cantique-sombre`. Ticket KAN-25 (US-05).
+
+- **Back** : `GET /api/songs/{id}` (`SongDetailResource`, type `SongDetail`), lu par `useSong` comme le formulaire de
+  modification : titre, auteur, référence, sections triées et `can.update`. Chaque section porte `display_number`, le
+  numéro de sa pastille, **calculé par le back** : le numéro saisi, sinon la suite du couplet précédent (1 pour le
+  premier) ; `null` pour un refrain ou un pont. `number` reste le numéro saisi, que relit le formulaire. `SongLoader`
+  gère le chargement, le cantique introuvable (404, ou identifiant illisible sans appel), le 403 et l'erreur avec
+  « Réessayer », comme pour la modification.
+- **Deux mises en page** (`SongDetailView`, bascule `lg`) : en mobile, barre collée en haut (`SongDetailToolbar` : retour
+  au répertoire, « A− », « A+ », lune ou soleil, crayon) et contenu à 24 px des bords (`px-2` en plus de `AppLayout`) ;
+  en web, fil « ‹ Répertoire », titre avec « A− », « A+ », « Mode sombre » ou « Mode clair » et « Modifier » à droite,
+  paroles en colonne centrée de 720 px. Titre en Cormorant Garamond (34 px en mobile, 36 px en web), puis la ligne
+  « Auteur · Réf. 041 » (`SongMeta`, chaque partie omise si elle manque, la ligne entière si les deux manquent).
+- **Paroles** (`SongLyrics`) : les sections dans l'ordre, **telles que saisies : un refrain saisi une fois n'est pas
+  répété** après chaque couplet (décision du cadrage, 30 novembre 2026 ; la maquette de la fiche le répète alors que la
+  maquette d'édition n'en saisit qu'un). Refrain : bloc `bg-chorus`, étiquette « REFRAIN » (13 px), paroles en
+  demi-gras. Couplet : pastille ronde de 32 px (36 px en web) portant `display_number`, posée sur la ligne de base du
+  premier vers (`items-baseline`, à toutes les tailles) ; un lecteur d'écran entend « Couplet 2 » (`sr-only`). Pont
+  (type que seul le back connaît) : comme un couplet, sans pastille. Retours à la ligne conservés
+  (`whitespace-pre-line`), mot trop long coupé. Sans section : « Aucune parole saisie pour ce cantique. »
+- **Taille du texte** (`useLyricsSize`) : « A− » et « A+ » ne changent que les paroles (l'étiquette et la pastille
+  restent fixes, comme sur la maquette sombre, dessinée un cran au-dessus), de 2 px par cran autour de la maquette
+  (22 px en mobile, 26 px en web, variable `--lyrics-base`, en rem) : de 16 à 30 px en mobile, de 20 à 34 px en web
+  (crans -3 à +4). Le cran est gardé dans le navigateur (clé `kantica-lyrics-size`, copie en mémoire si le stockage est
+  indisponible). Aux bornes, `aria-disabled` plutôt que `disabled` : le bouton garde le focus du clavier.
+- **Mode sombre** : le thème de toute l'application (`ThemeToggle`, next-themes, choix déjà mémorisé), le même réglage
+  que dans le Profil et la barre latérale ; en web, `ThemeToggle withLabel`.
+- **Crayon et « Modifier »** : seulement si `can.update` (admin) ; ils ouvrent `/songs/:id/edit`, dont « Annuler » et
+  l'enregistrement reviennent à la fiche.
+- **Mesures relevées sur les PNG** (canvas, polices réelles) : barre mobile de 64 px, boutons de 44 px (« A− » en 15 px,
+  « A+ » en 20 px), paroles en interligne 1,55, écart de 22 px entre sections (26 px en web), refrain en `px-5` (`px-7`
+  en web). Couleurs du refrain et de la pastille : tokens de la fiche (voir « Thème et charte graphique »).
+- **Écarts avec les maquettes** : pas de badge du thème (« Noël »), qui arrive avec KAN-23 ; refrain non répété (voir
+  plus haut) ; barre d'onglets gardée en mobile (la maquette de la fiche ne la dessine pas, pas plus que celle de
+  l'édition) ; en sombre, titre et couplets en `foreground` (les deux maquettes sombres divergent : blanc chaud
+  `#E9E6DF` en mobile, `#ECEEF3` en web) ; libellés des boutons web et ligne de l'auteur en 16 px (15 px sur les
+  maquettes, règle des 16 px). L'historique d'usage (`usage`) renvoyé par le back n'est pas affiché, faute de maquette.
+- **Vérifié contre le vrai back** (branches `feature/kan-25-fiche-cantique`, base de dev, sections de la maquette posées
+  sur « Il est né le divin Enfant » puis retirées) à 1440 px et 390 px, en clair et en sombre : positions relevées dans
+  le DOM à 2 px près de la maquette (lignes de base du titre, de l'auteur, de « REFRAIN », des paroles et du numéro de la
+  pastille, bords des blocs) ; cran +1 à 24 px avec les mêmes retours à la ligne que la maquette sombre ; crans de 16 à
+  30 px, bornes atteintes au clavier sans perdre le focus ; cran et thème gardés après rechargement ; membre (jeton de
+  test créé puis supprimé) sans crayon ni « Modifier », sa barre placée comme sur la maquette sombre ; compte sans rôle
+  (rôle retiré puis rendu) : « Votre compte n'a pas accès au répertoire. » ; cantique sans section, inconnu et
+  identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
+  3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
+  d'écran réel, la largeur tablette (768 à 1023 px).
 
 ## Présences et Classements
 
@@ -1283,8 +1342,9 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      voir « Formulaire d'un cantique et sections »
    - [ ] KAN-13 : thème liturgique du formulaire (avec KAN-23), reste de l'ajout d'un cantique
    - [ ] KAN-18 : pastilles de thème (filtres, couleur, colonne Thème), avec KAN-23
-   - [ ] KAN-25 : fiche du cantique (`/songs/:id`, « Bientôt » pour l'instant), avec le crayon qui ouvre
-     `/songs/:id/edit` (écran déjà construit, sans lien d'entrée)
+   - [x] KAN-25 : fiche du cantique (`/songs/:id`), avec le crayon qui ouvre `/songs/:id/edit` (voir « Fiche d'un
+     cantique »)
+   - [ ] KAN-25 : badge du thème liturgique de la fiche, avec KAN-23
 5. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
