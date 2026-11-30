@@ -1,3 +1,4 @@
+export { SongLyrics } from './components/song-lyrics';
 export { SongPickerDialog } from './components/song-picker-dialog';
 export { LiturgicalThemesPage } from './pages/liturgical-themes-page';
 export { SongCreatePage } from './pages/song-create-page';

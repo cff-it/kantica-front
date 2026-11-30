@@ -12,4 +12,9 @@ export const massKeys = {
   composition: (id: number) => [...massKeys.all, 'composition', id] as const,
   // Programme d'une messe (KAN-5) : parties numérotées et diapositives du PPTX.
   program: (id: number) => [...massKeys.all, 'program', id] as const,
+  // Programme public (KAN-11), par le jeton du lien de partage.
+  publicProgram: (token: string) =>
+    [...massKeys.all, 'public', token] as const,
+  publicLyrics: (token: string, partId: number) =>
+    [...massKeys.publicProgram(token), 'parts', partId] as const,
 };

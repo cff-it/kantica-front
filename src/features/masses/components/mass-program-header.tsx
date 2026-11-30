@@ -6,12 +6,13 @@ import { getMassPath } from '@/lib/paths';
 import { formatProgramDate } from '../program';
 import type { MassProgram } from '../types';
 import { GeneratePptxButton } from './generate-pptx-button';
+import { ShareProgramButton } from './share-program-button';
 
 const UNNAMED_MASS = 'Messe sans nom';
 
 // En-tête du programme sous `lg` (maquette mobile 04-Previsualisation-PPTX) :
-// barre collée en haut (retour à la composition, « Programme »), puis le nom
-// de la messe et « Dim. 29 nov. · Année B ».
+// barre collée en haut (retour à la composition, « Programme », partage du
+// programme, KAN-11), puis le nom de la messe et « Dim. 29 nov. · Année B ».
 export function MassProgramMobileHeader({ program }: { program: MassProgram }) {
   return (
     <>
@@ -28,6 +29,7 @@ export function MassProgramMobileHeader({ program }: { program: MassProgram }) {
         <p aria-hidden className="text-center text-lg font-semibold">
           Programme
         </p>
+        <ShareProgramButton program={program} variant="mobile" />
       </div>
       <header className="px-1 pt-4">
         <h1 className="text-[28px] leading-tight wrap-anywhere lining-nums">
@@ -44,7 +46,8 @@ export function MassProgramMobileHeader({ program }: { program: MassProgram }) {
 
 // En-tête du programme dès `lg` (maquette web 04-Previsualisation-PPTX) :
 // retour « Composition », « Programme · 1er dimanche de l'Avent », la date et
-// le cycle, et « Générer le PPTX » à droite.
+// le cycle, puis « Partager le programme » (KAN-11) et « Générer le PPTX » à
+// droite.
 export function MassProgramWebHeader({ program }: { program: MassProgram }) {
   return (
     <header className="flex items-end justify-between gap-6 pb-6">
@@ -64,6 +67,7 @@ export function MassProgramWebHeader({ program }: { program: MassProgram }) {
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-4">
+        <ShareProgramButton program={program} variant="web" />
         <GeneratePptxButton massId={program.id} className="h-11 w-auto gap-2 px-5" />
       </div>
     </header>
