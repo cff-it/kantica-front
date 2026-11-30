@@ -55,7 +55,7 @@ src/
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
-│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3)
+│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -1313,6 +1313,16 @@ ensemble (décision du cadrage, 30 novembre 2026).
   droit de composer cette messe. », 422 la raison du back ; la fenêtre ouverte se ferme dans ces deux premiers cas. Une section ajoutée au répertoire après la
   composition apparaît en fin de liste, décochée. Après un déplacement, le focus reste sur la flèche (l'autre en bout de liste)
   et une région `status` annonce la position.
+- **Animation** (KAN-26, non maquettée, décision du cadrage du 1er décembre 2026 : une animation est le rôle de messe
+  « Animation » du MCD) : ligne « Animation : Fanja Rakotomalala, Kanto Rasoamanarivo » sous la date et les badges
+  (`MassAnimators`, texte à gauche et bouton à droite sous `lg`, à la suite dès `lg`). La secrétaire et l'admin ont
+  « Choisir » (« à choisir » sans animateur) puis « Modifier », qui ouvrent « Animation de la messe »
+  (`MassAnimatorsDialog`, feuille en bas sur mobile, fenêtre centrée dès `md`) : animateurs choisis en pastilles (un appui
+  les retire), recherche « Nom ou prénom » dans la liste des membres (`useMembers` de `features/members`, 20 par page,
+  `ListPagination`), cases à cocher, « Enregistrer » (`useSetMassAnimators`, `PUT /api/masses/{id}/animators`, liste
+  complète, même file que les autres envois de la composition ; toasts « Animation enregistrée. » et erreurs 404, 403,
+  422 posés par le hook). Un membre voit la ligne seulement si des animateurs sont choisis, sans bouton. Type
+  `MassAnimator` ; `animators` est optionnel dans `MassComposition` (absent des réponses de création et de duplication).
 - **Retirer ce cantique** (non maquetté, validé au cadrage) : confirmation (« « Titre » quittera la partie « Entrée », avec
   l'ordre de ses sections »), puis toast.
 - **Mesures relevées sur les PNG** (canvas) : web, cartes et panneau en haut à 177 px, colonnes de 427 et 641 px, titre de la
@@ -1428,7 +1438,7 @@ saisie des présences est rattachée à la feature des classements, et non au Pr
 `/rankings` (`paths.rankings`, `AttendanceRankingsPage` de `features/attendance`), pour tous les rôles : en-tête,
 section « Présences » avec le lien « Saisir les présences » (`AttendanceEntryLink`), **monté pour la secrétaire et
 l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »). Maquettes
-`04-Presence-et-classements/{mobile,web}`, tickets KAN-12 (US-11) et KAN-3 (US-13).
+`04-Presence-et-classements/{mobile,web}`, tickets KAN-12 (US-11), KAN-3 (US-13) et KAN-26 (US-14).
 
 - **Routes** (`RequireRole` : `admin`, `secretaire`), **sous `/rankings`** pour que l'onglet reste actif (`NavLink`
   compare les préfixes) : `/rankings/attendances` (`paths.attendances`, `AttendanceOverviewPage`, « Présences » :
@@ -1501,7 +1511,19 @@ l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »)
 
 ### Classements
 
-Top 7 de la présence (KAN-3, US-13), maquettes `04-Presence-et-classements/{mobile,web}/03-Classements`.
+Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), maquettes
+`04-Presence-et-classements/{mobile,web}/03-Classements`.
+
+- **Deux classements** : sous `lg`, un à la fois, choisi par les onglets segmentés « Présence · Top 7 » (par défaut) et
+  « Animation · Top 3 » (`SegmentedControl`, 52 px de haut, à 16 px au-dessus de la carte, comme la maquette) ; la carte
+  inactive est masquée (`max-lg:hidden`). Dès `lg`, les deux cartes côte à côte, sans onglets : la présence à gauche
+  (`7fr`), l'animation à droite (`5fr`), relevées à 1 px de la maquette (marches de 124 px).
+- **Top 3 de l'animation** (KAN-26) : `GET /api/rankings/animation`, même format (`useAnimationRanking`,
+  `attendanceKeys.ranking('animation')`), même `RankingCard` sans liste : « Animation · Top 3 », « Merci pour votre
+  engagement ! » (maquette web ; l'onglet mobile n'était pas maquetté), « 4 animations ». Vide : « Aucune animation
+  saisie depuis janvier 2023. » Une animation est le rôle de messe « Animation », choisi depuis la composition (voir
+  « Composition d'une messe ») ; un changement d'animateurs recharge les classements (`attendanceKeys`, exporté par
+  `features/attendance`).
 
 - **Back** : `GET /api/rankings/attendance` (type `Ranking`, calqué sur `RankingResource`, format commun aux
   classements) : `data[]` = `rank` (1 à 7, sans ex-aequo : égalité départagée par le nom puis le prénom, décision du
@@ -1540,13 +1562,19 @@ Top 7 de la présence (KAN-3, US-13), maquettes `04-Presence-et-classements/{mob
   Total du podium en 16 px (14 px sur la maquette mobile, 15 px sur la maquette web : règle des 16 px, revue de la PR,
   c'est la donnée lue par les membres) ; seul le titre en capitales (13 px, dès `lg`) reste un petit repère.
 - **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
-  au-dessus des classements ; le bouton « Partager » (KAN-16) et l'onglet « Animation · Top 3 » (KAN-26) arrivent avec
-  leurs tickets.
+  au-dessus des classements ; le bouton « Partager » (KAN-16) arrive avec son ticket.
 - **Vérifié contre le vrai back** (branches `feature/kan-3-classement-presence`, base de dev, données de démonstration,
   compte admin) à 1440 et 390 px, en clair et en sombre : sept rangs, égalités à 29 présences rangées par nom
   (« Élysée » avant « Randrianarisoa »), positions relevées dans le DOM à 1 px des maquettes (podium, marches, liste,
   titre). **Non vérifié** à l'écran : l'état vide et l'état d'erreur (couverts par le code, la base de dev a des
   présences), un lecteur d'écran réel.
+- **Vérifié contre le vrai back** (KAN-26, branches `feature/kan-26-classement-animation`, base de dev migrée, compte
+  admin) à 1440 et 390 px, en clair et en sombre : onglets mobiles (« Présence · Top 7 » par défaut, puis
+  « Animation · Top 3 »), carte de l'animation à droite dès `lg` (positions à 1 px de la maquette), animateurs choisis
+  depuis la composition (recherche « rasoa », case cochée, « Enregistrer », toast, ligne triée par nom), Top 3 à jour
+  (4, 3 et 2 animations) ; compte membre (jeton de test supprimé ensuite) : ligne en lecture seule sans « Modifier », et
+  aucune ligne sur une messe sans animateur. **Non vérifié** à l'écran : les toasts 403, 404 et 422 (couverts par les
+  tests du back), un lecteur d'écran réel.
 
 ## Docker
 
@@ -1697,5 +1725,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
    - [x] KAN-3 : Top 7 de la présence (podium et rangs 4 à 7), voir « Classements »
+   - [x] KAN-26 : Top 3 de l'animation (onglet mobile, carte web) et animateurs d'une messe dans la composition, voir
+     « Classements » et « Composition d'une messe »
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni
      l'un ni l'autre)

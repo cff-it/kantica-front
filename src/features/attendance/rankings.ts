@@ -14,6 +14,11 @@ export const PRESENCE_UNIT: RankingUnit = {
   plural: 'présences',
 };
 
+export const ANIMATION_UNIT: RankingUnit = {
+  singular: 'animation',
+  plural: 'animations',
+};
+
 // Unité accordée au total : « présence » pour 0 ou 1, « présences » au-delà.
 export function getRankingUnitLabel(total: number, unit: RankingUnit): string {
   return total > 1 ? unit.plural : unit.singular;
