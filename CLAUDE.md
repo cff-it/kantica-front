@@ -1266,7 +1266,7 @@ ensemble (décision du cadrage, 30 novembre 2026).
   l'ouverture) ; une partie vide ouvre directement le choix du cantique. Une partie vide en web propose « Choisir un cantique ».
 - **Choix d'un cantique** (`SongPickerDialog` de `features/songs`, aucune maquette, décision du cadrage) : feuille en bas sur
   mobile, fenêtre centrée dès `md` ; « Titre ou auteur », pastilles des thèmes et liste du répertoire (mêmes hooks que l'onglet
-  Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi ». « Auteur · Thèmes » vient de
+  Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi », et l'appuyer ferme la fenêtre sans rien envoyer. « Auteur · Thèmes » vient de
   `getSongAuthorAndThemes`, exportée par `features/songs` (une seule copie pour la fenêtre et le panneau, revue de la PR). Choisir enregistre aussitôt (toast « « Titre » :
   Entrée. »), la fenêtre se ferme et la partie s'affiche.
 - **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, case à cocher (chantée
@@ -1278,8 +1278,8 @@ ensemble (décision du cadrage, 30 novembre 2026).
   suite (mise à jour optimiste).
 - **File des envois** (revue de la PR, `hooks/composition-mutation.ts`) : choix, retrait et ordre de chant d'une même messe
   partagent une file (`scope`) et une clé de mutation ; ils partent l'un après l'autre, et seule la réponse du dernier remplace le
-  cache (une réponse plus ancienne effacerait un changement encore en route). Un ordre qui échoue ne revient en arrière que si
-  aucun envoi ne le suit, puis la messe est rechargée. Messages d'échec (`getCompositionErrorMessage`) : 404 « Cette messe ou
+  cache (une réponse plus ancienne effacerait un changement encore en route). Un envoi qui échoue ne revient en arrière, et ne
+  recharge la messe, que si aucun envoi ne le suit (`reloadAfterCompositionError`) : sinon la réponse du suivant fait foi. Messages d'échec (`getCompositionErrorMessage`) : 404 « Cette messe ou
   cette partie n'existe plus. » (la messe est rechargée : « Messe introuvable » si elle a été supprimée), 403 « Vous n'avez pas le
   droit de composer cette messe. », 422 la raison du back ; la fenêtre ouverte se ferme dans ces deux premiers cas. Une section ajoutée au répertoire après la
   composition apparaît en fin de liste, décochée. Après un déplacement, le focus reste sur la flèche (l'autre en bout de liste)

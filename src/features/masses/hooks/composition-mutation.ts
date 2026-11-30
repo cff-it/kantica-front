@@ -29,6 +29,19 @@ export function isLastCompositionMutation(
   );
 }
 
+// Échec d'un envoi : la messe est rechargée pour se recaler sur le back, mais
+// seulement s'il était le dernier de la file. Sinon, la réponse du suivant fait
+// foi, et un rechargement écraserait un instant ses changements optimistes
+// (revue de la PR).
+export function reloadAfterCompositionError(
+  queryClient: QueryClient,
+  massId: number,
+) {
+  if (isLastCompositionMutation(queryClient, massId)) {
+    void queryClient.invalidateQueries({ queryKey: massKeys.detail(massId) });
+  }
+}
+
 export function applyCompositionResponse(
   queryClient: QueryClient,
   massId: number,

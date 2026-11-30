@@ -7,14 +7,15 @@ import {
   applyCompositionResponse,
   getCompositionMutationOptions,
   isLastCompositionMutation,
+  reloadAfterCompositionError,
 } from './composition-mutation';
 
 // Ordre de chant (KAN-17) : chaque case, flèche ou « Refrain entre les
 // couplets » envoie la liste complète. L'écran change tout de suite (mise à
 // jour optimiste). Même file que le choix et le retrait d'un cantique (voir
-// `composition-mutation.ts`). En cas d'échec, l'écran ne revient à l'état
-// d'avant que si aucun autre envoi ne suit (sinon la réponse du suivant fait
-// foi), puis la messe est rechargée.
+// `composition-mutation.ts`). En cas d'échec, si aucun autre envoi ne suit,
+// l'écran revient à l'état d'avant et la messe est rechargée ; sinon, la
+// réponse du suivant fait foi.
 export function useSetMassSectionOrder(massId: number) {
   const queryClient = useQueryClient();
   const detailKey = massKeys.detail(massId);
@@ -45,7 +46,7 @@ export function useSetMassSectionOrder(massId: number) {
         queryClient.setQueryData(detailKey, context.previous);
       }
 
-      void queryClient.invalidateQueries({ queryKey: detailKey });
+      reloadAfterCompositionError(queryClient, massId);
     },
     onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
   });

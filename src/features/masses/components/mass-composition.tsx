@@ -174,6 +174,13 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
       return;
     }
 
+    // Le cantique déjà choisi : rien à envoyer (revue de la PR).
+    if (song.id === pickerPart.song?.id) {
+      setPickerPartId(null);
+
+      return;
+    }
+
     const partName = getPartName(pickerPart, pickerIndex);
 
     assign.mutate(

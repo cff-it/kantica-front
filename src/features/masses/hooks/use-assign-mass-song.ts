@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { assignMassSong } from '../api/assign-mass-song';
-import { massKeys } from '../keys';
 import type { AssignMassSongVariables } from '../types';
 import {
   applyCompositionResponse,
   getCompositionMutationOptions,
+  reloadAfterCompositionError,
 } from './composition-mutation';
 
 export function useAssignMassSong(massId: number) {
@@ -17,7 +17,6 @@ export function useAssignMassSong(massId: number) {
       assignMassSong(massId, variables),
     onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
     // La messe affichée peut être périmée (partie supprimée, 404) : rechargée.
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: massKeys.detail(massId) }),
+    onError: () => reloadAfterCompositionError(queryClient, massId),
   });
 }

@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { removeMassSong } from '../api/remove-mass-song';
-import { massKeys } from '../keys';
 import {
   applyCompositionResponse,
   getCompositionMutationOptions,
+  reloadAfterCompositionError,
 } from './composition-mutation';
 
 export function useRemoveMassSong(massId: number) {
@@ -14,7 +14,6 @@ export function useRemoveMassSong(massId: number) {
     ...getCompositionMutationOptions(massId),
     mutationFn: (partId: number) => removeMassSong(massId, partId),
     onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: massKeys.detail(massId) }),
+    onError: () => reloadAfterCompositionError(queryClient, massId),
   });
 }
