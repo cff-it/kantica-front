@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { isForbiddenError } from '@/lib/api-errors';
+import { cn } from '@/lib/utils';
 
 import type { RankingUnit } from '../rankings';
 import type { Ranking } from '../types';
@@ -20,6 +21,7 @@ type RankingCardProps = {
   emptyMessage: string;
   // Rangs 4 et suivants sous le podium (Top 7) ; le Top 3 n'en a pas.
   withList?: boolean;
+  className?: string;
 };
 
 // Carte d'un classement (KAN-3) : cadre crème du podium, puis la liste des
@@ -35,6 +37,7 @@ export function RankingCard({
   unit,
   emptyMessage,
   withList = false,
+  className,
 }: RankingCardProps) {
   // Identifiant sans espaces : `aria-labelledby` découpe sa valeur dessus.
   const titleId = useId();
@@ -43,7 +46,10 @@ export function RankingCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-card"
+      className={cn(
+        'lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-card',
+        className,
+      )}
     >
       <div className="overflow-hidden rounded-3xl bg-podium px-3 pt-5 lg:rounded-none lg:px-6">
         <h2

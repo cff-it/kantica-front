@@ -1,25 +1,45 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { RoleGuard } from '@/components/common/role-guard';
+import { SegmentedControl } from '@/components/common/segmented-control';
+import { cn } from '@/lib/utils';
 
 import { AttendanceEntryLink } from '../components/attendance-entry-link';
 import { RankingCard } from '../components/ranking-card';
 import { RankingsHeader } from '../components/rankings-header';
+import { useAnimationRanking } from '../hooks/use-animation-ranking';
 import { useAttendanceRanking } from '../hooks/use-attendance-ranking';
-import { formatRankingSince, PRESENCE_UNIT } from '../rankings';
+import {
+  ANIMATION_UNIT,
+  formatRankingSince,
+  PRESENCE_UNIT,
+} from '../rankings';
+
+type RankingTab = 'attendance' | 'animation';
+
+const RANKING_TABS = [
+  { value: 'attendance', label: 'Présence · Top 7' },
+  { value: 'animation', label: 'Animation · Top 3' },
+] as const;
 
 // « Présences et Classements » (onglet Classements, `/rankings`, maquettes
 // 04-Presence-et-classements/{mobile,web}/03-Classements). La secrétaire et
 // l'admin y trouvent d'abord l'entrée de la saisie des présences (KAN-12),
-// puis tous les rôles le Top 7 de la présence (KAN-3) : podium des trois
-// premiers et rangs 4 à 7. Dès `lg`, la carte du classement occupe la colonne
-// de gauche de la maquette. Sous `lg`, `px-1` donne les marges de 20 px de la
-// maquette (16 px pour les autres écrans).
+// puis tous les rôles les classements : Top 7 de la présence (KAN-3), podium
+// et rangs 4 à 7, et Top 3 de l'animation (KAN-26), podium seul. Sous `lg`, un
+// classement à la fois, choisi par les onglets segmentés (« Présence · Top 7 »
+// par défaut) ; dès `lg`, les deux cartes côte à côte (colonnes `7fr / 5fr` de
+// la maquette). Sous `lg`, `px-1` donne les marges de 20 px de la maquette
+// (16 px pour les autres écrans).
 export function AttendanceRankingsPage() {
   // Identifiant sans espaces : `aria-labelledby` découpe sa valeur dessus.
   const presenceTitleId = useId();
+  const [tab, setTab] = useState<RankingTab>('attendance');
   const presenceRanking = useAttendanceRanking();
-  const since = presenceRanking.data?.meta.since;
+  const animationRanking = useAnimationRanking();
+  const since =
+    presenceRanking.data?.meta.since ?? animationRanking.data?.meta.since;
+  const sinceLabel = since ? ` depuis ${formatRankingSince(since)}` : '';
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
@@ -38,19 +58,34 @@ export function AttendanceRankingsPage() {
           <AttendanceEntryLink />
         </section>
       </RoleGuard>
-      <div className="lg:grid lg:grid-cols-[7fr_5fr] lg:items-start lg:gap-6">
-        <RankingCard
-          query={presenceRanking}
-          title="Présence · Top 7"
-          thanks="Merci pour votre fidélité !"
-          unit={PRESENCE_UNIT}
-          emptyMessage={
-            since
-              ? `Aucune présence saisie depuis ${formatRankingSince(since)}.`
-              : 'Aucune présence saisie.'
-          }
-          withList
+      <div className="space-y-4 lg:space-y-0">
+        <SegmentedControl
+          name="ranking-tab"
+          legend="Classement affiché"
+          options={RANKING_TABS}
+          value={tab}
+          onChange={setTab}
+          className="lg:hidden"
         />
+        <div className="lg:grid lg:grid-cols-[7fr_5fr] lg:items-start lg:gap-6">
+          <RankingCard
+            query={presenceRanking}
+            title="Présence · Top 7"
+            thanks="Merci pour votre fidélité !"
+            unit={PRESENCE_UNIT}
+            emptyMessage={`Aucune présence saisie${sinceLabel}.`}
+            withList
+            className={cn(tab !== 'attendance' && 'max-lg:hidden')}
+          />
+          <RankingCard
+            query={animationRanking}
+            title="Animation · Top 3"
+            thanks="Merci pour votre engagement !"
+            unit={ANIMATION_UNIT}
+            emptyMessage={`Aucune animation saisie${sinceLabel}.`}
+            className={cn(tab !== 'animation' && 'max-lg:hidden')}
+          />
+        </div>
       </div>
     </div>
   );

@@ -13,8 +13,13 @@ import { cn } from '@/lib/utils';
 export function SheetDialogContent({
   className,
   children,
+  closeDisabled = false,
   ...props
-}: ComponentProps<typeof DialogContent>) {
+}: ComponentProps<typeof DialogContent> & {
+  // Croix désactivée pendant un envoi que la fenêtre doit attendre (l'appelant
+  // ignore aussi la fermeture dans son `onOpenChange`).
+  closeDisabled?: boolean;
+}) {
   return (
     <DialogContent
       showCloseButton={false}
@@ -42,6 +47,7 @@ export function SheetDialogContent({
         <Button
           variant="ghost"
           size="icon"
+          disabled={closeDisabled}
           className="absolute top-6 right-6 hidden size-11 rounded-full md:inline-flex"
         >
           <X aria-hidden className="size-5" />

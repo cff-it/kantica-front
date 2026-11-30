@@ -81,9 +81,21 @@ export type MassPart = {
   summary: string | null;
 };
 
+// Animateur d'une messe (KAN-26) : un membre qui tient le rôle de messe
+// « Animation » (`animators` de `MassResource`).
+export type MassAnimator = {
+  id: number;
+  // Prénoms rejoints ; null sans prénom.
+  first_name: string | null;
+  last_name: string | null;
+};
+
 // Messe composée (`GET /api/masses/{id}`, réponse des routes de composition).
+// `animators` (KAN-26, triés par nom) n'est renvoyé que par la composition :
+// absent des réponses de la création et de la duplication.
 export type MassComposition = Mass & {
   parts: MassPart[];
+  animators?: MassAnimator[];
 };
 
 // Variables des mutations de composition : la partie va dans l'adresse.
