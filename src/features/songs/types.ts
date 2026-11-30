@@ -1,8 +1,8 @@
 import type { Paginated } from '@/types';
 
 // SongListItemResource : une ligne du répertoire (`GET /api/songs`), ce que la
-// liste affiche. Le cantique complet (notes, sections, historique d'usage) est
-// servi par SongResource, pour la fiche (KAN-25).
+// liste affiche. Le cantique complet (notes, sections, droits) est servi par
+// SongDetailResource, pour la fiche (KAN-25) : voir `SongDetail`.
 export type SongListItem = {
   id: number;
   title: string;
@@ -32,19 +32,22 @@ export type SectionType = 'couplet' | 'refrain' | 'pont';
 
 // Calqué sur les sections de `SongResource` (champs en snake_case, comme
 // renvoyés par l'API). `number` est le numéro saisi (Couplet 1, 2, 3), null
-// s'il n'y en a pas ; `position` est le rang dans le cantique.
+// s'il n'y en a pas : c'est lui que relit le formulaire. `display_number` est
+// le numéro de la pastille de la fiche (KAN-25), calculé par le back : le
+// numéro saisi, sinon la suite du couplet précédent ; null pour un refrain ou
+// un pont. `position` est le rang dans le cantique.
 export type SongSection = {
   id: number;
   uuid: string;
   type: SectionType;
   number: number | null;
+  display_number: number | null;
   text: string;
   position: number;
 };
 
-// Calqué sur `SongResource` (`GET /api/songs/{id}`, réponse du POST et du PUT).
-// `sections` est chargé par ces trois routes. L'historique d'usage (`usage`)
-// n'est pas typé : seule la fiche du cantique le lira (KAN-25).
+// Calqué sur `SongResource` (réponse du POST et du PUT ; base de
+// `SongDetail`). `sections` est chargé par ces routes et par la fiche.
 export type Song = {
   id: number;
   uuid: string;
@@ -55,6 +58,17 @@ export type Song = {
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
+};
+
+// Calqué sur `SongDetailResource` (`GET /api/songs/{id}`, la fiche et le
+// formulaire de modification) : le cantique de `SongResource` et `can`.
+// `can.update` dit si le compte connecté peut modifier le cantique (admin
+// seulement) : la fiche affiche ou masque son crayon. L'historique d'usage
+// (`usage`) n'est pas typé : aucune maquette ne l'affiche.
+export type SongDetail = Song & {
+  can: {
+    update: boolean;
+  };
 };
 
 // Corps du POST et du PUT d'un cantique (`SongRequest`). Le PUT est complet :

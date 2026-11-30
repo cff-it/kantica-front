@@ -4,17 +4,17 @@ import { Button } from '@/components/ui/button';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 
 import { useSong } from '../hooks/use-song';
-import type { Song } from '../types';
+import type { SongDetail } from '../types';
 import { SongNotFound } from './song-not-found';
 
 type SongLoaderProps = {
   id: number;
-  children: (song: Song) => ReactNode;
+  children: (song: SongDetail) => ReactNode;
 };
 
 // Charge un cantique et gère ce qui précède son affichage : chargement,
 // cantique introuvable (404), compte sans rôle (403) ou autre erreur avec
-// « Réessayer ». Sert au formulaire de modification.
+// « Réessayer ». Sert à la fiche du cantique et au formulaire de modification.
 //
 // Le formulaire ne lit ses valeurs de départ qu'au montage : il n'est affiché
 // qu'une fois le cantique rechargé (`useSong` recharge à chaque ouverture), pas

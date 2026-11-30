@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getSong } from '../api/get-song';
 import { songKeys } from '../keys';
 
-// Un cantique et ses sections (formulaire « Modifier le cantique »).
+// Un cantique et ses sections : fiche du cantique (KAN-25) et formulaire
+// « Modifier le cantique ».
 //
 // `networkMode: 'always'` : hors ligne, le mode par défaut met la requête en
 // pause et l'écran resterait sur « Chargement du cantique… » ; ici elle échoue
@@ -13,7 +14,8 @@ import { songKeys } from '../keys';
 // qu'au montage, et le PUT est complet (`section_id` et `notes` repartent tels
 // que lus). Un cache encore frais (`staleTime` de 30 s) ferait modifier des
 // sections périmées : on recharge toujours à l'ouverture, `SongLoader`
-// attendant ce rechargement avant d'afficher le formulaire.
+// attendant ce rechargement avant d'afficher le formulaire. La fiche suit la
+// même règle : elle montre les paroles telles qu'elles sont en base.
 export function useSong(id: number) {
   return useQuery({
     queryKey: songKeys.detail(id),

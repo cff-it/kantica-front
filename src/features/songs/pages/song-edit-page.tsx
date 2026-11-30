@@ -7,8 +7,8 @@ import { parseSongId } from '../utils';
 
 // « Modifier le cantique » (admin) : le formulaire d'un cantique, prérempli.
 // `key` repart d'un formulaire neuf quand on passe d'un cantique à un autre.
-// Le lien d'entrée (le crayon de la fiche) arrive avec KAN-25 : en attendant,
-// l'écran s'ouvre par son adresse, `/songs/:id/edit`.
+// Ouvert par le crayon de la fiche (KAN-25), où il revient après « Annuler »
+// ou l'enregistrement.
 export function SongEditPage() {
   const songId = parseSongId(useParams().id);
 
