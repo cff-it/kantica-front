@@ -1,5 +1,10 @@
 import type { MassFormInput } from './schemas';
-import type { LiturgicalCycle, LiturgicalSeason, MassPeriod } from './types';
+import type {
+  LiturgicalCycle,
+  LiturgicalSeason,
+  Mass,
+  MassPeriod,
+} from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -49,6 +54,20 @@ export function getNextSunday(now: Date = new Date()): string {
   return formatDay(new Date(today.getTime() + daysUntilSunday * DAY_MS));
 }
 
+// Le dimanche qui suit une date : « 2026-11-29 » (un dimanche) donne
+// « 2026-12-06 », un samedi donne le lendemain. `null` pour une date illisible.
+export function getSundayAfter(value: string): string | null {
+  const date = parseDay(value);
+
+  if (!date) {
+    return null;
+  }
+
+  const daysUntilSunday = 7 - date.getUTCDay();
+
+  return formatDay(new Date(date.getTime() + daysUntilSunday * DAY_MS));
+}
+
 // Premier dimanche de l'Avent : le dimanche entre le 27 novembre et le 3
 // décembre (même calcul que LiturgicalCalendar côté back).
 function getFirstSundayOfAdvent(year: number): Date {
@@ -94,6 +113,40 @@ export function getMassDefaults(): MassFormInput {
     liturgical_name: '',
     prayer_cycle: getLiturgicalCycle(date) ?? 'A',
   };
+}
+
+// Valeurs de départ de « Dupliquer la messe » (KAN-24, décision du cadrage) :
+// le dimanche qui suit la messe source, ou le prochain dimanche si cette date
+// est passée ; le nom de la source, à corriger ; le cycle de la date retenue.
+export function getDuplicateDefaults(
+  source: Mass,
+  now: Date = new Date(),
+): MassFormInput {
+  const nextSunday = getNextSunday(now);
+  const sundayAfter = getSundayAfter(source.date);
+  const date =
+    sundayAfter !== null && sundayAfter >= nextSunday
+      ? sundayAfter
+      : nextSunday;
+
+  return {
+    date,
+    liturgical_name: source.liturgical_name ?? '',
+    prayer_cycle: getLiturgicalCycle(date) ?? source.prayer_cycle ?? 'A',
+  };
+}
+
+const dayMonthFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+});
+
+// « 29 nov. » : rappel de la messe source dans « Dupliquer la messe ».
+export function formatDayMonth(value: string): string {
+  const date = parseDay(value);
+
+  return date ? dayMonthFormatter.format(date) : value;
 }
 
 const dateBlockFormatter = new Intl.DateTimeFormat('fr-FR', {

@@ -1228,6 +1228,20 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   envoi, puis toast et composition ; la garde est levée après une erreur de validation ou une 422.
 - **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`), voir « Composition d'une messe » ; « Créer et composer »,
   « Composer » et les cartes y mènent.
+- **Dupliquer une messe** (KAN-24, US-21, maquettes `05-Duplication-messe`) : icône de copie (`DuplicateMassButton`, 44 px, nom
+  accessible « Dupliquer {nom} ») à droite de chaque carte en mobile (bouton posé à côté du lien de la carte, jamais dedans) et
+  après « Composer » en web. Elle ouvre « Dupliquer la messe » (`DuplicateMassDialog`, `DuplicateMassForm`) : feuille en bas avec
+  sa poignée sous `lg`, fenêtre centrée de 560 px dès `lg`, comme « Nouvelle messe ». Rappel de la source : encadré avec l'icône
+  en mobile (« À partir de **nom** (29 nov.). Les cantiques et l'ordre des sections sont repris. »), description en web (« À
+  partir de « nom » : … »). Champs communs avec « Nouvelle messe » (`MassFields` : date, nom, cycle recoché d'après la date
+  tant qu'il n'a pas été choisi à la main), cycle en boutons d'une ligne « Année A » sous `lg` (`CyclePicker compact`), tuiles
+  dès `lg`. **Valeurs proposées** (`getDuplicateDefaults`, décision du cadrage) : le dimanche qui suit la messe source, ou le
+  prochain dimanche si cette date est passée ; le nom de la source, à corriger ; le cycle de la date. « Dupliquer et modifier »
+  (`useDuplicateMass`, `POST /api/masses/{id}/duplicate`, `networkMode: 'always'`) : toast « Messe dupliquée. », la fenêtre se
+  ferme et la composition de la copie s'ouvre. Mêmes gardes que « Nouvelle messe » pendant l'envoi (fenêtre bloquée dès
+  l'appui, second appui ignoré, date et nom en lecture seule) ; 422 sous le champ, 404 « Cette messe n'existe plus. » (fenêtre
+  fermée, listes rechargées), 403 et autres erreurs en toast. Les toasts sont posés par le hook : ils s'affichent même si la
+  liste est quittée pendant l'envoi (revue de la PR). La fenêtre garde sa messe après la fermeture, le temps de l'animation.
 - **Chiffres alignés** : les noms des messes (cartes, tableau, titre de la composition) portent `lining-nums`. Cormorant Garamond
   dessine par défaut des chiffres elzéviriens (« 1er » se lisait « ıer »), alors que les maquettes ont des chiffres alignés
   (relevé avec KAN-7, en agrandissant les PNG).
@@ -1235,9 +1249,11 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   (numéro en 22 px, jour et mois en 11 px), titre « Nouvelle messe » en 34 px (30 px en web), tuiles de 84 px de haut (72 px en
   web), lettre du cycle en 34 px (30 px en web), fenêtre de 560 px. Les libellés des boutons restent en 16 px (15 px sur les
   maquettes).
-- **Écarts avec les maquettes** : icône de duplication absente (US-21) ; « Fête » (Toussaint, Christ Roi) n'existe pas, ces
+- **Écarts avec les maquettes** : « Fête » (Toussaint, Christ Roi) n'existe pas, ces
   messes affichent le temps de leur date ; onglets de 44 px de haut en web (38 px sur la maquette) ; champs de 48 px (52 px sur
-  la maquette mobile) ; Modifier et Supprimer n'ont pas d'écran.
+  la maquette mobile) ; Modifier et Supprimer n'ont pas d'écran. Duplication (KAN-24) : légende « Cycle liturgique » aussi en
+  mobile (« Cycle » sur la maquette mobile), icône de 44 px (38 px sur la maquette web) ; feuille mobile à 6 px au plus de la
+  maquette (relevé dans le DOM), fenêtre web à 5 px.
 - **Vérifié contre le vrai back** (branches `feature/kan-21-creer-messe`, base de dev, compte admin, 11 messes de démonstration
   créées puis supprimées) à 1440 px et 390 px, en clair et en sombre, et à 1024 px : création depuis la fenêtre (201, écran
   « Bientôt » de la composition, toast), cycle recoché d'après la date et cycle choisi à la main gardé, nom vide refusé côté
@@ -1245,6 +1261,12 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   « N / 7 parties », temps et cycle, aucun défilement horizontal ; positions relevées dans le DOM à 1 ou 2 px de la maquette web
   (colonnes du tableau) et à 4 px de la maquette mobile (écran de création). **Non vérifié** : un compte membre ou secrétaire à
   l'écran (droits couverts par les tests du back), le 403 et l'erreur réseau à l'écran, un lecteur d'écran réel, le hors-ligne.
+- **Duplication vérifiée contre le vrai back** (branches `feature/kan-24-dupliquer-messe`, base de dev, compte admin, messe de
+  démonstration composée, sa copie ensuite retirée) à 1440, 1024 et 390 px, en clair et en sombre : valeurs proposées pour une
+  source à venir (dimanche suivant) et passée (prochain dimanche), nom modifié, « Dupliquer et modifier » ouvre la composition de
+  la copie avec le même ordre de chant (refrain répété, couplet décoché) et « 4 / 7 parties prêtes » ; « Nouvelle messe »
+  inchangée (cycle recoché d'après la date, tuiles) ; tableau sans défilement à 1024 px. **Non vérifié** : la 404 et la 403 à
+  l'écran (couvertes par les tests du back), un lecteur d'écran réel.
 
 ## Composition d'une messe
 
@@ -1578,6 +1600,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      entre les couplets ; voir « Composition d'une messe »)
    - [x] KAN-5 et KAN-19 : écran « Programme » (aperçu de la 1re diapositive, liste des parties) et « Générer le PPTX » (voir
      « Programme d'une messe et PPTX »)
+   - [x] KAN-24 : « Dupliquer la messe » depuis la liste (voir « Messes »)
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)

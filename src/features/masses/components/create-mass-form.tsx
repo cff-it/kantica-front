@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
-import { FormField } from '@/components/common/form-field';
 import { Button } from '@/components/ui/button';
 import {
   DialogClose,
@@ -19,8 +18,8 @@ import { applyServerErrors } from '@/lib/form-errors';
 import { useCreateMass } from '../hooks/use-create-mass';
 import { massSchema, type MassFormInput } from '../schemas';
 import type { Mass } from '../types';
-import { getLiturgicalCycle, getMassDefaults } from '../utils';
-import { CyclePicker } from './cycle-picker';
+import { getMassDefaults } from '../utils';
+import { MassFields } from './mass-fields';
 
 type CreateMassFormProps = {
   // Envoi en cours, de la validation à la réponse du back : la fenêtre ne se
@@ -54,27 +53,6 @@ export function CreateMassForm({
   // ouvrirait le clavier, qui cacherait la date, le cycle et le bouton (revue
   // de la PR). Sans lui, Radix place le focus sur le premier bouton.
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
-
-  // Cycle proposé pour la date en cours. Changer la date coche le cycle de la
-  // nouvelle date tant que le cycle coché est celui proposé : un cycle choisi à
-  // la main est gardé.
-  const [suggestedCycle, setSuggestedCycle] = useState(() =>
-    form.getValues('prayer_cycle'),
-  );
-
-  const changeDate = (event: ChangeEvent<HTMLInputElement>) => {
-    const next = getLiturgicalCycle(event.target.value);
-
-    if (!next) {
-      return;
-    }
-
-    if (form.getValues('prayer_cycle') === suggestedCycle) {
-      form.setValue('prayer_cycle', next, { shouldDirty: true });
-    }
-
-    setSuggestedCycle(next);
-  };
 
   const submit = form.handleSubmit(
     (values) => {
@@ -142,42 +120,12 @@ export function CreateMassForm({
             Vous choisirez les cantiques à l'étape suivante.
           </DialogDescription>
         </DialogHeader>
-        <div className="mt-5 grid gap-5 lg:mt-4 lg:grid-cols-[3fr_5fr] lg:gap-x-3 lg:gap-y-4">
-          <FormField
-            label="Date"
-            type="date"
-            min="2000-01-01"
-            max="2100-12-31"
-            aria-required
-            className="dark:scheme-dark"
-            error={errors.date?.message}
-            {...form.register('date', { onChange: changeDate })}
-          />
-          <FormField
-            label="Nom liturgique"
-            autoComplete="off"
-            autoFocus={isWeb}
-            aria-required
-            placeholder="Ex. 1er dimanche de l'Avent"
-            error={errors.liturgical_name?.message}
-            {...form.register('liturgical_name')}
-          />
-          <Controller
-            control={form.control}
-            name="prayer_cycle"
-            render={({ field }) => (
-              <CyclePicker
-                name={field.name}
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                disabled={saving}
-                error={errors.prayer_cycle?.message}
-                className="lg:col-span-2"
-              />
-            )}
-          />
-        </div>
+        <MassFields
+          form={form}
+          disabled={saving}
+          autoFocusName={isWeb}
+          className="mt-5 lg:mt-4"
+        />
         {errors.root?.server ? (
           <p role="alert" className="mt-4 text-sm text-destructive">
             {errors.root.server.message}

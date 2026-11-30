@@ -51,6 +51,13 @@ export type MassInput = {
   prayer_cycle: LiturgicalCycle;
 };
 
+// Duplication (KAN-24) : la messe source va dans l'adresse, les champs de la
+// copie dans le corps (mêmes règles que la création).
+export type DuplicateMassVariables = {
+  sourceId: number;
+  input: MassInput;
+};
+
 // Élément de l'ordre de chant (KAN-17) : une section du cantique, cochée
 // (chantée) ou non. Une même section peut revenir plusieurs fois (refrain
 // répété) : c'est le rang dans la liste qui distingue les éléments.

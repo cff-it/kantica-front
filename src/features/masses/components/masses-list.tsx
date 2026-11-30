@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,8 @@ import { getMassPath } from '@/lib/paths';
 import type { Mass } from '../types';
 import { getPartsLabel } from '../utils';
 import { CycleBadge } from './cycle-badge';
+import { DuplicateMassButton } from './duplicate-mass-button';
+import { DuplicateMassDialog } from './duplicate-mass-dialog';
 import { MassBadges } from './mass-badges';
 import { MassDateBlock } from './mass-date-block';
 import { SeasonBadge } from './season-badge';
@@ -21,19 +24,24 @@ type MassesListProps = {
   masses: Mass[];
 };
 
+type MassesLayoutProps = MassesListProps & {
+  // Icône de duplication (KAN-24) : ouvre « Dupliquer la messe ».
+  onDuplicate: (mass: Mass) => void;
+};
+
 // Mise en page mobile (sous `lg`, maquette mobile 01-Liste-messes) : une carte
 // par messe, bloc date à gauche, nom en Cormorant Garamond (chiffres alignés,
 // `lining-nums` : « 33e » et non les chiffres elzéviriens de la police, comme
-// sur les maquettes), badges du temps et du cycle. Toute la carte ouvre la composition de la messe. L'icône de
-// duplication de la maquette attend US-21.
-function MassCards({ masses }: MassesListProps) {
+// sur les maquettes), badges du temps et du cycle. Toute la carte ouvre la composition de la messe ; l'icône de
+// duplication (KAN-24), à droite, est un bouton posé sur la carte, à côté du lien et non dedans.
+function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
   return (
     <ul className="grid gap-3">
       {masses.map((mass) => (
-        <li key={mass.id}>
+        <li key={mass.id} className="relative">
           <Link
             to={getMassPath(mass.id)}
-            className="flex gap-4 rounded-2xl border bg-card p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex gap-4 rounded-2xl border bg-card p-3.5 pr-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <MassDateBlock date={mass.date} className="self-stretch" />
             <div className="min-w-0 flex-1 space-y-2">
@@ -43,6 +51,12 @@ function MassCards({ masses }: MassesListProps) {
               <MassBadges mass={mass} />
             </div>
           </Link>
+          <DuplicateMassButton
+            name={mass.liturgical_name ?? UNNAMED_MASS}
+            variant="ghost"
+            onClick={() => onDuplicate(mass)}
+            className="absolute top-1/2 right-1 -translate-y-1/2"
+          />
         </li>
       ))}
     </ul>
@@ -51,11 +65,11 @@ function MassCards({ masses }: MassesListProps) {
 
 // Mise en page web (dès `lg`, maquette web 01-Liste-messes) : colonnes Date,
 // Nom liturgique, Temps, Cycle et Chants, puis « Composer », qui ouvre la
-// composition. L'icône de duplication attend US-21. Dès `xl`, les colonnes
+// composition, et l'icône de duplication (KAN-24). Dès `xl`, les colonnes
 // prennent les largeurs de la maquette (relevées à 1440 px) ; en dessous, les
 // marges se resserrent et le nom passe à la ligne entre les mots, pour que le
 // tableau tienne à côté de la barre latérale dès 1024 px.
-function MassesTable({ masses }: MassesListProps) {
+function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
       <table className="w-full text-left text-base">
@@ -76,8 +90,8 @@ function MassesTable({ masses }: MassesListProps) {
             <th scope="col" className="px-3 py-3.5 xl:w-39 xl:px-5">
               Chants
             </th>
-            <th scope="col" className="px-3 py-3.5 xl:w-46 xl:px-5">
-              <span className="sr-only">Composition</span>
+            <th scope="col" className="px-3 py-3.5 xl:w-58 xl:px-5">
+              <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
@@ -112,18 +126,25 @@ function MassesTable({ masses }: MassesListProps) {
                       )}
                 </td>
                 <td className="px-3 py-3 xl:px-5">
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-xl px-3 text-base font-semibold text-link xl:px-4"
-                  >
-                    <Link
-                      to={getMassPath(mass.id)}
-                      aria-label={`Composer ${name}`}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="h-11 rounded-xl px-3 text-base font-semibold text-link xl:px-4"
                     >
-                      Composer
-                    </Link>
-                  </Button>
+                      <Link
+                        to={getMassPath(mass.id)}
+                        aria-label={`Composer ${name}`}
+                      >
+                        Composer
+                      </Link>
+                    </Button>
+                    <DuplicateMassButton
+                      name={name}
+                      variant="outline"
+                      onClick={() => onDuplicate(mass)}
+                    />
+                  </div>
                 </td>
               </tr>
             );
@@ -136,8 +157,29 @@ function MassesTable({ masses }: MassesListProps) {
 
 // Liste des messes : une seule des deux mises en page est montée, selon la
 // bascule `lg` du layout (barre latérale ou barre d'onglets).
+// La fenêtre « Dupliquer la messe » (KAN-24) garde sa messe après la
+// fermeture : son contenu reste affiché pendant l'animation.
 export function MassesList({ masses }: MassesListProps) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
+  const [duplicate, setDuplicate] = useState<{ mass: Mass; open: boolean } | null>(
+    null,
+  );
+  const onDuplicate = (mass: Mass) => setDuplicate({ mass, open: true });
 
-  return isWeb ? <MassesTable masses={masses} /> : <MassCards masses={masses} />;
+  return (
+    <>
+      {isWeb ? (
+        <MassesTable masses={masses} onDuplicate={onDuplicate} />
+      ) : (
+        <MassCards masses={masses} onDuplicate={onDuplicate} />
+      )}
+      <DuplicateMassDialog
+        source={duplicate?.mass ?? null}
+        open={duplicate?.open ?? false}
+        onClose={() =>
+          setDuplicate((current) => current && { ...current, open: false })
+        }
+      />
+    </>
+  );
 }
