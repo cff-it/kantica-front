@@ -23,6 +23,9 @@ export const paths = {
   // Composition d'une messe (KAN-7, KAN-17) : ouverte par « Créer et
   // composer », « Composer » et les cartes de la liste des messes (KAN-21).
   mass: '/masses/:id',
+  // Programme d'une messe (KAN-5) et son PPTX (KAN-19) : ouvert par
+  // « Prévisualiser le programme » de la composition.
+  massProgram: '/masses/:id/program',
   rankings: '/rankings',
   members: '/members',
   // Import Excel : le segment fixe `import` l'emporte sur `:id` de `member`.
@@ -61,6 +64,11 @@ export function getSongEditPath(id: number): string {
 // Chemin de la composition d'une messe (`paths.mass` est le motif de la route).
 export function getMassPath(id: number): string {
   return `${paths.masses}/${id}`;
+}
+
+// Chemin du programme d'une messe (`paths.massProgram` est le motif).
+export function getMassProgramPath(id: number): string {
+  return `${getMassPath(id)}/program`;
 }
 
 // Chemin de la fiche d'un membre (`paths.member` est le motif de la route).

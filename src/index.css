@@ -100,6 +100,12 @@
   --liturgical-green: #2e7d4f; /* Temps ordinaire */
   --liturgical-violet: #6b3fa0; /* Avent, Carême */
   --liturgical-gold: #d9b648; /* Noël, Pâques */
+  /* Diapositive du PPTX d'une messe (KAN-5, KAN-19), relevée sur l'aperçu de la maquette 05-Messes-et-PPTX/
+     web/04-Previsualisation-PPTX : fond bleu nuit, surtitre doré, paroles blanches. Les mêmes couleurs que le fichier,
+     donc les mêmes en mode sombre (non redéfinies dans `.dark`). */
+  --slide: #172b52;
+  --slide-foreground: #ffffff;
+  --slide-label: #e7c766;
 }
 
 .dark {
@@ -221,6 +227,9 @@
   --color-liturgical-green: var(--liturgical-green);
   --color-liturgical-violet: var(--liturgical-violet);
   --color-liturgical-gold: var(--liturgical-gold);
+  --color-slide: var(--slide);
+  --color-slide-foreground: var(--slide-foreground);
+  --color-slide-label: var(--slide-label);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

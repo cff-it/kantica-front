@@ -51,6 +51,8 @@ export function applyCompositionResponse(
     queryClient.setQueryData(massKeys.detail(massId), mass);
   }
 
-  // La colonne « Chants » des listes change.
+  // La colonne « Chants » des listes change, et le programme (KAN-5) suit la
+  // composition.
   void queryClient.invalidateQueries({ queryKey: massKeys.lists() });
+  void queryClient.invalidateQueries({ queryKey: massKeys.program(massId) });
 }

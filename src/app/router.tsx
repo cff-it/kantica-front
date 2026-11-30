@@ -24,7 +24,11 @@ import {
   MembersListPage,
   RolesPage,
 } from '@/features/members';
-import { MassCompositionPage, MassesListPage } from '@/features/masses';
+import {
+  MassCompositionPage,
+  MassesListPage,
+  MassProgramPage,
+} from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
   LiturgicalThemesPage,
@@ -161,6 +165,13 @@ export const router = createBrowserRouter([
             path: paths.mass,
             element: <MassCompositionPage />,
             handle: { title: 'Composition de la messe' },
+          },
+          {
+            // Programme d'une messe et son PPTX (KAN-5, KAN-19), pour tous les
+            // rôles : ouvert par « Prévisualiser le programme ».
+            path: paths.massProgram,
+            element: <MassProgramPage />,
+            handle: { title: 'Programme de la messe' },
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la

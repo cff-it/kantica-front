@@ -51,7 +51,8 @@ src/
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
 │   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23), choix d'un cantique
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
-│   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17) ; PPTX (lots suivants)
+│   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
+│   │                         # (KAN-5, KAN-19)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; classements (lot ultérieur)
 │
@@ -78,7 +79,8 @@ src/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
 │   ├── api-errors.ts         # isNotFoundError(), isForbiddenError() : 404 et 403 de l'API (membres, répertoire)
 │   ├── auth-token.ts         # Jeton Bearer : lecture, écriture, effacement (localStorage)
-│   ├── download-file.ts      # downloadBlob() et nom de fichier de Content-Disposition (exports)
+│   ├── download-file.ts      # downloadBlob() et nom de fichier de Content-Disposition (exports, PPTX) ;
+│   │                         # readBlobErrorBody() : corps JSON d'une erreur lue en Blob (422 du PPTX)
 │   ├── clipboard.ts          # copyText() : copie dans le presse-papiers, avec repli
 │   ├── query-client.ts       # Configuration TanStack Query
 │   ├── form-errors.ts        # Mapping des erreurs 422 Laravel vers React Hook Form ; getValidationMessage()
@@ -435,7 +437,10 @@ héritent de la charte sans retouche.
   `warning`.
 - Couleurs liturgiques de la charte (KAN-21) : tokens `liturgical-green` (Temps ordinaire, `#2e7d4f`), `liturgical-violet` (Avent,
   Carême, `#6b3fa0`) et `liturgical-gold` (Noël, Pâques, `#d9b648`), relevés sur la charte et sur les maquettes des messes ; mode
-  sombre éclairci (`#3f9d66`, `#9068c8`, or inchangé). Ils colorent la pastille du temps liturgique d'une messe. La couleur d'un thème liturgique
+  sombre éclairci (`#3f9d66`, `#9068c8`, or inchangé). Ils colorent la pastille du temps liturgique d'une messe.
+- Diapositive du PPTX (KAN-5, KAN-19) : tokens `slide` (fond bleu nuit `#172B52`), `slide-foreground` (paroles blanches) et
+  `slide-label` (surtitre doré `#E7C766`), relevés sur l'aperçu de la maquette 04-Previsualisation-PPTX ; ce sont les couleurs
+  du fichier, donc les mêmes en mode sombre (non redéfinis dans `.dark`). La couleur d'un thème liturgique
   (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
   `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
@@ -1258,7 +1263,8 @@ ensemble (décision du cadrage, 30 novembre 2026).
   sauf sur une 404 (messe supprimée entre-temps : « Messe introuvable »).
 - **En-tête** (`MassCompositionHeader`) : retour « Messes » (chevron seul sous `lg`), nom liturgique (28 px en mobile, 36 px en
   web), « Dim. 29 nov. », badges du temps et du cycle, « N / 7 parties prêtes » (en haut à droite sous `lg`, à la suite de la date
-  dès `lg`). « Prévisualiser le programme » attend KAN-5 (masqué, aucun bouton sans action).
+  dès `lg`). « Prévisualiser le programme » (KAN-5) : à droite du nom dès `lg` (`PreviewProgramButton`), fixé en bas de
+  l'écran sous `lg`, au-dessus de la barre d'onglets (`PreviewProgramBar`, la bande grise garde `pb-24`).
 - **Web** : les parties à gauche (cartes : pastille numérotée bleue, ou en pointillés pour une partie vide ; nom de la partie en
   capitales ; titre du cantique ; résumé ou « Aucun cantique choisi »), la partie choisie à droite, la première à l'ouverture
   (`MassPartDetails` en panneau : « 1 · ENTRÉE », titre en 28 px, « Auteur · Thème », « Changer de cantique », sections).
@@ -1289,7 +1295,7 @@ ensemble (décision du cadrage, 30 novembre 2026).
 - **Mesures relevées sur les PNG** (canvas) : web, cartes et panneau en haut à 177 px, colonnes de 427 et 641 px, titre de la
   messe en 36 px, titre du cantique en 28 px, lignes de 72 px, cases de 28 px ; mobile, titre en 28 px, cartes à 160 px, titre du
   cantique en 20 px, lignes de 68 px. Petits libellés (nom de la partie 12 px, résumé 14 px) comme les repères des maquettes.
-- **Écarts avec les maquettes** : « Prévisualiser le programme » masqué (KAN-5) ; barre d'onglets gardée en mobile ; « Antienne »
+- **Écarts avec les maquettes** : barre d'onglets gardée en mobile ; « Antienne »
   n'existe pas (le résumé suit les sections) ; « Refrain entre les couplets », « Retirer ce cantique » et le choix d'un cantique
   ajoutés (décisions du cadrage).
 - **Vérifié contre le vrai back** (branches `feature/kan-7-composer-messe`, base de dev, compte admin, messe et sections de
@@ -1302,6 +1308,50 @@ ensemble (décision du cadrage, 30 novembre 2026).
   fenêtre fermée, « Messe introuvable ». **Non vérifié** : un compte membre ou secrétaire à
   l'écran (droits couverts par les tests du back), l'échec réseau d'un ordre (retour en arrière déduit du code), un lecteur
   d'écran réel.
+
+## Programme d'une messe et PPTX
+
+Route `/masses/:id/program` (`paths.massProgram`, `getMassProgramPath`, `MassProgramPage`), pour tous les rôles, ouverte par
+« Prévisualiser le programme » de la composition. Maquettes `05-Messes-et-PPTX/{mobile,web}/04-Previsualisation-PPTX`. Tickets
+KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du cadrage, 30 novembre 2026).
+
+- **Back** : `GET /api/masses/{id}/program` (type `MassProgram`, calqué sur `MassProgramResource`) : la messe, `parts`
+  (`number`, `name`, `song` `{id, title}` ou `null`, `summary`, `slides_count` : 0 pour une partie ignorée par le PPTX) et
+  `slides` (`label`, `lines`, `font_size` en points), la séquence exacte du PPTX, **calculée par le back** (taille et découpage
+  des paroles compris). `GET /api/masses/{id}/pptx` : le fichier (`Blob`, nom lu dans `Content-Disposition`,
+  `2026-11-29-1er-dimanche-de-l-avent.pptx`) ; 422 (clé `mass`) pour une messe sans diapositive.
+- **Chargement** : `MassProgramLoader`, comme `MassLoader` (404 « Messe introuvable », 403 sans « Réessayer », autres erreurs
+  avec « Réessayer »). `useMassProgram` (`massKeys.program`) ; chaque réponse de la composition (`applyCompositionResponse`)
+  invalide le programme, pour qu'il ne soit jamais en retard sur elle.
+- **Web** (dès `lg`) : « ‹ Composition », « Programme · 1er dimanche de l'Avent » (36 px), « Dim. 29 nov. · Année B »,
+  « Générer le PPTX » à droite ; aperçu de la 1re diapositive à gauche, « PROGRAMME DES CHANTS » à droite (colonnes de la
+  maquette dès `xl`, deux colonnes égales entre 1024 et 1280 px). **Mobile** : barre collée en haut (retour à la composition,
+  « Programme »), nom de la messe (28 px) et date, aperçu, liste des parties, « Générer le PPTX » fixé en bas au-dessus de la
+  barre d'onglets.
+- **Aperçu** (`SlidePreview`) : le gabarit du PPTX (`MassSlideDeck` du back) à l'échelle de sa largeur : positions et tailles
+  en `cqw` d'un conteneur `@container` (`toSlideUnits` : points du PPTX sur 960), taille des paroles celle du back pour cette
+  diapositive, surtitre en capitales, logo en haut à droite. Sans diapositive, un cadre en pointillés l'annonce. Légende
+  « Aperçu de la 1re diapositive · 16:9 » (« · format 16:9, aux couleurs de la charte » en web), en 14 px comme la maquette.
+- **Liste** (`ProgramParts`) : numéro en Cormorant Garamond bleu, nom de la partie en capitales, titre du cantique, résumé (à
+  droite en web, dessous en mobile). Partie ignorée (`getIgnoredPartLabel`) : fond `warning`, « Aucun cantique : partie
+  ignorée » (maquette web) ou « Aucune section chantée : partie ignorée » (cantique sans section cochée). Un lecteur d'écran
+  entend le numéro avant le nom.
+- **Générer le PPTX** (`GeneratePptxButton`, `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
+  désactivé, second appui ignoré), puis téléchargement (`downloadBlob`, dans le hook : il aboutit même si l'écran est quitté) et
+  toast « PPTX généré. ». Échec (`getPptxErrorMessage`) : la raison du back pour une 422 (relue par `readBlobErrorBody`, la
+  réponse étant lue en `Blob`), « Cette messe n'existe plus. » (404), refus (403), sinon « Réessayez ».
+- **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
+  361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
+  titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
+- **Écarts avec les maquettes** : « Partager le programme » et l'icône de partage arrivent avec KAN-11 ; barre d'onglets gardée en
+  mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
+  seule graisse chargée par l'application (le PPTX utilise la graisse normale).
+- **Vérifié contre le vrai back** (branches `feature/kan-5-kan-19-programme-pptx`, base de dev, compte admin, messes et sections
+  de démonstration créées puis retirées) à 1440, 1024 et 390 px, en clair et en sombre : programme de la maquette (refrain entre
+  les couplets, Kyrie « Texte complet », parties ignorées), PPTX téléchargé sous son nom (téléchargement intercepté dans la page,
+  rien d'enregistré sur le poste), bouton en chargement pendant la génération, 422 d'une messe vide en toast, « Prévisualiser le
+  programme » de la composition en web et en mobile (dernière partie visible au-dessus de la barre). **Non vérifié** : un compte
+  membre ou secrétaire à l'écran (droits couverts par les tests du back), le hors-ligne, un lecteur d'écran réel.
 
 ## Présences et Classements
 
@@ -1522,6 +1572,8 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-21 : liste des messes (« À venir », « Passées ») et « Nouvelle messe » (voir « Messes »)
    - [x] KAN-7 et KAN-17 : composition d'une messe (cantique de chaque partie, choix dans le répertoire, ordre de chant, refrain
      entre les couplets ; voir « Composition d'une messe »)
+   - [x] KAN-5 et KAN-19 : écran « Programme » (aperçu de la 1re diapositive, liste des parties) et « Générer le PPTX » (voir
+     « Programme d'une messe et PPTX »)
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)

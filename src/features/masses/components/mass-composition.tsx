@@ -14,6 +14,7 @@ import type { MassComposition as MassCompositionData, MassPart } from '../types'
 import { MassCompositionHeader } from './mass-composition-header';
 import { MassPartDetails } from './mass-part-details';
 import { MassPartHeading } from './mass-part-heading';
+import { PreviewProgramBar } from './preview-program-link';
 import { RemoveMassSongDialog } from './remove-mass-song-dialog';
 
 type LayoutProps = {
@@ -95,7 +96,9 @@ function MobileComposition({
   onRemove,
 }: LayoutProps & { expandedId: number | null; onToggle: (id: number) => void }) {
   return (
-    <div className="-mx-4 border-t bg-muted/50 px-4 py-4">
+    // `pb-24` : la bande grise passe sous « Prévisualiser le programme », fixé en
+    // bas de l'écran, sans que la dernière partie soit cachée.
+    <div className="-mx-4 border-t bg-muted/50 px-4 pt-4 pb-24">
       <ul className="space-y-3">
         {mass.parts.map((part, index) => {
           const expanded = part.song !== null && part.id === expandedId;
@@ -252,13 +255,16 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
           onSelect={setSelectedId}
         />
       ) : (
-        <MobileComposition
-          {...layoutProps}
-          expandedId={expandedId}
-          onToggle={(id) =>
-            setExpandedId((current) => (current === id ? null : id))
-          }
-        />
+        <>
+          <MobileComposition
+            {...layoutProps}
+            expandedId={expandedId}
+            onToggle={(id) =>
+              setExpandedId((current) => (current === id ? null : id))
+            }
+          />
+          <PreviewProgramBar massId={mass.id} />
+        </>
       )}
       <SongPickerDialog
         open={pickerPart !== null}

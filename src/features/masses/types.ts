@@ -89,3 +89,49 @@ export type SetMassSectionOrderVariables = {
   partId: number;
   items: MassOrderItem[];
 };
+
+// Partie du programme d'une messe (`MassProgramResource`, KAN-5) : son rang
+// dans l'ordre liturgique, son nom, son cantique (titre seul) et le résumé de
+// l'ordre de chant. `slides_count` vaut 0 pour une partie ignorée par le PPTX
+// (sans cantique, ou sans section cochée).
+export type MassProgramPart = {
+  id: number;
+  number: number;
+  name: string;
+  song: {
+    id: number;
+    title: string;
+  } | null;
+  summary: string | null;
+  slides_count: number;
+};
+
+// Diapositive du PPTX (KAN-19), calculée par le back : surtitre (« Entrée ·
+// Refrain », mis en capitales à l'affichage), lignes des paroles (`''` pour une
+// ligne vide) et taille des paroles en points (50 pt jusqu'à 4 lignes, puis de
+// plus en plus petite jusqu'à 8 lignes).
+export type MassProgramSlide = {
+  part_id: number;
+  label: string;
+  lines: string[];
+  font_size: number;
+};
+
+// Programme d'une messe (`GET /api/masses/{id}/program`, KAN-5) : les parties,
+// puis les diapositives dans l'ordre de projection, les mêmes que le PPTX.
+export type MassProgram = {
+  id: number;
+  date: string;
+  liturgical_name: string | null;
+  prayer_cycle: LiturgicalCycle | null;
+  liturgical_season: LiturgicalSeason;
+  parts: MassProgramPart[];
+  slides: MassProgramSlide[];
+};
+
+// PPTX téléchargé (KAN-19) : le fichier et le nom proposé par le back
+// (`2026-11-29-1er-dimanche-de-l-avent.pptx`).
+export type MassPptxFile = {
+  blob: Blob;
+  filename: string;
+};
