@@ -132,7 +132,7 @@ function SongPickerResults({
                         ) : null}
                       </span>
                       {current ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-link">
+                        <span className="inline-flex shrink-0 items-center gap-1 text-base font-semibold text-link">
                           <Check aria-hidden className="size-4" />
                           Choisi
                         </span>
