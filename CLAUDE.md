@@ -1372,7 +1372,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
 - **Partager le programme** (KAN-11, `ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
   « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. La messe est publiée (`POST
-  /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête), puis le lien
+  /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête ; le programme est rechargé à chaque
+  ouverture de l'écran et au retour sur la fenêtre, pour ne jamais partager le lien d'un partage arrêté ailleurs), puis le lien
   (`/public/masses/{jeton}`) part dans la feuille de partage du téléphone (`navigator.share`, pointeur tactile) ou est copié
   (toast « Lien du programme copié. »). Partage natif refusé (iOS l'exige au moment du geste, perdu après la requête) : copie ;
   copie refusée : toast « Lien du programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Toasts posés par le
@@ -1399,7 +1400,7 @@ PPTX »).
   parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
   `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
   arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429). `usePublicMass`, `usePublicMassLyrics`
-  (`massKeys.publicProgram`, `networkMode: 'always'`).
+  (`massKeys.publicProgram`, `networkMode: 'always'`). Le jeton, lu dans l'adresse, est encodé dans les chemins (lien trafiqué).
 - **Page du programme** : marque (logo au-dessus du nom sous `lg`, à sa gauche dès `lg`), date complète (« Dimanche 29 novembre
   2026 »), nom (34 px, 52 px dès `lg`), badges du temps et du cycle, « PROGRAMME DES CHANTS » (au-dessus de la carte sous `lg`,
   dans la carte dès `lg`) avec une ligne par partie (nom en capitales, titre en Cormorant Garamond, « Paroles › »), pied « Programme

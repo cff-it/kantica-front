@@ -76,9 +76,10 @@ export function getMassProgramPath(id: number): string {
 }
 
 // Chemin du programme public d'une messe (`paths.publicMass` est le motif) :
-// c'est le lien de partage.
+// c'est le lien de partage. Le jeton est encodé : un lien trafiqué (« / »,
+// « ? ») ne change jamais la route (revue de la PR).
 export function getPublicMassPath(token: string): string {
-  return `/public/masses/${token}`;
+  return `/public/masses/${encodeURIComponent(token)}`;
 }
 
 // Chemin des paroles d'un cantique du programme public.

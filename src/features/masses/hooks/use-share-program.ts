@@ -71,9 +71,10 @@ async function shareLink(url: string, title: string) {
 
 // Partage du programme (KAN-11) : la messe est publiée (lien public, le même à
 // chaque partage), puis le lien part dans la feuille de partage du téléphone,
-// ou est copié. Quand la messe est déjà partagée (`share_token` du programme),
-// aucune requête : le partage part du geste lui-même. Toasts posés ici : ils
-// s'affichent même si l'écran est quitté pendant la requête.
+// ou est copié. Quand la messe est déjà partagée (`share_token` du programme,
+// rechargé à chaque ouverture de l'écran et au retour sur la fenêtre), aucune
+// requête : le partage part du geste lui-même, ce qu'exige iOS. Toasts posés
+// ici : ils s'affichent même si l'écran est quitté pendant la requête.
 export function useShareProgram(program: MassProgram) {
   const queryClient = useQueryClient();
   const publish = useMutation({
