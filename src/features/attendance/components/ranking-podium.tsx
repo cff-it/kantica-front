@@ -116,7 +116,7 @@ function PodiumPerson({
         {getRankingFirstName(entry)}
         {lastName ? <span className="max-lg:sr-only"> {lastName}</span> : null}
       </p>
-      <p className="text-sm leading-5 text-podium-muted lg:text-[15px]">
+      <p className="w-full leading-5 text-podium-muted wrap-anywhere">
         {formatRankingTotal(entry.total, unit)}
       </p>
     </>

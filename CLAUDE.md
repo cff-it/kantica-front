@@ -1537,8 +1537,8 @@ Top 7 de la présence (KAN-3, US-13), maquettes `04-Presence-et-classements/{mob
 - **Mesures relevées sur les PNG** (canvas) : mobile, marges de 20 px (`px-1` en plus de `AppLayout`), avatars de 76 et
   60 px, marches de 104, 76 et 58 px, colonnes de 103 px à 8 px d'écart, podium de 295 px, liste à 16 px dessous ; web,
   avatars de 84 et 66 px, marches de 120, 88 et 66 px, colonnes de 183 px à 12 px d'écart, titre et période à 1 px.
-  Petits libellés sous 16 px voulus, comme les repères des autres écrans : total du podium (14 px, 15 px dès `lg`), titre
-  en capitales (13 px).
+  Total du podium en 16 px (14 px sur la maquette mobile, 15 px sur la maquette web : règle des 16 px, revue de la PR,
+  c'est la donnée lue par les membres) ; seul le titre en capitales (13 px, dès `lg`) reste un petit repère.
 - **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
   au-dessus des classements ; le bouton « Partager » (KAN-16) et l'onglet « Animation · Top 3 » (KAN-26) arrivent avec
   leurs tickets.
