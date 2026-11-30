@@ -1,0 +1,162 @@
+import { Download, Share } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { SegmentedControl } from '@/components/common/segmented-control';
+import { SheetDialogContent } from '@/components/common/sheet-dialog';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { downloadBlob } from '@/lib/download-file';
+
+import { useRankingPoster } from '../hooks/use-ranking-poster';
+import {
+  canSharePosterFile,
+  getPosterFileName,
+  getPosterTitle,
+  shareOrDownloadPoster,
+  type PosterType,
+} from '../poster';
+import type { Ranking } from '../types';
+
+const POSTER_OPTIONS = [
+  { value: 'attendance', label: 'Présence · Top 7' },
+  { value: 'animation', label: 'Animation · Top 3' },
+] as const;
+
+type SharePosterDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // Affiche choisie à l'ouverture : l'onglet affiché sous `lg`, la présence
+  // dès `lg`.
+  initialType: PosterType;
+  rankings: Record<PosterType, Ranking | undefined>;
+};
+
+// « Partager l'affiche » (KAN-16) : feuille en bas sur mobile, fenêtre centrée
+// dès `md`. Une affiche par classement (décision du cadrage du 1er décembre
+// 2026), choisie en haut ; aperçu de l'image au format 4:5 (maquette
+// 04-Affiche-classement-4x5), puis « Partager » (feuille de partage de
+// l'appareil, quand il accepte les fichiers) et « Télécharger ».
+export function SharePosterDialog({
+  open,
+  onOpenChange,
+  initialType,
+  rankings,
+}: SharePosterDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <SheetDialogContent className="flex max-h-[94dvh] flex-col gap-4 overflow-y-auto md:max-w-lg">
+        <DialogHeader className="gap-1 text-left md:pr-12">
+          <DialogTitle className="text-2xl font-semibold md:text-3xl">
+            Partager l&apos;affiche
+          </DialogTitle>
+          <DialogDescription className="text-base text-muted-foreground">
+            Une image au format 4:5, pour les réseaux sociaux et WhatsApp.
+          </DialogDescription>
+        </DialogHeader>
+        {open ? (
+          <SharePosterContent initialType={initialType} rankings={rankings} />
+        ) : null}
+      </SheetDialogContent>
+    </Dialog>
+  );
+}
+
+// Monté à l'ouverture : chaque ouverture repart de l'affiche demandée.
+function SharePosterContent({
+  initialType,
+  rankings,
+}: Pick<SharePosterDialogProps, 'initialType' | 'rankings'>) {
+  const [type, setType] = useState<PosterType>(initialType);
+  const [canShare] = useState(canSharePosterFile);
+  const [sharing, setSharing] = useState(false);
+  const ranking = rankings[type];
+  const poster = useRankingPoster(type, ranking);
+  const title = getPosterTitle(type);
+  const empty = ranking !== undefined && ranking.data.length === 0;
+  const blob = poster.data;
+
+  const share = async () => {
+    if (!blob) {
+      return;
+    }
+
+    setSharing(true);
+
+    try {
+      const result = await shareOrDownloadPoster(blob, type);
+
+      if (result === 'downloaded') {
+        toast.success('Affiche téléchargée.');
+      }
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  return (
+    <>
+      <SegmentedControl
+        name="poster-type"
+        legend="Affiche à partager"
+        options={POSTER_OPTIONS}
+        value={type}
+        onChange={setType}
+      />
+      <div className="mx-auto flex aspect-4/5 w-full max-w-72 items-center justify-center overflow-hidden rounded-xl bg-slide text-center md:max-w-80">
+        {poster.url ? (
+          <img
+            src={poster.url}
+            alt={`Affiche : ${title}`}
+            className="size-full object-cover"
+          />
+        ) : (
+          <p
+            role={poster.isError ? 'alert' : 'status'}
+            className="px-6 text-slide-foreground"
+          >
+            {empty
+              ? "Aucun membre classé : pas d'affiche à partager."
+              : poster.isError
+                ? "Impossible de créer l'affiche."
+                : "Création de l'affiche…"}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 md:flex-row-reverse">
+        {canShare ? (
+          <Button
+            type="button"
+            disabled={!blob || sharing}
+            aria-busy={sharing || undefined}
+            onClick={() => void share()}
+            className="h-12 gap-2 rounded-xl px-5 text-base font-semibold md:flex-1"
+          >
+            <Share aria-hidden className="size-5" />
+            Partager
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant={canShare ? 'outline' : 'default'}
+          disabled={!blob}
+          onClick={() => {
+            if (blob) {
+              downloadBlob(blob, getPosterFileName(type));
+              toast.success('Affiche téléchargée.');
+            }
+          }}
+          className="h-12 gap-2 rounded-xl px-5 text-base font-semibold md:flex-1"
+        >
+          <Download aria-hidden className="size-5" />
+          Télécharger
+        </Button>
+      </div>
+    </>
+  );
+}

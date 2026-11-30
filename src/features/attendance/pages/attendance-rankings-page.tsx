@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { AttendanceEntryLink } from '../components/attendance-entry-link';
 import { RankingCard } from '../components/ranking-card';
 import { RankingsHeader } from '../components/rankings-header';
+import { SharePosterButton } from '../components/share-poster-button';
 import { useAnimationRanking } from '../hooks/use-animation-ranking';
 import { useAttendanceRanking } from '../hooks/use-attendance-ranking';
 import {
@@ -29,7 +30,7 @@ const RANKING_TABS = [
 // et rangs 4 à 7, et Top 3 de l'animation (KAN-26), podium seul. Sous `lg`, un
 // classement à la fois, choisi par les onglets segmentés (« Présence · Top 7 »
 // par défaut) ; dès `lg`, les deux cartes côte à côte (colonnes `7fr / 5fr` de
-// la maquette). Sous `lg`, `px-1` donne les marges de 20 px de la maquette
+// la maquette). « Partager » (KAN-16) ouvre l'affiche du classement affiché. Sous `lg`, `px-1` donne les marges de 20 px de la maquette
 // (16 px pour les autres écrans).
 export function AttendanceRankingsPage() {
   // Identifiant sans espaces : `aria-labelledby` découpe sa valeur dessus.
@@ -43,7 +44,18 @@ export function AttendanceRankingsPage() {
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
-      <RankingsHeader since={since} />
+      <RankingsHeader
+        since={since}
+        actions={
+          <SharePosterButton
+            initialType={tab}
+            rankings={{
+              attendance: presenceRanking.data,
+              animation: animationRanking.data,
+            }}
+          />
+        }
+      />
       <RoleGuard roles={['admin', 'secretaire']}>
         <section
           aria-labelledby={presenceTitleId}
