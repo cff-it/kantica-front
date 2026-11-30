@@ -95,6 +95,11 @@
   --chorus-label: #2f5dae; /* Étiquette « REFRAIN » */
   --verse-badge: #c8ccd4; /* Contour de la pastille d'un couplet */
   --verse-badge-foreground: #4a505c; /* Numéro de la pastille */
+  /* Couleurs liturgiques de la charte (02-Mode-sombre-et-charte/03-Charte-graphique), relevées aussi sur les
+     maquettes 05-Messes-et-PPTX : pastille du temps liturgique d'une messe (KAN-21) */
+  --liturgical-green: #2e7d4f; /* Temps ordinaire */
+  --liturgical-violet: #6b3fa0; /* Avent, Carême */
+  --liturgical-gold: #d9b648; /* Noël, Pâques */
 }
 
 .dark {
@@ -152,6 +157,10 @@
   --chorus-label: #93b5f0;
   --verse-badge: #3a4150;
   --verse-badge-foreground: #b9beca;
+  /* Couleurs liturgiques : pas de maquette sombre des messes, teintes éclaircies pour rester visibles sur la Nuit */
+  --liturgical-green: #3f9d66;
+  --liturgical-violet: #9068c8;
+  --liturgical-gold: #d9b648;
 }
 
 @theme inline {
@@ -209,6 +218,9 @@
   --color-chorus-label: var(--chorus-label);
   --color-verse-badge: var(--verse-badge);
   --color-verse-badge-foreground: var(--verse-badge-foreground);
+  --color-liturgical-green: var(--liturgical-green);
+  --color-liturgical-violet: var(--liturgical-violet);
+  --color-liturgical-gold: var(--liturgical-gold);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

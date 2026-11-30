@@ -20,6 +20,9 @@ export const paths = {
   // Modification d'un cantique (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
+  // Composition d'une messe (KAN-7, pas encore faite) : ouverte par « Créer et
+  // composer » et « Composer » de la liste des messes (KAN-21).
+  mass: '/masses/:id',
   rankings: '/rankings',
   members: '/members',
   // Import Excel : le segment fixe `import` l'emporte sur `:id` de `member`.
@@ -53,6 +56,11 @@ export function getSongPath(id: number): string {
 // Chemin de « Modifier le cantique » (`paths.songEdit` est le motif).
 export function getSongEditPath(id: number): string {
   return `${getSongPath(id)}/edit`;
+}
+
+// Chemin de la composition d'une messe (`paths.mass` est le motif de la route).
+export function getMassPath(id: number): string {
+  return `${paths.masses}/${id}`;
 }
 
 // Chemin de la fiche d'un membre (`paths.member` est le motif de la route).
