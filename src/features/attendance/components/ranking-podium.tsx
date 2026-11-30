@@ -75,7 +75,7 @@ export function RankingPodium({ entries, unit, thanks }: RankingPodiumProps) {
               <span
                 aria-hidden
                 className={cn(
-                  'mt-1.5 flex w-full justify-center rounded-t-xl pt-4 font-heading text-[32px] leading-none text-white lining-nums lg:mt-2',
+                  'mt-1.5 flex w-full justify-center rounded-t-xl pt-4 font-heading text-[32px] leading-none text-podium-step-foreground lining-nums lg:mt-2',
                   place.step,
                 )}
               >

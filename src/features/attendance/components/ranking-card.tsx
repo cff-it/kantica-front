@@ -25,7 +25,9 @@ type RankingCardProps = {
 // Carte d'un classement (KAN-3) : cadre crème du podium, puis la liste des
 // rangs suivants. Sous `lg`, le podium et la liste sont deux cartes ; dès `lg`,
 // une seule carte bordée, le podium en haut. Le chargement, l'erreur et le
-// classement vide s'affichent dans le cadre crème.
+// classement vide s'affichent dans le cadre crème. Un classement déjà affiché
+// reste à l'écran si son rechargement échoue (après une saisie des présences,
+// par exemple) : l'erreur ne s'affiche que sans données (revue de la PR).
 export function RankingCard({
   query,
   title,
@@ -50,7 +52,7 @@ export function RankingCard({
         >
           {title}
         </h2>
-        {query.isSuccess && entries.length > 0 ? (
+        {entries.length > 0 ? (
           <RankingPodium
             entries={entries.slice(0, 3)}
             unit={unit}
@@ -65,8 +67,8 @@ export function RankingCard({
   );
 }
 
-// Chargement, erreur (« Réessayer », sauf pour un refus 403) et classement
-// vide, dans le cadre crème.
+// Sans données : chargement, erreur (« Réessayer », sauf pour un refus 403) ou
+// classement vide, dans le cadre crème.
 function RankingState({
   query,
   emptyMessage,

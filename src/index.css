@@ -120,6 +120,7 @@
   --podium-step-1: #3a6fc9;
   --podium-step-2: #5c86d2;
   --podium-step-3: #86a5de;
+  --podium-step-foreground: #ffffff;
   --ranking-total: #4a505c;
 }
 
@@ -267,6 +268,7 @@
   --color-podium-step-1: var(--podium-step-1);
   --color-podium-step-2: var(--podium-step-2);
   --color-podium-step-3: var(--podium-step-3);
+  --color-podium-step-foreground: var(--podium-step-foreground);
   --color-ranking-total: var(--ranking-total);
 
   --radius-sm: calc(var(--radius) - 4px);
