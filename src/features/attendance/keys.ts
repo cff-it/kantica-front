@@ -9,4 +9,8 @@ export const attendanceKeys = {
   overviews: () => [...attendanceKeys.all, 'overview'] as const,
   overview: (params: AttendanceOverviewQuery) =>
     [...attendanceKeys.overviews(), params] as const,
+  // Classements (KAN-3) : `rankings()` les regroupe, pour les recharger après
+  // une saisie des présences.
+  rankings: () => [...attendanceKeys.all, 'ranking'] as const,
+  ranking: (type: 'attendance') => [...attendanceKeys.rankings(), type] as const,
 };

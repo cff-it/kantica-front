@@ -106,6 +106,21 @@
   --slide: #172b52;
   --slide-foreground: #ffffff;
   --slide-label: #e7c766;
+  /* Classements (KAN-3), relevés sur les maquettes 04-Presence-et-classements/{mobile,web}/03-Classements : fond
+     crème du podium, « Merci pour votre fidélité ! » et « PRÉSENCE · TOP 7 », totaux du podium, avatars, anneaux or,
+     argent et bronze, marches 1, 2 et 3, totaux de la liste (rangs 4 à 7) */
+  --podium: #fbf4e2;
+  --podium-foreground: #6b4e0f;
+  --podium-muted: #5f5236;
+  --podium-avatar: #ffffff;
+  --podium-avatar-foreground: #3d4452;
+  --medal-gold: #c9a227;
+  --medal-silver: #9aa3b2;
+  --medal-bronze: #b87333;
+  --podium-step-1: #3a6fc9;
+  --podium-step-2: #5c86d2;
+  --podium-step-3: #86a5de;
+  --ranking-total: #4a505c;
 }
 
 .dark {
@@ -167,6 +182,17 @@
   --liturgical-green: #3f9d66;
   --liturgical-violet: #9068c8;
   --liturgical-gold: #d9b648;
+  /* Classements : pas de maquette sombre. Crème assombri sur la Nuit, texte doré de la charte, avatar sur la
+     Surface ; les marches gardent les bleus de la charte (chiffres blancs décoratifs) */
+  --podium: #262117;
+  --podium-foreground: #e7c766;
+  --podium-muted: #d3c6a6;
+  --podium-avatar: #1a1e27;
+  --podium-avatar-foreground: #f3f4f7;
+  --medal-gold: #d9b648;
+  --medal-silver: #aab2c0;
+  --medal-bronze: #c98a4e;
+  --ranking-total: #b9beca;
 }
 
 @theme inline {
@@ -230,6 +256,18 @@
   --color-slide: var(--slide);
   --color-slide-foreground: var(--slide-foreground);
   --color-slide-label: var(--slide-label);
+  --color-podium: var(--podium);
+  --color-podium-foreground: var(--podium-foreground);
+  --color-podium-muted: var(--podium-muted);
+  --color-podium-avatar: var(--podium-avatar);
+  --color-podium-avatar-foreground: var(--podium-avatar-foreground);
+  --color-medal-gold: var(--medal-gold);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-bronze: var(--medal-bronze);
+  --color-podium-step-1: var(--podium-step-1);
+  --color-podium-step-2: var(--podium-step-2);
+  --color-podium-step-3: var(--podium-step-3);
+  --color-ranking-total: var(--ranking-total);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

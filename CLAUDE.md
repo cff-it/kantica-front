@@ -55,7 +55,7 @@ src/
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
-│                             # présences (KAN-12) ; classements (lot ultérieur)
+│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -1425,10 +1425,56 @@ PPTX »).
 
 Onglet « Classements » de la navigation, renommé « Présences et Classements » (décision du 29 novembre 2026 : la
 saisie des présences est rattachée à la feature des classements, et non au Profil comme sur la maquette). Route
-`/rankings` (`paths.rankings`, `AttendanceRankingsPage` de `features/attendance`), pour tous les rôles : les
-classements arrivent dans un lot ultérieur (une phrase le dit). La section « Présences » porte le lien « Saisir les
-présences » (`AttendanceEntryLink`), **monté pour la secrétaire et l'admin seulement** (`RoleGuard`). Maquettes
-`04-Presence-et-classements/{mobile,web}`, ticket KAN-12 (US-11).
+`/rankings` (`paths.rankings`, `AttendanceRankingsPage` de `features/attendance`), pour tous les rôles : en-tête,
+section « Présences » avec le lien « Saisir les présences » (`AttendanceEntryLink`), **monté pour la secrétaire et
+l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »). Maquettes
+`04-Presence-et-classements/{mobile,web}`, tickets KAN-12 (US-11) et KAN-3 (US-13).
+
+### Classements
+
+Top 7 de la présence (KAN-3, US-13), maquettes `04-Presence-et-classements/{mobile,web}/03-Classements`.
+
+- **Back** : `GET /api/rankings/attendance` (type `Ranking`, calqué sur `RankingResource`, format commun aux
+  classements) : `data[]` = `rank` (1 à 7, sans ex-aequo : égalité départagée par le nom puis le prénom, décision du
+  cadrage du 1er décembre 2026), `id`, `first_name`, `last_name`, `initials` (calculées par le back), `total` ;
+  `meta.since` (`2023-01-01`) et `meta.limit`. Présences depuis le 1er janvier 2023 (heure de la chorale), tous types
+  d'événements, membres de la liste de saisie ; un membre sans présence n'est pas classé (moins de 7 rangs, ou aucun).
+  `useAttendanceRanking` (`attendanceKeys.ranking('attendance')`, `networkMode: 'always'`) ; une saisie des présences
+  (`useRecordEventAttendances`) recharge les classements (`attendanceKeys.rankings()`).
+- **En-tête** (`RankingsHeader`) : « Présences et Classements » (décision du 29 novembre, la maquette dit
+  « Classements » : le titre passe sur deux lignes à 390 px), période lue dans `meta.since` (`formatRankingSince` :
+  « Présences depuis janvier 2023 » sous `lg`, « Depuis janvier 2023 » dès `lg`, ligne réservée pendant le chargement).
+- **Carte** (`RankingCard`, réutilisable pour le Top 3 de l'animation) : cadre crème (`bg-podium`) avec le titre
+  « Présence · Top 7 » (capitales dorées dès `lg`, lu seulement par les lecteurs d'écran sous `lg`), puis
+  `RankingPodium` et `RankingList`. Sous `lg`, podium et liste sont deux cartes (podium à bords arrondis, liste bordée à
+  16 px dessous) ; dès `lg`, une seule carte bordée, la liste sous le podium, dans la colonne de gauche d'une grille
+  `7fr / 5fr` (colonnes de la maquette). Chargement, erreur (« Réessayer », sauf un refus 403 : « Votre compte n'a pas
+  accès aux classements. ») et classement vide (« Aucune présence saisie depuis janvier 2023. ») dans le cadre crème.
+- **Podium** (`RankingPodium`) : « Merci pour votre fidélité ! » en Cormorant Garamond **italique** (fichier
+  `600-italic` ajouté à `main.tsx`), puis trois colonnes alignées en bas, dans l'ordre des rangs pour la lecture et
+  placées 2-1-3 à l'écran (`order`) : avatar à initiales cerclé d'or, d'argent ou de bronze (bordure de 4 px), prénom
+  (et nom dès `lg` ; sous `lg` le nom reste lu par les lecteurs d'écran), total (« 156 présences ») et marche numérotée
+  (chiffre décoratif, `aria-hidden` ; le rang est lu « 1er : »). Une place sans membre garde sa marche.
+- **Liste** (`RankingList`, rangs 4 à 7) : rang en Cormorant bleu (`text-link`), prénom en gras et nom, total à droite
+  (« 141 » sous `lg`, « 141 présences » dès `lg` ; l'unité reste lue sous `lg`). Lignes de 57 px (55 px dès `lg`), la
+  première d'un pixel de moins (pas de filet au-dessus).
+- **Tokens** (`src/index.css`, relevés sur les maquettes ; mode sombre dérivé, pas de maquette sombre) : `podium`
+  (crème `#fbf4e2`), `podium-foreground` (`#6b4e0f`, remerciement et titre), `podium-muted` (`#5f5236`, totaux),
+  `podium-avatar` et `podium-avatar-foreground`, `medal-gold` (`#c9a227`), `medal-silver` (`#9aa3b2`), `medal-bronze`
+  (`#b87333`), `podium-step-1` à `-3` (`#3a6fc9`, `#5c86d2`, `#86a5de`, les mêmes en sombre), `ranking-total` (`#4a505c`).
+- **Mesures relevées sur les PNG** (canvas) : mobile, marges de 20 px (`px-1` en plus de `AppLayout`), avatars de 76 et
+  60 px, marches de 104, 76 et 58 px, colonnes de 103 px à 8 px d'écart, podium de 295 px, liste à 16 px dessous ; web,
+  avatars de 84 et 66 px, marches de 120, 88 et 66 px, colonnes de 183 px à 12 px d'écart, titre et période à 1 px.
+  Petits libellés sous 16 px voulus, comme les repères des autres écrans : total du podium (14 px, 15 px dès `lg`), titre
+  en capitales (13 px).
+- **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
+  au-dessus des classements ; le bouton « Partager » (KAN-16) et l'onglet « Animation · Top 3 » (KAN-26) arrivent avec
+  leurs tickets.
+- **Vérifié contre le vrai back** (branches `feature/kan-3-classement-presence`, base de dev, données de démonstration,
+  compte admin) à 1440 et 390 px, en clair et en sombre : sept rangs, égalités à 29 présences rangées par nom
+  (« Élysée » avant « Randrianarisoa »), positions relevées dans le DOM à 1 px des maquettes (podium, marches, liste,
+  titre). **Non vérifié** à l'écran : l'état vide et l'état d'erreur (couverts par le code, la base de dev a des
+  présences), un lecteur d'écran réel.
 
 - **Routes** (`RequireRole` : `admin`, `secretaire`), **sous `/rankings`** pour que l'onglet reste actif (`NavLink`
   compare les préfixes) : `/rankings/attendances` (`paths.attendances`, `AttendanceOverviewPage`, « Présences » :
@@ -1647,5 +1693,6 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
      et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
+   - [x] KAN-3 : Top 7 de la présence (podium et rangs 4 à 7), voir « Classements »
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni
      l'un ni l'autre)

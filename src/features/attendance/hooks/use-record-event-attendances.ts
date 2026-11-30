@@ -16,11 +16,15 @@ export function useRecordEventAttendances(eventId: number) {
     networkMode: 'always',
     // La réponse est la liste de saisie à jour : elle remplace celle du cache.
     // L'événement passe en « Déjà saisis » (même à 0 présent) et son décompte
-    // change : l'écran de choix est rechargé à sa prochaine ouverture.
+    // change : l'écran de choix est rechargé à sa prochaine ouverture, comme
+    // les classements (KAN-3), calculés sur les présences.
     onSuccess: (attendance) => {
       queryClient.setQueryData(attendanceKeys.event(eventId), attendance);
       void queryClient.invalidateQueries({
         queryKey: attendanceKeys.overviews(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: attendanceKeys.rankings(),
       });
     },
     // Un événement supprimé entre-temps (404) : l'écran de choix le propose
