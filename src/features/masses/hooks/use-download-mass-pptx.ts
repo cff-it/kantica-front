@@ -1,0 +1,25 @@
+import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
+
+import { downloadBlob } from '@/lib/download-file';
+
+import { downloadMassPptx } from '../api/download-mass-pptx';
+import { getPptxErrorMessage } from '../program';
+
+export function useDownloadMassPptx(massId: number) {
+  return useMutation({
+    mutationFn: () => downloadMassPptx(massId),
+    // Hors ligne, la génération est tentée quand même : son échec s'affiche
+    // tout de suite au lieu d'un bouton qui tourne sans fin.
+    networkMode: 'always',
+    // Ici et non dans le composant : si l'écran est quitté pendant la
+    // génération, le fichier est quand même téléchargé, et le succès ou
+    // l'échec s'affiche quand même (les rappels de `mutate` ne sont plus
+    // appelés une fois le composant démonté ; revue de la PR).
+    onSuccess: ({ blob, filename }) => {
+      downloadBlob(blob, filename);
+      toast.success('PPTX généré.');
+    },
+    onError: (error) => toast.error(getPptxErrorMessage(error)),
+  });
+}

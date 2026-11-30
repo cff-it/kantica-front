@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+
 // Nom de fichier proposé par l'API : `Content-Disposition: attachment;
 // filename=membres-cff-2026-11-17.csv` (avec ou sans guillemets).
 export function getFilenameFromDisposition(
@@ -26,4 +28,20 @@ export function downloadBlob(blob: Blob, filename: string): void {
   // Libérée un peu après le clic, pour laisser le navigateur démarrer
   // l'enregistrement.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Erreur d'une requête lue en `Blob` (fichier attendu) : le corps JSON d'une
+// erreur du back (422 et son message) arrive lui aussi en `Blob`. Il est relu
+// en JSON pour que `getValidationMessage` le trouve ; un corps illisible est
+// laissé tel quel.
+export async function readBlobErrorBody(error: unknown): Promise<unknown> {
+  if (isAxiosError(error) && error.response?.data instanceof Blob) {
+    try {
+      error.response.data = JSON.parse(await error.response.data.text());
+    } catch {
+      // Pas du JSON : l'erreur garde son corps d'origine.
+    }
+  }
+
+  return error;
 }
