@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -22,6 +22,10 @@ import { getLiturgicalCycle, getMassDefaults } from '../utils';
 import { CyclePicker } from './cycle-picker';
 
 type CreateMassFormProps = {
+  // Envoi en cours, de la validation à la réponse du back : la fenêtre ne se
+  // ferme pas et ses boutons « Annuler » sont désactivés.
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
   // Appelé après la création : la fenêtre se ferme et la composition s'ouvre.
   onCreated: (mass: Mass) => void;
 };
@@ -33,7 +37,11 @@ type CreateMassFormProps = {
 //
 // Mobile : écran plein, « Annuler » en haut à gauche, « Créer et composer » en
 // bas. Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
-export function CreateMassForm({ onCreated }: CreateMassFormProps) {
+export function CreateMassForm({
+  busy,
+  onBusyChange,
+  onCreated,
+}: CreateMassFormProps) {
   const createMass = useCreateMass();
   const form = useForm<MassFormInput>({
     resolver: zodResolver(massSchema),
@@ -63,25 +71,38 @@ export function CreateMassForm({ onCreated }: CreateMassFormProps) {
     setSuggestedCycle(next);
   };
 
-  const onSubmit = form.handleSubmit((values) => {
-    createMass.mutate(values, {
-      onSuccess: (mass) => {
-        toast.success('Messe créée.');
-        onCreated(mass);
-      },
-      onError: (error) => {
-        if (applyServerErrors(error, form.setError)) {
-          return;
-        }
+  const submit = form.handleSubmit(
+    (values) => {
+      createMass.mutate(values, {
+        onSuccess: (mass) => {
+          toast.success('Messe créée.');
+          onCreated(mass);
+        },
+        onError: (error) => {
+          onBusyChange(false);
 
-        toast.error(
-          isForbiddenError(error)
-            ? "Vous n'avez pas le droit de créer une messe."
-            : 'Impossible de créer la messe. Réessayez.',
-        );
-      },
-    });
-  });
+          if (applyServerErrors(error, form.setError)) {
+            return;
+          }
+
+          toast.error(
+            isForbiddenError(error)
+              ? "Vous n'avez pas le droit de créer une messe."
+              : 'Impossible de créer la messe. Réessayez.',
+          );
+        },
+      });
+    },
+    () => onBusyChange(false),
+  );
+
+  // La fenêtre est bloquée dès l'envoi, avant la validation (asynchrone) : sans
+  // cela, un Échap juste après Entrée la fermerait avant le départ de la
+  // requête, et la réponse se perdrait.
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    onBusyChange(true);
+    void submit(event);
+  };
 
   return (
     <form
@@ -94,6 +115,7 @@ export function CreateMassForm({ onCreated }: CreateMassFormProps) {
           <Button
             type="button"
             variant="ghost"
+            disabled={busy}
             className="-ml-3 h-11 px-3 text-base font-semibold text-muted-foreground lg:hidden"
           >
             Annuler
@@ -154,6 +176,7 @@ export function CreateMassForm({ onCreated }: CreateMassFormProps) {
           <ActionButton
             type="button"
             variant="ghost"
+            disabled={busy}
             className="hidden text-muted-foreground lg:inline-flex lg:h-11 lg:w-auto"
           >
             Annuler

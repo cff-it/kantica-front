@@ -31,17 +31,34 @@ const CONTENT_CLASS_NAME = cn(
 // Bouton « Nouvelle messe » et fenêtre qu'il ouvre (KAN-21, tous les rôles).
 // Après la création, la fenêtre se ferme et la composition de la messe s'ouvre
 // (« Créer et composer »).
+//
+// Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté, « Annuler »,
+// croix) : fermée, elle démonterait le formulaire, et la réponse se perdrait
+// (messe créée sans toast ni composition, erreurs invisibles). Relevé par la
+// revue de la PR. `busy` est posé par le formulaire dès l'envoi, avant sa
+// validation (asynchrone) : un Échap juste après Entrée est donc ignoré lui
+// aussi.
 export function CreateMassDialog() {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
+  const changeOpen = (next: boolean) => {
+    if (!next && busy) {
+      return;
+    }
+
+    setOpen(next);
+  };
+
   const openComposition = (mass: Mass) => {
+    setBusy(false);
     setOpen(false);
     void navigate(getMassPath(mass.id));
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <Button className="h-11 shrink-0 gap-2 rounded-xl px-4 text-base font-semibold">
           <Plus aria-hidden className="size-4" />
@@ -49,11 +66,16 @@ export function CreateMassDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false} className={CONTENT_CLASS_NAME}>
-        <CreateMassForm onCreated={openComposition} />
+        <CreateMassForm
+          busy={busy}
+          onBusyChange={setBusy}
+          onCreated={openComposition}
+        />
         <DialogClose asChild>
           <Button
             variant="ghost"
             size="icon"
+            disabled={busy}
             className="absolute top-6 right-6 hidden size-11 rounded-full lg:inline-flex"
           >
             <X aria-hidden className="size-5" />
