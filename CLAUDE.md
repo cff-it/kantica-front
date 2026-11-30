@@ -1164,7 +1164,9 @@ maquettes : les thèmes sont **administrables** par l'admin (ajout et modificati
 - **Formulaire d'un cantique** (`SongThemesField`, dans `SongInfoCard`) : « Thèmes liturgiques (facultatif) », pastilles à
   cocher avec la couleur de chaque thème (comme `ChoiceChips`), puis « + Nouveau thème » : le thème créé dans la fenêtre est
   aussitôt coché. Thèmes indisponibles (chargement, erreur avec « Réessayer ») : les thèmes déjà choisis restent dans
-  `theme_ids` et repartent avec l'enregistrement. Une 422 sur `theme_ids` (rare) part en toast (`getHiddenValidationMessage`).
+  `theme_ids` et repartent avec l'enregistrement. Comme pour `sections`, `SongLoader` n'ouvre pas le formulaire si la
+  réponse n'a pas `themes` (relation conditionnelle côté back) : le PUT complet enverrait sinon `theme_ids: []` et
+  effacerait les thèmes (revue de la PR). Une 422 sur `theme_ids` (rare) part en toast (`getHiddenValidationMessage`).
 - **Répertoire** : pastilles de filtre (`ThemeFilter`, même pastille que le filtre de voix des membres, `aria-pressed`) :
   rangée qui défile sous la recherche en mobile, avec la couleur ; à droite de la recherche en web, texte seul (maquette),
   sur plusieurs lignes au-delà de cinq ou six thèmes. Un thème choisi ramène en page 1 (`useSongsFilters`, même motif que les

@@ -71,7 +71,7 @@ export function LiturgicalThemesManager() {
         >
           <p className="text-destructive">
             {isForbiddenError(themes.error)
-              ? 'Votre compte n\'a pas accès au répertoire.'
+              ? 'Votre compte n\'a pas accès aux thèmes liturgiques.'
               : 'Impossible de charger les thèmes.'}
           </p>
           {isForbiddenError(themes.error) ? null : (
