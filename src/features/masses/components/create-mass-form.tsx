@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { isForbiddenError } from '@/lib/api-errors';
 import { applyServerErrors } from '@/lib/form-errors';
 
@@ -49,6 +50,10 @@ export function CreateMassForm({
   });
   const { errors } = form.formState;
   const saving = createMass.isPending;
+  // Focus sur le nom à l'ouverture en web seulement : sur un téléphone, il
+  // ouvrirait le clavier, qui cacherait la date, le cycle et le bouton (revue
+  // de la PR). Sans lui, Radix place le focus sur le premier bouton.
+  const isWeb = useMediaQuery(LG_MEDIA_QUERY);
 
   // Cycle proposé pour la date en cours. Changer la date coche le cycle de la
   // nouvelle date tant que le cycle coché est celui proposé : un cycle choisi à
@@ -151,7 +156,7 @@ export function CreateMassForm({
           <FormField
             label="Nom liturgique"
             autoComplete="off"
-            autoFocus
+            autoFocus={isWeb}
             aria-required
             placeholder="Ex. 1er dimanche de l'Avent"
             error={errors.liturgical_name?.message}

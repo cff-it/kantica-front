@@ -1210,8 +1210,8 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
 - **Nouvelle messe** (`CreateMassDialog`, `CreateMassForm`) : écran plein sous `lg` (« Annuler » en haut à gauche, « Créer et
   composer » en bas), fenêtre centrée de 560 px dès `lg` (Date et Nom liturgique sur une ligne, croix « Fermer », « Annuler » et
   « Créer et composer » en bas à droite). Date : sélecteur natif (`type="date"`, bornes 2000 à 2100 comme le back), **prochain
-  dimanche** par défaut (le jour même un dimanche, à l'heure de la chorale). Nom liturgique : focus à l'ouverture, 255
-  caractères au plus. Cycle en trois tuiles (`CyclePicker`, radios natifs), **coché d'après la date** (`getLiturgicalCycle` :
+  dimanche** par défaut (le jour même un dimanche, à l'heure de la chorale). Nom liturgique : focus à l'ouverture dès `lg`
+  seulement (sur un téléphone, le clavier cacherait la date, le cycle et le bouton ; revue de la PR), 255 caractères au plus. Cycle en trois tuiles (`CyclePicker`, radios natifs), **coché d'après la date** (`getLiturgicalCycle` :
   l'année change au premier dimanche de l'Avent, l'année liturgique qui se termine en 2026 est l'année A) ; changer la date
   recoche le cycle tant qu'il est celui proposé, un cycle choisi à la main est gardé. Schéma `massSchema` ; une 422 est posée
   sous le champ (`applyServerErrors`, focus), 403 et autres erreurs en toast. Succès : toast « Messe créée. », la fenêtre se
