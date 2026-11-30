@@ -1321,7 +1321,10 @@ ensemble (décision du cadrage, 30 novembre 2026).
   les retire), recherche « Nom ou prénom » dans la liste des membres (`useMembers` de `features/members`, 20 par page,
   `ListPagination`), cases à cocher, « Enregistrer » (`useSetMassAnimators`, `PUT /api/masses/{id}/animators`, liste
   complète, même file que les autres envois de la composition ; toasts « Animation enregistrée. » et erreurs 404, 403,
-  422 posés par le hook). Un membre voit la ligne seulement si des animateurs sont choisis, sans bouton. Type
+  422 posés par le hook). Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté, croix désactivée :
+  `closeDisabled` de `SheetDialogContent`), comme « Nouvelle messe » ; la mutation vit dans la fenêtre, qui se ferme au
+  succès (revue de la PR, vérifié avec une requête ralentie de 3 s). Un membre voit la ligne seulement si des animateurs
+  sont choisis, sans bouton. Type
   `MassAnimator` ; `animators` est optionnel dans `MassComposition` (absent des réponses de création et de duplication).
 - **Retirer ce cantique** (non maquetté, validé au cadrage) : confirmation (« « Titre » quittera la partie « Entrée », avec
   l'ordre de ses sections »), puis toast.

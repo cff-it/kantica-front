@@ -34,15 +34,33 @@ type MassAnimatorsDialogProps = {
 // dès `md`, comme le choix d'un cantique. Recherche dans la liste des membres
 // (`GET /api/members`), cases à cocher, puis « Enregistrer » envoie la liste
 // complète.
+//
+// Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté, croix),
+// comme « Nouvelle messe » : fermée, elle perdrait la sélection en cas
+// d'erreur (revue de la PR). La mutation vit ici, et non dans la liste, pour
+// que la fermeture après le succès ait lieu même si la liste change.
 export function MassAnimatorsDialog({
   open,
   onOpenChange,
   massId,
   animators,
 }: MassAnimatorsDialogProps) {
+  const save = useSetMassAnimators(massId);
+
+  const changeOpen = (next: boolean) => {
+    if (!next && save.isPending) {
+      return;
+    }
+
+    onOpenChange(next);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <SheetDialogContent className="flex h-[85dvh] flex-col gap-4 md:h-[min(44rem,90dvh)] md:max-w-xl">
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <SheetDialogContent
+        closeDisabled={save.isPending}
+        className="flex h-[85dvh] flex-col gap-4 md:h-[min(44rem,90dvh)] md:max-w-xl"
+      >
         <DialogHeader className="gap-1 text-left md:pr-12">
           <DialogTitle className="text-2xl font-semibold md:text-3xl">
             Animation de la messe
@@ -53,9 +71,11 @@ export function MassAnimatorsDialog({
         </DialogHeader>
         {open ? (
           <AnimatorsPicker
-            massId={massId}
             animators={animators}
-            onDone={() => onOpenChange(false)}
+            pending={save.isPending}
+            onSave={(memberIds) =>
+              save.mutate(memberIds, { onSuccess: () => onOpenChange(false) })
+            }
           />
         ) : null}
       </SheetDialogContent>
@@ -66,13 +86,14 @@ export function MassAnimatorsDialog({
 // Monté à l'ouverture : chaque ouverture repart des animateurs enregistrés et
 // de la liste complète.
 function AnimatorsPicker({
-  massId,
   animators,
-  onDone,
+  pending,
+  onSave,
 }: {
-  massId: number;
   animators: MassAnimator[];
-  onDone: () => void;
+  // Enregistrement en cours : la liste et les boutons ne répondent plus.
+  pending: boolean;
+  onSave: (memberIds: number[]) => void;
 }) {
   // Les membres cochés, avec leur nom : ils restent affichés en tête même quand
   // la recherche ou la page ne les montre plus.
@@ -93,7 +114,6 @@ function AnimatorsPicker({
 
   const members = useMembers({ search: query || undefined, page });
   usePageInRange(members.data?.meta, page, setPage);
-  const save = useSetMassAnimators(massId);
 
   const list = members.data?.data ?? [];
   const loading =
@@ -124,7 +144,7 @@ function AnimatorsPicker({
             <li key={animator.id}>
               <button
                 type="button"
-                disabled={save.isPending}
+                disabled={pending}
                 onClick={() => toggle(animator, false)}
                 aria-label={`Retirer ${getFullName(animator)}`}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-4 text-base font-semibold text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
@@ -201,7 +221,7 @@ function AnimatorsPicker({
                         type="checkbox"
                         className="sr-only"
                         checked={checked}
-                        disabled={save.isPending}
+                        disabled={pending}
                         onChange={(event) =>
                           toggle(animator, event.target.checked)
                         }
@@ -244,20 +264,18 @@ function AnimatorsPicker({
         <DialogClose asChild>
           <Button
             variant="outline"
-            disabled={save.isPending}
+            disabled={pending}
             className="h-12 rounded-xl px-5 text-base font-semibold"
           >
             Annuler
           </Button>
         </DialogClose>
         <Button
-          disabled={save.isPending}
-          onClick={() =>
-            save.mutate([...selected.keys()], { onSuccess: onDone })
-          }
+          disabled={pending}
+          onClick={() => onSave([...selected.keys()])}
           className="h-12 rounded-xl px-5 text-base font-semibold"
         >
-          {save.isPending ? 'Enregistrement…' : 'Enregistrer'}
+          {pending ? 'Enregistrement…' : 'Enregistrer'}
         </Button>
       </div>
     </div>
