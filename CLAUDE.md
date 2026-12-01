@@ -1022,7 +1022,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   désactivé perd le focus du clavier) et ignore les appuis ; si la suite a été demandée pendant qu'il avait le focus, le
   focus passe ensuite à la première ligne chargée (`useFirstNewRowFocus`, lignes en `tabIndex={-1}` avec
   `data-history-row`) : la lecture continue là, et le focus ne retombe pas sur la page quand le bouton disparaît
-  (revue de la PR). Erreur de la page suivante : message sous la liste, et l'observateur
+  (revue de la PR). La demande ne vaut que pour ce chargement : à sa fin, réussie ou non, elle est retirée, pour qu'un
+  rechargement ultérieur ne déplace pas le focus (revue de la PR). Erreur de la page suivante : message sous la liste, et l'observateur
   s'arrête (le bouton devient « Réessayer ») pour ne pas relancer la requête en boucle (revue de la PR). Rechargement en
   échec avec une liste en cache (après une saisie) : alerte « Impossible de mettre à jour l'historique. » avec
   « Réessayer », la liste reste affichée ; pas quand seule la page suivante a échoué (`isRefetchError` est vrai aussi

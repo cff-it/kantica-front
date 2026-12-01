@@ -5,8 +5,14 @@ import { useCallback, useEffect, useRef } from 'react';
 // lecteur d'écran), le focus passe à la première ligne chargée, d'où la
 // lecture continue. À la dernière page, le bouton disparaît : le focus ne
 // retombe pas sur la page (revue de la PR). Les lignes de la liste portent
-// `data-history-row` (identifiant de l'événement) et `tabIndex={-1}`.
-export function useFirstNewRowFocus(items: { id: number }[]) {
+// `data-history-row` (identifiant de l'événement) et `tabIndex={-1}`. La
+// demande vaut pour un seul chargement (`loading`, celui de la page suivante) :
+// à sa fin, réussie ou non, elle est retirée, pour qu'un rechargement ultérieur
+// ne déplace pas le focus (revue de la PR).
+export function useFirstNewRowFocus(
+  items: { id: number }[],
+  loading: boolean,
+) {
   const listRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef(items);
   // Lignes affichées au moment de la demande ; `null` sans demande en cours.
@@ -16,17 +22,19 @@ export function useFirstNewRowFocus(items: { id: number }[]) {
     itemsRef.current = items;
     const known = knownIdsRef.current;
 
-    if (!known) {
-      return;
-    }
-
-    const firstNew = items.find((item) => !known.has(item.id));
-
-    if (!firstNew) {
+    // Pas de demande, ou chargement encore en cours.
+    if (!known || loading) {
       return;
     }
 
     knownIdsRef.current = null;
+    const firstNew = items.find((item) => !known.has(item.id));
+
+    // Échec du chargement, ou aucune ligne nouvelle.
+    if (!firstNew) {
+      return;
+    }
+
     const active = document.activeElement;
 
     // Le focus est allé ailleurs pendant le chargement : il y reste.
@@ -41,7 +49,7 @@ export function useFirstNewRowFocus(items: { id: number }[]) {
     listRef.current
       ?.querySelector<HTMLElement>(`[data-history-row="${firstNew.id}"]`)
       ?.focus();
-  }, [items]);
+  }, [items, loading]);
 
   const expectNewRows = useCallback(() => {
     knownIdsRef.current = new Set(itemsRef.current.map((item) => item.id));

@@ -20,7 +20,7 @@ export function AttendanceHistoryPage() {
   const history = useAttendanceHistory();
   const items = history.data?.items ?? [];
   const meta = history.data?.meta;
-  const rowFocus = useFirstNewRowFocus(items);
+  const rowFocus = useFirstNewRowFocus(items, history.isFetchingNextPage);
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
