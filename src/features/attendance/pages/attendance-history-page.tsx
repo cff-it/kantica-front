@@ -2,6 +2,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { isForbiddenError } from '@/lib/api-errors';
 import { paths } from '@/lib/paths';
 
 import { AttendanceHistoryList } from '../components/attendance-history-list';
@@ -44,23 +45,47 @@ export function AttendanceHistoryPage() {
           Chargement de l&apos;historique…
         </p>
       ) : history.isError && !history.data ? (
+        // Un refus (403) ne se règle pas en réessayant : pas de « Réessayer ».
         <div
           role="alert"
           className="flex flex-col items-center gap-4 py-12 text-center"
         >
           <p className="text-destructive">
-            Impossible de charger l&apos;historique.
+            {isForbiddenError(history.error)
+              ? "Votre compte n'a pas accès à l'historique de présence."
+              : "Impossible de charger l'historique."}
           </p>
-          <Button
-            variant="outline"
-            className="h-12 rounded-xl px-5 text-base font-semibold"
-            onClick={() => void history.refetch()}
-          >
-            Réessayer
-          </Button>
+          {isForbiddenError(history.error) ? null : (
+            <Button
+              variant="outline"
+              className="h-12 rounded-xl px-5 text-base font-semibold"
+              onClick={() => void history.refetch()}
+            >
+              Réessayer
+            </Button>
+          )}
         </div>
       ) : (
         <>
+          {/* Rechargement en échec (après une saisie, par exemple) : la liste
+              du cache reste affichée, mais peut être périmée (revue de la PR). */}
+          {history.isRefetchError ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/40 px-4 py-3"
+            >
+              <p className="text-destructive">
+                Impossible de mettre à jour l&apos;historique.
+              </p>
+              <Button
+                variant="outline"
+                className="h-11 rounded-xl px-4 text-base font-semibold"
+                onClick={() => void history.refetch()}
+              >
+                Réessayer
+              </Button>
+            </div>
+          ) : null}
           {meta ? <AttendanceHistorySummary meta={meta} /> : null}
           {items.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
@@ -72,6 +97,7 @@ export function AttendanceHistoryPage() {
           {history.hasNextPage ? (
             <LoadMoreTrigger
               loading={history.isFetchingNextPage}
+              failed={history.isFetchNextPageError}
               onLoadMore={() => void history.fetchNextPage()}
             />
           ) : null}
