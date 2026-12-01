@@ -17,13 +17,8 @@ import { useAttendanceHistory } from '../hooks/use-attendance-history';
 // présence, chargés page par page au défilement.
 export function AttendanceHistoryPage() {
   const history = useAttendanceHistory();
-  // Une saisie faite entre deux pages peut décaler la liste : une ligne déjà
-  // chargée reviendrait dans la page suivante. Chaque événement n'est gardé
-  // qu'une fois (revue de la PR).
-  const items = uniqueById(
-    history.data?.pages.flatMap((page) => page.data) ?? [],
-  );
-  const meta = history.data?.pages[0]?.meta;
+  const items = history.data?.items ?? [];
+  const meta = history.data?.meta;
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
@@ -118,18 +113,4 @@ export function AttendanceHistoryPage() {
       )}
     </div>
   );
-}
-
-function uniqueById<T extends { id: number }>(items: T[]): T[] {
-  const seen = new Set<number>();
-
-  return items.filter((item) => {
-    if (seen.has(item.id)) {
-      return false;
-    }
-
-    seen.add(item.id);
-
-    return true;
-  });
 }

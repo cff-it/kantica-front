@@ -101,6 +101,24 @@ export function formatHistoryDate(value: string): string {
   return dateBlockFormatter.format(new Date(value));
 }
 
+// Éléments gardés une seule fois par identifiant, dans l'ordre (le premier
+// gagne) : une saisie faite entre deux pages de l'historique peut décaler la
+// liste, et une ligne déjà chargée reviendrait dans la page suivante (revue de
+// la PR).
+export function uniqueById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>();
+
+  return items.filter((item) => {
+    if (seen.has(item.id)) {
+      return false;
+    }
+
+    seen.add(item.id);
+
+    return true;
+  });
+}
+
 export type HistoryMonth<T> = {
   // « octobre 2026 » (affiché en capitales).
   label: string;

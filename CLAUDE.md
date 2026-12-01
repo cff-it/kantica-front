@@ -998,7 +998,9 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   1er décembre 2026 : les événements d'avant ne comptent pas comme des absences). `meta.summary` (`present` sur `events`,
   les 10 derniers) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7).
 - **Données** : `useAttendanceHistory` (`useInfiniteQuery`, `attendanceKeys.history()`, 20 par page, `networkMode:
-  'always'`) ; une saisie des présences le recharge (`useRecordEventAttendances`).
+  'always'`) ; son `select` aplatit les pages en `items` (dédoublonnés par `uniqueById` de `utils.ts`) et renvoie le
+  `meta` de la première page : la page ne fait qu'afficher (revue de la PR). Une saisie des présences le recharge
+  (`useRecordEventAttendances`).
 - **En-tête** : retour au Profil (chevron seul sous `lg`, « ‹ Mon profil » dès `lg` ; nom accessible « Mon profil »
   dans les deux cas, le texte étant masqué visuellement sous `lg` : une commande vocale le trouve, revue de la PR),
   titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
