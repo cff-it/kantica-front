@@ -56,7 +56,7 @@ src/
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26),
-│                             # affiches à partager (KAN-16)
+│                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -979,8 +979,9 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
 - **Carte d'identité** (`ProfileIdentityCard`) : initiales, nom (fiche, sinon compte), badges de voix et de rôle ;
   dès `lg`, email et téléphones à droite (« email · +261 … »).
 - **Sections** (`ProfileSection`, titre au-dessus de la carte sous `lg`, dans la carte dès `lg` ; trois colonnes
-  dès `lg`) : Présence (« Mon historique de présence ») et Vie de la chorale (« Événements », « Paiements »)
-  sont des lignes « Bientôt » sans lien (`ProfileSoonRow`) : leurs écrans n'existent pas. Réglages : « Mode
+  dès `lg`) : Présence : « Mon historique de présence » ouvre l'historique (`ProfileLinkRow`, toute la ligne est le
+  lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale (« Événements », « Paiements »)
+  : lignes « Bientôt » sans lien (`ProfileSoonRow`), leurs écrans n'existent pas. Réglages : « Mode
   sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
   maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
   présences » n'y est pas non plus** : c'est une fonction de la secrétaire et de l'admin, rangée dans « Présences
@@ -988,6 +989,65 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
   pas de lien « Modifier ma fiche » (absent de la maquette, voir KAN-59).
+
+## Historique de présence
+
+Route `/profile/attendances` (`paths.attendanceHistory`, `AttendanceHistoryPage` de `features/attendance`), pour tous les
+rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil reste actif). Maquettes
+`04-Presence-et-classements/{mobile,web}/02-Historique-presence`, ticket KAN-22 (US-12).
+
+- **Back** : `GET /api/me/attendances?page=` (type `AttendanceHistoryPage`, `Paginated` de `AttendanceHistoryItem` :
+  `id`, `name`, `type`, `date_start`, `present`) : le compte connecté seulement, les événements dont les présences ont
+  été saisies, du plus récent au plus ancien, **depuis la première présence du membre** (décision du cadrage du
+  1er décembre 2026 : les événements d'avant ne comptent pas comme des absences). `meta.summary` (`present` sur `events`,
+  les 10 derniers) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7).
+- **Données** : `useAttendanceHistory` (`useInfiniteQuery`, `attendanceKeys.history()`, 20 par page, `networkMode:
+  'always'`) ; son `select` aplatit les pages en `items` (dédoublonnés par `uniqueById` de `utils.ts`, puis triés
+  comme le back, date puis identifiant, par `sortHistoryByMostRecent`) et renvoie le `meta` de la première page : la
+  page ne fait qu'afficher (revue de la PR). Une saisie des présences le marque périmé (`useRecordEventAttendances`) :
+  l'historique n'étant jamais affiché pendant une saisie, aucune requête ne part, il est rechargé à sa prochaine
+  ouverture (la secrétaire et l'admin se cochent aussi présents).
+- **En-tête** : retour au Profil (chevron seul sous `lg`, « ‹ Mon profil » dès `lg` ; nom accessible « Mon profil »
+  dans les deux cas, le texte étant masqué visuellement sous `lg` : une commande vocale le trouve, revue de la PR),
+  titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
+- **Résumé** (`AttendanceHistorySummary`) : carte « 8/10 présences sur les 10 derniers événements » (fond
+  `attendance-summary`, chiffre en Cormorant bleu, `getHistorySummaryLabel` accorde le texte : « 2/3 … sur les 3 derniers
+  événements », « … sur le dernier événement ») ; dès `lg`, une seconde carte « 149 présences depuis janvier 2023 »
+  (maquette web). Sans événement dans l'historique, la carte du résumé n'est pas affichée.
+- **Liste** (`AttendanceHistoryList`, une seule mise en page montée, `useMediaQuery`) : sous `lg`, groupée par mois
+  (`groupHistoryByMonth`, « NOVEMBRE 2026 », à l'heure de la chorale ; un seul groupe par mois, son libellé sert de
+  clé), une ligne de 61 px par événement : jour abrégé
+  et numéro (« SAM. 28 »), nom, badge ; dès `lg`, tableau Date (« sam. 28 nov. », `formatHistoryDate`), Événement,
+  Statut, colonnes relevées sur la maquette (28,4 % et 45,8 %), lignes de 51 px. Badge `AttendanceStatusBadge` :
+  « Présent » (`attendance-present`) ou « Absent » (`attendance-absent`), 30 px de haut sous `lg`, 26 px dès `lg`.
+- **Pages suivantes au défilement** (`LoadMoreTrigger`) : le bouton « Afficher les événements précédents » charge la
+  page suivante dès qu'il approche de l'écran (IntersectionObserver, 200 px d'avance) et reste un vrai bouton pour le
+  clavier ; il disparaît à la dernière page. Pendant le chargement, il est `aria-disabled` et non `disabled` (un bouton
+  désactivé perd le focus du clavier) et ignore les appuis ; si la suite a été demandée pendant qu'il avait le focus, le
+  focus passe ensuite à la première ligne chargée (`useFirstNewRowFocus`, lignes en `tabIndex={-1}` avec
+  `data-history-row`) : la lecture continue là, et le focus ne retombe pas sur la page quand le bouton disparaît
+  (revue de la PR). La demande ne vaut que pour ce chargement : à sa fin, réussie ou non, elle est retirée, pour qu'un
+  rechargement ultérieur ne déplace pas le focus (revue de la PR). Erreur de la page suivante : message sous la liste, et l'observateur
+  s'arrête (le bouton devient « Réessayer ») pour ne pas relancer la requête en boucle (revue de la PR). Rechargement en
+  échec avec une liste en cache (après une saisie) : alerte « Impossible de mettre à jour l'historique. » avec
+  « Réessayer », la liste reste affichée ; pas quand seule la page suivante a échoué (`isRefetchError` est vrai aussi
+  dans ce cas, revue de la PR). Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
+  enregistrée pour l'instant. » Une saisie faite entre deux pages peut décaler la liste : les lignes sont dédoublonnées
+  par identifiant puis triées, sinon deux événements saisis entre deux chargements mêlaient les mois (deux groupes
+  « NOVEMBRE 2026 », reproduit avec une page 2 simulée, revue de la PR). Une invalidation recharge toutes les pages
+  déjà lues, l'une après l'autre (comportement de `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
+- **Tokens** (relevés sur les maquettes, sombre dérivé) : `attendance-summary` (`#f1f5fc`), `attendance-present`
+  (`#e4ecfa` / `#234a8f`), `attendance-absent` (`#f2f3f5` / `#5f6675`).
+- **Mesures relevées sur les PNG** (canvas) : mobile, titre à 1 px, carte du résumé (20 à 370 px, 74 px de haut, à 12 px
+  du titre, `-mt-3`), lignes de 61 px ; web, cartes de 352 × 110 px à 1 px, tableau à 2 px, en-têtes de 41 px, lignes de
+  51 px, texte de l'événement et badge à 1 px de leur colonne.
+- **Écarts avec les maquettes** : barre d'onglets gardée en mobile ; un nom d'événement long passe à la ligne (la ligne
+  s'agrandit) ; la carte « depuis janvier 2023 » n'existe que dès `lg`, comme sur les maquettes.
+- **Vérifié contre le vrai back** (branches `feature/kan-22-historique-presence`, base de dev, données de
+  démonstration) à 390 et 1440 px, en clair et en sombre : lien du Profil (onglet Profil actif, titre de l'onglet),
+  liste groupée par mois, tableau, résumé 5/10 et 15 présences pour l'admin, page suivante chargée au défilement (20 puis
+  29 lignes, bouton retiré à la fin) ; compte membre (jeton de test supprimé ensuite) : son propre historique (4/10).
+  **Non vérifié** à l'écran : l'historique vide et l'erreur de chargement (couverts par le code), un lecteur d'écran réel.
 
 ## Gestion des rôles
 
@@ -1780,6 +1840,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-3 : Top 7 de la présence (podium et rangs 4 à 7), voir « Classements »
    - [x] KAN-26 : Top 3 de l'animation (onglet mobile, carte web) et animateurs d'une messe dans la composition, voir
      « Classements » et « Composition d'une messe »
+   - [x] KAN-22 : historique de présence du membre, ouvert depuis le Profil, voir « Historique de présence »
    - [x] KAN-16 : affiches à partager (Top 7 de la présence, Top 3 de l'animation), dessinées dans le navigateur, voir
      « Classements »
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni

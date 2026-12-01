@@ -1,3 +1,5 @@
+import type { Paginated } from '@/types';
+
 // Types calqués sur `EventAttendanceResource` du back (`GET` et `PUT
 // /api/events/{event}/attendances`). Les champs restent en snake_case, comme
 // renvoyés par l'API ; la réponse est enveloppée dans `{ data }`.
@@ -136,6 +138,30 @@ export type Ranking = {
     limit: number;
   };
 };
+
+// Une ligne de l'historique de présence (`AttendanceHistoryItemResource`,
+// KAN-22) : l'événement (date en UTC, lue à l'heure de la chorale) et le
+// statut du membre connecté.
+export type AttendanceHistoryItem = {
+  id: number;
+  name: string;
+  type: EventType;
+  date_start: string;
+  present: boolean;
+};
+
+// `meta` de l'historique : la pagination de Laravel, le résumé « 8/10 » (les
+// 10 derniers événements, moins si l'historique est court) et le total
+// depuis janvier 2023 (même compte que le Top 7).
+export type AttendanceHistoryMeta = {
+  summary: { present: number; events: number };
+  presences_since: { since: string; total: number };
+};
+
+export type AttendanceHistoryPage = Paginated<
+  AttendanceHistoryItem,
+  AttendanceHistoryMeta
+>;
 
 // Props communes aux deux mises en page de la liste (mobile et web).
 export type AttendanceListProps = {

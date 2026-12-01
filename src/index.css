@@ -122,6 +122,13 @@
   --podium-step-3: #86a5de;
   --podium-step-foreground: #ffffff;
   --ranking-total: #4a505c;
+  /* Historique de présence (KAN-22), relevés sur les maquettes 04-Presence-et-classements/{mobile,web}/
+     02-Historique-presence : carte « 8/10 » et badges « Présent » et « Absent » */
+  --attendance-summary: #f1f5fc;
+  --attendance-present: #e4ecfa;
+  --attendance-present-foreground: #234a8f;
+  --attendance-absent: #f2f3f5;
+  --attendance-absent-foreground: #5f6675;
 }
 
 .dark {
@@ -194,6 +201,12 @@
   --medal-silver: #aab2c0;
   --medal-bronze: #c98a4e;
   --ranking-total: #b9beca;
+  /* Historique de présence : pas de maquette sombre, teintes des badges de rôle et du refrain en sombre */
+  --attendance-summary: #182033;
+  --attendance-present: #232938;
+  --attendance-present-foreground: #7fa6ea;
+  --attendance-absent: #232733;
+  --attendance-absent-foreground: #9aa1b0;
 }
 
 @theme inline {
@@ -270,6 +283,11 @@
   --color-podium-step-3: var(--podium-step-3);
   --color-podium-step-foreground: var(--podium-step-foreground);
   --color-ranking-total: var(--ranking-total);
+  --color-attendance-summary: var(--attendance-summary);
+  --color-attendance-present: var(--attendance-present);
+  --color-attendance-present-foreground: var(--attendance-present-foreground);
+  --color-attendance-absent: var(--attendance-absent);
+  --color-attendance-absent-foreground: var(--attendance-absent-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

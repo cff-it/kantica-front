@@ -1,4 +1,6 @@
+import { ChevronRight } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
 
@@ -31,6 +33,28 @@ export function ProfileSection({ title, children }: ProfileSectionProps) {
 }
 
 const ROW = 'flex min-h-16 items-center justify-between gap-4 px-6 py-4';
+
+// Ligne qui ouvre un écran (« Mon historique de présence », KAN-22) : toute la
+// ligne est le lien, avec le chevron de fin de ligne (décoratif).
+export function ProfileLinkRow({ label, to }: { label: string; to: string }) {
+  return (
+    <li>
+      <Link
+        to={to}
+        className={cn(
+          ROW,
+          'transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+        )}
+      >
+        <span className="text-lg font-semibold">{label}</span>
+        <ChevronRight
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground"
+        />
+      </Link>
+    </li>
+  );
+}
 
 // Ligne d'un écran pas encore construit : grisée, badge « Bientôt », pas de
 // lien (comme les écrans des lots ultérieurs, voir `ComingSoon`).
