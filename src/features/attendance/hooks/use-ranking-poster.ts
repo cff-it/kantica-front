@@ -21,9 +21,10 @@ export function useRankingPoster(type: PosterType, ranking: Ranking | undefined)
     queryFn: () =>
       renderRankingPoster({ type, entries, since: since ?? '' }),
     enabled: since !== undefined && entries.length > 0,
-    placeholderData: (previous, previousQuery) =>
-      // Clé `['attendance', 'poster', type, since, entries]` : le type est en 4e place
-      previousQuery?.queryKey[3] === type ? previous : undefined,
+    // L'affiche porte son classement : on le compare, plutôt qu'une place
+    // dans la clé (revue de la PR : la place lue était fausse).
+    placeholderData: (previous) =>
+      previous?.type === type ? previous : undefined,
     staleTime: Infinity,
     gcTime: 60_000,
     // Dessin local, sans réseau : jamais mis en pause hors ligne.

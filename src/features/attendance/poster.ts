@@ -296,11 +296,13 @@ function drawRow(
       };
 }
 
-// L'affiche dessinée : le fichier PNG (partage, téléchargement) et son
-// adresse `data:` pour l'aperçu. Une adresse `data:` n'a pas à être libérée,
-// contrairement à `URL.createObjectURL` (revue de la PR : sous `StrictMode`,
-// l'adresse libérée par un effet rejoué cassait l'aperçu).
+// L'affiche dessinée : son classement, le fichier PNG (partage,
+// téléchargement) et son adresse `data:` pour l'aperçu. Une adresse `data:`
+// n'a pas à être libérée, contrairement à `URL.createObjectURL` (revue de la
+// PR : sous `StrictMode`, l'adresse libérée par un effet rejoué cassait
+// l'aperçu).
 export type RenderedPoster = {
+  type: PosterType;
   blob: Blob;
   previewUrl: string;
 };
@@ -390,7 +392,7 @@ export async function renderRankingPoster({
     );
   });
 
-  return { blob, previewUrl: canvas.toDataURL('image/png') };
+  return { type, blob, previewUrl: canvas.toDataURL('image/png') };
 }
 
 // Partage l'image par la feuille de partage de l'appareil quand elle accepte

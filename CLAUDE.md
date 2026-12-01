@@ -1594,9 +1594,10 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
 - **iOS** : `navigator.share` doit partir pendant le geste. L'image est donc dessinée dès l'ouverture de la fenêtre
   (`useRankingPoster`, requête locale `attendanceKeys.poster(...)`, `networkMode: 'always'`, gardée une minute tant que le
   classement ne change pas ; pendant un nouveau dessin du même classement, l'image précédente reste affichée et
-  « Partager » actif), et « Partager » envoie le fichier déjà prêt. Le rendu renvoie le PNG et une adresse `data:`
-  pour l'aperçu (pas d'`URL.createObjectURL` : sous `StrictMode`, l'effet rejoué libérait l'adresse et cassait
-  l'aperçu ; revue de la PR).
+  « Partager » actif : `placeholderData` compare le `type` porté par l'affiche, jamais l'affiche d'un autre classement),
+  et « Partager » envoie le fichier déjà prêt. Le rendu renvoie le classement, le PNG et une adresse `data:` pour
+  l'aperçu (pas d'`URL.createObjectURL` : sous `StrictMode`, l'effet rejoué libérait l'adresse et cassait l'aperçu ;
+  revue de la PR).
 - **États de l'aperçu** (revue de la PR) : « Chargement du classement… », « Classement indisponible : réessayez depuis
   l'écran des classements. » (le bouton reçoit les requêtes des deux classements, pas seulement leurs données),
   « Aucun membre classé : pas d'affiche à partager. », « Création de l'affiche… » ou « Impossible de créer l'affiche. ».
