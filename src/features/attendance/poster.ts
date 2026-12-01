@@ -77,14 +77,21 @@ export function getPosterFileName(type: PosterType): string {
 }
 
 // Charge les polices de l'affiche avant de dessiner : un canvas ne les attend
-// pas, il dessinerait sinon avec la police de secours.
+// pas, il dessinerait sinon avec la police de secours. `document.fonts.load` ne
+// rejette pas quand aucune police déclarée ne correspond (liste vide) : ce cas
+// lève une erreur, pour que l'aperçu affiche « Impossible de créer l'affiche. »
+// au lieu de garder une affiche dégradée (revue de la PR).
 async function loadPosterFonts(): Promise<void> {
-  await Promise.all([
+  const loaded = await Promise.all([
     document.fonts.load(`600 156px ${HEADING}`, 'Top 7 de la présence'),
     document.fonts.load(`italic 600 68px ${HEADING}`, 'Merci pour votre'),
     document.fonts.load(`700 56px ${SANS}`, 'DEPUIS JANVIER'),
     document.fonts.load(`400 56px ${SANS}`, 'Rakotoarisoa'),
   ]);
+
+  if (loaded.some((faces) => faces.length === 0)) {
+    throw new Error("Polices de l'affiche indisponibles.");
+  }
 }
 
 // Fond, texte et doré de l'affiche : les tokens `slide` de la page, que le

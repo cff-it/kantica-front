@@ -1585,7 +1585,8 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   en gras et nom, total à droite, filets), monogramme en filigrane (logo à 14 %), « Merci pour votre fidélité ! » ou
   « … engagement ! » en italique doré. Les couleurs sont celles du fichier (comme la diapositive du PPTX), pas celles du
   thème : fond, texte et doré lus dans les tokens `slide` (voir « Thème et charte graphique »). Les polices sont chargées
-  avant le dessin (`document.fonts.load`) ; la police du calque SVG est téléchargée une fois, et redemandée si ce
+  avant le dessin (`document.fonts.load`) ; une police introuvable (liste vide) arrête le dessin, l'aperçu affiche
+  « Impossible de créer l'affiche. » au lieu d'une affiche dégradée (revue de la PR) ; la police du calque SVG est téléchargée une fois, et redemandée si ce
   téléchargement a échoué (une 404 est refusée, revue de la PR). **Chiffres alignés** : Cormorant Garamond
   dessine par défaut des chiffres elzéviriens et un canvas ne sait pas choisir `lining-nums` : le titre et les rangs sont
   posés par un **calque SVG** qui embarque la police (`cormorant-garamond-latin-600-normal.woff2` en base64, une image SVG

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import { RoleGuard } from '@/components/common/role-guard';
 import { SegmentedControl } from '@/components/common/segmented-control';
+import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
 
 import { AttendanceEntryLink } from '../components/attendance-entry-link';
@@ -36,6 +37,10 @@ export function AttendanceRankingsPage() {
   // Identifiant sans espaces : `aria-labelledby` découpe sa valeur dessus.
   const presenceTitleId = useId();
   const [tab, setTab] = useState<RankingTab>('attendance');
+  // Dès `lg`, les deux classements sont affichés : l'affiche proposée est celle
+  // de la présence, quel que soit l'onglet choisi avant un agrandissement de
+  // la fenêtre (revue de la PR).
+  const isLarge = useMediaQuery(LG_MEDIA_QUERY);
   const presenceRanking = useAttendanceRanking();
   const animationRanking = useAnimationRanking();
   const since =
@@ -48,7 +53,7 @@ export function AttendanceRankingsPage() {
         since={since}
         actions={
           <SharePosterButton
-            initialType={tab}
+            initialType={isLarge ? 'attendance' : tab}
             rankings={{
               attendance: presenceRanking,
               animation: animationRanking,
