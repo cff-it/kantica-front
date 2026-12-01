@@ -1741,28 +1741,37 @@ Vérifié en local (image construite, SPA servie, connexion à travers le proxy,
 
 #### Déploiement automatique
 
-Chaque push sur `develop`, donc chaque PR fusionnée, déploie la préprod : job `deploy` de `.github/workflows/ci.yml`,
-après `build`. Une PR ouverte ou un push sur une autre branche ne déploie rien.
+Chaque push sur `develop`, donc chaque PR fusionnée, déploie la préprod : workflow `.github/workflows/deploy.yml`
+(« Déploiement »), qui attend que la CI du même commit (`ci.yml` : `build`) soit verte. Une PR ouverte, un push sur une
+autre branche ou une CI en échec ne déploient rien.
 
-- **Pourquoi la CI et non Railway** : l'application GitHub de Railway n'est pas installée sur l'organisation `cff-it`
-  (constaté le 1er décembre 2026 : « Could not load branches » dans les réglages du service, aucune branche reliée à
-  `preprod`). Railway n'est donc prévenu d'aucun push : chaque déploiement était lancé à la main, et `develop` avançait
-  sans la préprod (11 PR de retard ce jour-là). L'installer demande l'accord d'un propriétaire de l'organisation ; il
-  faudrait alors retirer ce job, sinon chaque commit serait déployé deux fois.
-- Le job envoie le commit avec la CLI Railway (`railway up`, version figée dans le workflow), puis attend que la
-  préprod serve ce commit. Il échoue si la construction échoue, ou si l'ancienne version est encore en ligne après
-  10 minutes : **un job `deploy` rouge sur `develop` veut dire que la préprod n'est pas à jour**.
+- **Pourquoi un workflow et non Railway** : l'application GitHub de Railway n'est pas installée sur l'organisation
+  `cff-it` (constaté le 1er décembre 2026 : « Could not load branches » dans les réglages du service, aucune branche
+  reliée à `preprod`). Railway n'est donc prévenu d'aucun push : chaque déploiement était lancé à la main, et `develop`
+  avançait sans la préprod (11 PR de retard ce jour-là). L'installer demande l'accord d'un propriétaire de
+  l'organisation ; il faudrait alors retirer ce workflow, sinon chaque commit serait déployé deux fois.
+- Une fois la CI verte, le job envoie le commit avec la CLI Railway (`railway up`, version figée dans le workflow), puis
+  attend que la préprod serve ce commit. Il échoue si la construction échoue, ou si l'ancienne version est encore en
+  ligne après 10 minutes : **un workflow « Déploiement » rouge sur `develop` veut dire que la préprod n'est pas à
+  jour**.
 - `https://kantica-front-preprod.up.railway.app/version.txt` donne le commit en ligne. Le fichier est écrit par le job
   dans `public/` (copié par Vite dans `dist/`) : il n'est pas dans le dépôt. Sans lui (image construite autrement),
   nginx répond `index.html` à cette adresse (fallback SPA) : seul le contenu fait foi, pas le code 200.
 - Secret de dépôt `RAILWAY_TOKEN` : jeton de projet Railway limité à l'environnement `preprod` (Project Settings >
   Tokens). Pour le remplacer : `gh secret set RAILWAY_TOKEN --repo cff-it/kantica-front`.
 - `.railwayignore` laisse `kantica-maquettes/` (18 Mo) hors de l'envoi : les maquettes ne servent pas à l'image.
-- Redéployer sans nouveau commit : relancer le job `deploy` de la dernière exécution de la CI sur `develop`.
-
+- Redéployer sans nouveau commit : relancer la dernière exécution du workflow « Déploiement » sur `develop`.
+- **Ne pas déplacer ce job dans `ci.yml`, et ne modifier `ci.yml` qu'en connaissance de cause** : l'action de revue
+  Claude s'arrête sans rien publier, job vert, dès que le `ci.yml` de la PR diffère de celui de la branche par défaut
+  (`main`) : « Workflow validation failed. The workflow file must exist and have identical content to the version on
+  the repository's default branch ». Tant que `develop` et `main` n'ont pas le même `ci.yml`, aucune PR vers `develop`
+  n'est relue. Constaté côté back : `ci.yml` y a différé du 28 novembre à la livraison du 29 novembre sur `main`, et
+  la PR 23 du back, ouverte entre les deux, n'a reçu aucune revue. Un fichier de workflow à part n'a pas cet effet, et
+  un workflow déclenché par `push` est lu dans le commit poussé : il fonctionne sur `develop` sans attendre `main`.
 **Vérifié** (1er décembre 2026, sur une branche d'essai sans PR) : installation de la CLI sur le runner, options de
-`railway up` utilisées par le job, arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »), boucle d'attente essayée
-contre la préprod. **Non vérifié** à ce stade : un déploiement complet avec le secret.
+`railway up` utilisées par le job, arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »), attente de la CI essayée
+sur trois commits réels (CI verte, CI en échec, aucune exécution), attente de la version essayée contre la préprod.
+**Non vérifié** à ce stade : un déploiement complet avec le secret.
 
 ## Commandes
 

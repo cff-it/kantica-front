@@ -1,0 +1,109 @@
+# Déploiement de la préprod Railway après chaque push sur develop, une fois la
+# CI du même commit passée.
+#
+# Railway ne suit pas ce dépôt tout seul : son application GitHub n'est pas
+# installée sur l'organisation cff-it, il n'est donc jamais prévenu d'un push.
+#
+# Séparé de ci.yml exprès : le job de review Claude est ignoré dès que ci.yml
+# diffère de celui de la branche par défaut (main).
+#
+# Nécessite le secret de dépôt RAILWAY_TOKEN (jeton de projet Railway, limité
+# à l'environnement preprod).
+name: Déploiement
+
+on:
+  push:
+    branches: [develop]
+
+# Un nouveau push remplace le déploiement en cours, comme pour la CI.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # Lecture de l'exécution de la CI du commit.
+  actions: read
+
+jobs:
+  preprod:
+    name: Préprod Railway
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      RAILWAY_SERVICE: kantica-front
+      PREPROD_URL: https://kantica-front-preprod.up.railway.app
+
+    steps:
+      # ci.yml tourne sur le même push : rien n'est déployé s'il ne passe pas.
+      - name: Attente de la CI de ce commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=""
+          deadline=$((SECONDS + 300))
+          while [ -z "$run_id" ] && [ "$SECONDS" -lt "$deadline" ]; do
+            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push \
+              --commit "$GITHUB_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)"
+            [ -n "$run_id" ] || sleep 10
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::Aucune exécution de la CI pour $GITHUB_SHA : rien n'est déployé."
+            exit 1
+          fi
+          echo "Attente de l'exécution $run_id de la CI."
+          while true; do
+            state="$(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json status,conclusion \
+              --jq '"\(.status) \(.conclusion)"' || true)"
+            case "$state" in
+              "completed success")
+                echo "CI passée."
+                break
+                ;;
+              completed*)
+                echo "::error::CI terminée en \"${state#completed }\" pour $GITHUB_SHA : rien n'est déployé."
+                exit 1
+                ;;
+            esac
+            sleep 15
+          done
+
+      - name: Récupération du code
+        uses: actions/checkout@v5
+
+      # Copié par Vite dans dist/ puis servi par nginx : /version.txt donne le
+      # commit en ligne sur la préprod.
+      - name: Écriture du commit déployé
+        run: echo "$GITHUB_SHA" > public/version.txt
+
+      # Version figée : à monter volontairement.
+      - name: Installation de la CLI Railway
+        run: npm install --global @railway/cli@5.77.1
+
+      # Les maquettes ne partent pas dans l'envoi (.railwayignore).
+      - name: Déploiement sur Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          subject="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1)"
+          railway up --ci --service "$RAILWAY_SERVICE" \
+            --message "${GITHUB_SHA::7} $subject"
+
+      # Un déploiement qui échoue au démarrage laisse l'ancienne version en
+      # ligne : le job doit alors échouer. Tant que /version.txt n'existe pas,
+      # nginx renvoie index.html (fallback SPA) : seul le contenu fait foi.
+      - name: Attente de ce commit sur la préprod
+        run: |
+          deadline=$((SECONDS + 600))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            served="$(curl --silent --max-time 10 "$PREPROD_URL/version.txt" | head -c 64 || true)"
+            if [ "$served" = "$GITHUB_SHA" ]; then
+              echo "La préprod sert $GITHUB_SHA."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::La préprod ne sert pas $GITHUB_SHA après 10 minutes. Voir les logs du déploiement sur Railway."
+          exit 1
