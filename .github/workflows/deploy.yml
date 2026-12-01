@@ -61,11 +61,18 @@ jobs:
                   exit 0
                   ;;
                 "completed cancelled")
-                  # Le plus souvent remplacée par un push plus récent, que sa
-                  # propre exécution déploie.
-                  echo "::notice::CI annulée pour $GITHUB_SHA : rien n'est déployé."
-                  echo "passed=false" >> "$GITHUB_OUTPUT"
-                  exit 0
+                  # Remplacée par un push plus récent, que sa propre exécution
+                  # déploie : rien à faire. Annulée à la main alors que le
+                  # commit est toujours le dernier : il n'est pas déployé.
+                  head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" \
+                    --jq '.object.sha' || true)"
+                  if [ -n "$head" ] && [ "$head" != "$GITHUB_SHA" ]; then
+                    echo "::notice::CI annulée pour $GITHUB_SHA, remplacé par $head : rien n'est déployé ici."
+                    echo "passed=false" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  echo "::error::CI annulée pour $GITHUB_SHA, toujours le dernier commit de $GITHUB_REF_NAME : rien n'est déployé."
+                  exit 1
                   ;;
                 completed*)
                   echo "::error::CI terminée en \"${state#completed }\" pour $GITHUB_SHA : rien n'est déployé."
