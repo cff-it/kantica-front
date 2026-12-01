@@ -30,6 +30,8 @@ jobs:
   # ci.yml tourne sur le même push : rien n'est déployé s'il ne passe pas.
   ci:
     name: Attente de la CI
+    # Pas sur un fork : il n'a ni la préprod ni son jeton.
+    if: github.repository == 'cff-it/kantica-front'
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -99,9 +101,14 @@ jobs:
           persist-credentials: false
 
       # Copié par Vite dans dist/ puis servi par nginx : /version.txt donne le
-      # commit en ligne sur la préprod.
-      - name: Écriture du commit déployé
-        run: echo "$GITHUB_SHA" > public/version.txt
+      # commit en ligne sur la préprod, puis l'exécution qui l'a déployé (une
+      # relance du même commit la change).
+      - name: Écriture de la version déployée
+        run: |
+          {
+            echo "$GITHUB_SHA"
+            echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          } > public/version.txt
 
       # Version figée : à monter volontairement.
       - name: Installation de la CLI Railway
@@ -120,15 +127,16 @@ jobs:
       # Un déploiement qui échoue au démarrage laisse l'ancienne version en
       # ligne : le job doit alors échouer. Tant que /version.txt n'existe pas,
       # nginx renvoie index.html (fallback SPA) : seul le contenu fait foi.
-      - name: Attente de ce commit sur la préprod
+      - name: Attente de cette version sur la préprod
         run: |
+          expected="$(cat public/version.txt)"
           while [ "$SECONDS" -lt 600 ]; do
-            served="$(curl --silent --max-time 10 "$PREPROD_URL/version.txt" | head -c 64 || true)"
-            if [ "$served" = "$GITHUB_SHA" ]; then
-              echo "La préprod sert $GITHUB_SHA."
+            served="$(curl --silent --max-time 10 "$PREPROD_URL/version.txt" | head -c 300 || true)"
+            if [ "$served" = "$expected" ]; then
+              echo "La préprod sert $GITHUB_SHA, déployé par cette exécution."
               exit 0
             fi
             sleep 10
           done
-          echo "::error::La préprod ne sert pas $GITHUB_SHA après 10 minutes. Voir les logs du déploiement sur Railway."
+          echo "::error::La préprod ne sert pas cette exécution de $GITHUB_SHA après 10 minutes. Voir les logs du déploiement sur Railway."
           exit 1

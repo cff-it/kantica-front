@@ -1756,10 +1756,14 @@ autre branche ou une CI en échec ne déploient rien.
   jour**.
 - Une exécution à la fois, jamais interrompue : un push plus récent attend la fin du déploiement en cours, puis
   remplace ceux qui attendent derrière lui. Une CI annulée (remplacée par un push plus récent) ne déploie rien et
-  n'est pas un échec : le job de déploiement est ignoré, l'exécution du push suivant s'en charge.
-- `https://kantica-front-preprod.up.railway.app/version.txt` donne le commit en ligne. Le fichier est écrit par le job
-  dans `public/` (copié par Vite dans `dist/`) : il n'est pas dans le dépôt. Sans lui (image construite autrement),
-  nginx répond `index.html` à cette adresse (fallback SPA) : seul le contenu fait foi, pas le code 200.
+  n'est pas un échec : le job de déploiement est ignoré, l'exécution du push suivant s'en charge. Cas limite : GitHub
+  ne garde qu'une exécution en attente, donc trois push rapprochés dont le dernier a une CI rouge laissent la préprod
+  sur le premier, sans déployer le deuxième, pourtant vert ; l'exécution rouge du dernier le signale.
+- `https://kantica-front-preprod.up.railway.app/version.txt` donne le commit en ligne (première ligne) et l'exécution
+  du workflow qui l'a déployé (seconde ligne, différente à chaque relance : le contrôle compare les deux). Le fichier
+  est écrit par le job dans `public/` (copié par Vite dans `dist/`) : il n'est pas dans le dépôt. Sans lui (image
+  construite autrement), nginx répond `index.html` à cette adresse (fallback SPA) : seul le contenu fait foi, pas le
+  code 200.
 - Secret de dépôt `RAILWAY_TOKEN` : jeton de projet Railway limité à l'environnement `preprod` (Project Settings >
   Tokens). Pour le remplacer : `gh secret set RAILWAY_TOKEN --repo cff-it/kantica-front`.
 - `.railwayignore` laisse `kantica-maquettes/` (18 Mo) hors de l'envoi : les maquettes ne servent pas à l'image.
@@ -1771,11 +1775,12 @@ autre branche ou une CI en échec ne déploient rien.
   n'est relue. Constaté côté back : `ci.yml` y a différé du 28 novembre à la livraison du 29 novembre sur `main`, et
   la PR 23 du back, ouverte entre les deux, n'a reçu aucune revue. Un fichier de workflow à part n'a pas cet effet, et
   un workflow déclenché par `push` est lu dans le commit poussé : il fonctionne sur `develop` sans attendre `main`.
-**Vérifié** (1er décembre 2026, sur une branche d'essai sans PR) : installation de la CLI sur le runner, options de
-`railway up` utilisées par le job, arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »), attente de la CI essayée
-sur des commits réels et sur des états simulés (verte, en échec, annulée, expirée, introuvable, jamais terminée),
-attente de la version essayée contre la préprod.
-**Non vérifié** à ce stade : un déploiement complet avec le secret.
+
+**Vérifié** (1er décembre 2026, sur une branche d'essai sans PR) : déploiement complet (CI attendue, envoi, préprod
+servant le commit poussé moins de 3 minutes après le push), arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »),
+attente de la CI essayée sur des commits réels et sur des états simulés (verte, en échec, annulée, expirée,
+introuvable, jamais terminée). **Non vérifié** à ce stade : le déclenchement par une fusion dans `develop`, une
+relance, deux push rapprochés.
 
 ## Commandes
 
