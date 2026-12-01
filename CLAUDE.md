@@ -998,9 +998,11 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   1er décembre 2026 : les événements d'avant ne comptent pas comme des absences). `meta.summary` (`present` sur `events`,
   les 10 derniers) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7).
 - **Données** : `useAttendanceHistory` (`useInfiniteQuery`, `attendanceKeys.history()`, 20 par page, `networkMode:
-  'always'`) ; son `select` aplatit les pages en `items` (dédoublonnés par `uniqueById` de `utils.ts`) et renvoie le
-  `meta` de la première page : la page ne fait qu'afficher (revue de la PR). Une saisie des présences le recharge
-  (`useRecordEventAttendances`).
+  'always'`) ; son `select` aplatit les pages en `items` (dédoublonnés par `uniqueById` de `utils.ts`, puis triés
+  comme le back, date puis identifiant, par `sortHistoryByMostRecent`) et renvoie le `meta` de la première page : la
+  page ne fait qu'afficher (revue de la PR). Une saisie des présences le marque périmé (`useRecordEventAttendances`) :
+  l'historique n'étant jamais affiché pendant une saisie, aucune requête ne part, il est rechargé à sa prochaine
+  ouverture (la secrétaire et l'admin se cochent aussi présents).
 - **En-tête** : retour au Profil (chevron seul sous `lg`, « ‹ Mon profil » dès `lg` ; nom accessible « Mon profil »
   dans les deux cas, le texte étant masqué visuellement sous `lg` : une commande vocale le trouve, revue de la PR),
   titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
@@ -1009,7 +1011,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   événements », « … sur le dernier événement ») ; dès `lg`, une seconde carte « 149 présences depuis janvier 2023 »
   (maquette web). Sans événement dans l'historique, la carte du résumé n'est pas affichée.
 - **Liste** (`AttendanceHistoryList`, une seule mise en page montée, `useMediaQuery`) : sous `lg`, groupée par mois
-  (`groupHistoryByMonth`, « NOVEMBRE 2026 », à l'heure de la chorale), une ligne de 61 px par événement : jour abrégé
+  (`groupHistoryByMonth`, « NOVEMBRE 2026 », à l'heure de la chorale ; un seul groupe par mois, son libellé sert de
+  clé), une ligne de 61 px par événement : jour abrégé
   et numéro (« SAM. 28 »), nom, badge ; dès `lg`, tableau Date (« sam. 28 nov. », `formatHistoryDate`), Événement,
   Statut, colonnes relevées sur la maquette (28,4 % et 45,8 %), lignes de 51 px. Badge `AttendanceStatusBadge` :
   « Présent » (`attendance-present`) ou « Absent » (`attendance-absent`), 30 px de haut sous `lg`, 26 px dès `lg`.
@@ -1021,7 +1024,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   « Réessayer », la liste reste affichée ; pas quand seule la page suivante a échoué (`isRefetchError` est vrai aussi
   dans ce cas, revue de la PR). Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
   enregistrée pour l'instant. » Une saisie faite entre deux pages peut décaler la liste : les lignes sont dédoublonnées
-  par identifiant. Une invalidation recharge toutes les pages déjà lues, l'une après l'autre (comportement de
+  par identifiant puis triées, sinon deux événements saisis entre deux chargements mêlaient les mois (deux groupes
+  « NOVEMBRE 2026 », reproduit avec une page 2 simulée, revue de la PR). Une invalidation recharge toutes les pages déjà lues, l'une après l'autre (comportement de
   `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
 - **Tokens** (relevés sur les maquettes, sombre dérivé) : `attendance-summary` (`#f1f5fc`), `attendance-present`
   (`#e4ecfa` / `#234a8f`), `attendance-absent` (`#f2f3f5` / `#5f6675`).

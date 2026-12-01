@@ -3,21 +3,24 @@ import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 import { getAttendanceHistory } from '../api/get-attendance-history';
 import { attendanceKeys } from '../keys';
 import type { AttendanceHistoryPage } from '../types';
-import { uniqueById } from '../utils';
+import { sortHistoryByMostRecent, uniqueById } from '../utils';
 
-// Les pages chargées en une seule liste, sans doublon, avec le `meta` de la
-// première page (résumé et total, les mêmes sur chaque page).
+// Les pages chargées en une seule liste, sans doublon et triée comme le back,
+// avec le `meta` de la première page (résumé et total, les mêmes sur chaque
+// page).
 function selectHistory(data: InfiniteData<AttendanceHistoryPage, number>) {
   return {
-    items: uniqueById(data.pages.flatMap((page) => page.data)),
+    items: sortHistoryByMostRecent(
+      uniqueById(data.pages.flatMap((page) => page.data)),
+    ),
     meta: data.pages[0]?.meta,
   };
 }
 
 // Historique de présence (KAN-22), chargé page par page au défilement : chaque
 // page suivante s'ajoute à la liste. `select` (mémorisé par TanStack Query
-// tant que les pages ne changent pas) aplatit et dédoublonne les lignes : la
-// page n'a plus qu'à les afficher (revue de la PR).
+// tant que les pages ne changent pas) aplatit, dédoublonne et trie les lignes :
+// la page n'a plus qu'à les afficher (revue de la PR).
 export function useAttendanceHistory() {
   return useInfiniteQuery({
     queryKey: attendanceKeys.history(),

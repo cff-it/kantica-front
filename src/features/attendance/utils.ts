@@ -119,32 +119,46 @@ export function uniqueById<T extends { id: number }>(items: T[]): T[] {
   });
 }
 
+// Lignes de l'historique du plus récent au plus ancien, dans l'ordre du back
+// (date, puis identifiant) : des pages chargées à des moments différents
+// peuvent se recouper dans le désordre (événements saisis entre deux
+// chargements), et la liste mêlerait alors les mois (revue de la PR).
+export function sortHistoryByMostRecent<
+  T extends { id: number; date_start: string },
+>(items: T[]): T[] {
+  return [...items].sort(
+    (a, b) =>
+      Date.parse(b.date_start) - Date.parse(a.date_start) || b.id - a.id,
+  );
+}
+
 export type HistoryMonth<T> = {
   // « octobre 2026 » (affiché en capitales).
   label: string;
   items: T[];
 };
 
-// Lignes de l'historique groupées par mois, dans l'ordre reçu (du plus récent
-// au plus ancien) : un nouveau groupe à chaque changement de mois, à l'heure
-// de la chorale.
+// Lignes de l'historique groupées par mois, à l'heure de la chorale, dans
+// l'ordre reçu (du plus récent au plus ancien). Un seul groupe par mois, même
+// si la liste reçue les mêlait : le libellé sert de clé à la liste (revue de
+// la PR).
 export function groupHistoryByMonth<T extends { date_start: string }>(
   items: T[],
 ): HistoryMonth<T>[] {
-  const groups: HistoryMonth<T>[] = [];
+  const groups = new Map<string, HistoryMonth<T>>();
 
   for (const item of items) {
     const label = monthFormatter.format(new Date(item.date_start));
-    const last = groups.at(-1);
+    const group = groups.get(label);
 
-    if (last?.label === label) {
-      last.items.push(item);
+    if (group) {
+      group.items.push(item);
     } else {
-      groups.push({ label, items: [item] });
+      groups.set(label, { label, items: [item] });
     }
   }
 
-  return groups;
+  return [...groups.values()];
 }
 
 // Résumé de l'historique : « présences sur les 10 derniers événements »,
