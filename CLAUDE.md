@@ -1728,7 +1728,8 @@ Aucune variable `VITE_*` : l'URL de l'API est relative (`/api`), donc identique 
 ### Préprod Railway
 
 Le service `kantica-front` du projet Railway `kantica` (environnement `preprod`) se construit avec
-`Dockerfile.railway`, pas avec le `Dockerfile` racine, et suit la branche `develop`.
+`Dockerfile.railway`, pas avec le `Dockerfile` racine, et reçoit chaque commit de `develop` par la CI (voir
+« Déploiement automatique »).
 
 - `nginx.railway.conf` reprend `nginx.conf` : **toute modification de l'un est à reporter dans l'autre**. Seul le
   proxy de l'API diffère : le back est résolu à chaque requête (`resolver` + variable), car son adresse privée
@@ -1737,6 +1738,31 @@ Le service `kantica-front` du projet Railway `kantica` (environnement `preprod`)
 - Pas de montage de cache npm dans ce Dockerfile : Railway impose un identifiant de cache par service.
 
 Vérifié en local (image construite, SPA servie, connexion à travers le proxy, reprise après redémarrage du back).
+
+#### Déploiement automatique
+
+Chaque push sur `develop`, donc chaque PR fusionnée, déploie la préprod : job `deploy` de `.github/workflows/ci.yml`,
+après `build`. Une PR ouverte ou un push sur une autre branche ne déploie rien.
+
+- **Pourquoi la CI et non Railway** : l'application GitHub de Railway n'est pas installée sur l'organisation `cff-it`
+  (constaté le 1er décembre 2026 : « Could not load branches » dans les réglages du service, aucune branche reliée à
+  `preprod`). Railway n'est donc prévenu d'aucun push : chaque déploiement était lancé à la main, et `develop` avançait
+  sans la préprod (11 PR de retard ce jour-là). L'installer demande l'accord d'un propriétaire de l'organisation ; il
+  faudrait alors retirer ce job, sinon chaque commit serait déployé deux fois.
+- Le job envoie le commit avec la CLI Railway (`railway up`, version figée dans le workflow), puis attend que la
+  préprod serve ce commit. Il échoue si la construction échoue, ou si l'ancienne version est encore en ligne après
+  10 minutes : **un job `deploy` rouge sur `develop` veut dire que la préprod n'est pas à jour**.
+- `https://kantica-front-preprod.up.railway.app/version.txt` donne le commit en ligne. Le fichier est écrit par le job
+  dans `public/` (copié par Vite dans `dist/`) : il n'est pas dans le dépôt. Sans lui (image construite autrement),
+  nginx répond `index.html` à cette adresse (fallback SPA) : seul le contenu fait foi, pas le code 200.
+- Secret de dépôt `RAILWAY_TOKEN` : jeton de projet Railway limité à l'environnement `preprod` (Project Settings >
+  Tokens). Pour le remplacer : `gh secret set RAILWAY_TOKEN --repo cff-it/kantica-front`.
+- `.railwayignore` laisse `kantica-maquettes/` (18 Mo) hors de l'envoi : les maquettes ne servent pas à l'image.
+- Redéployer sans nouveau commit : relancer le job `deploy` de la dernière exécution de la CI sur `develop`.
+
+**Vérifié** (1er décembre 2026, sur une branche d'essai sans PR) : installation de la CLI sur le runner, options de
+`railway up` utilisées par le job, arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »), boucle d'attente essayée
+contre la préprod. **Non vérifié** à ce stade : un déploiement complet avec le secret.
 
 ## Commandes
 

@@ -1,0 +1,3 @@
+# Fichiers laissés hors de l'envoi de `railway up` (job `deploy` de la CI), en plus de ceux du .gitignore.
+# Les maquettes (18 Mo) ne servent pas à construire l'image.
+kantica-maquettes/
