@@ -1,4 +1,4 @@
-import type { AttendanceOverviewQuery } from './types';
+import type { AttendanceOverviewQuery, RankingEntry } from './types';
 
 export const attendanceKeys = {
   all: ['attendance'] as const,
@@ -16,4 +16,11 @@ export const attendanceKeys = {
   rankings: () => [...attendanceKeys.all, 'ranking'] as const,
   ranking: (type: 'attendance' | 'animation') =>
     [...attendanceKeys.rankings(), type] as const,
+  // Affiche d'un classement (KAN-16), dessinée pour ses lignes et sa période :
+  // une nouvelle image quand le classement change.
+  poster: (
+    type: 'attendance' | 'animation',
+    since: string | undefined,
+    entries: RankingEntry[],
+  ) => [...attendanceKeys.all, 'poster', type, since, entries] as const,
 };

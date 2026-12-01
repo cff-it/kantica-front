@@ -55,8 +55,8 @@ src/
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
-│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26) ;
-│                             # historique de présence du membre (KAN-22)
+│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26),
+│                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -442,7 +442,11 @@ héritent de la charte sans retouche.
   sombre éclairci (`#3f9d66`, `#9068c8`, or inchangé). Ils colorent la pastille du temps liturgique d'une messe.
 - Diapositive du PPTX (KAN-5, KAN-19) : tokens `slide` (fond bleu nuit `#172B52`), `slide-foreground` (paroles blanches) et
   `slide-label` (surtitre doré `#E7C766`), relevés sur l'aperçu de la maquette 04-Previsualisation-PPTX ; ce sont les couleurs
-  du fichier, donc les mêmes en mode sombre (non redéfinis dans `.dark`). La couleur d'un thème liturgique
+  du fichier, donc les mêmes en mode sombre (non redéfinis dans `.dark`). L'affiche des classements (KAN-16) les reprend :
+  le canvas lit `--slide`, `--slide-foreground` et `--slide-label` au moment du dessin (`readSlideColors` de
+  `features/attendance/poster.ts`) ; ses autres couleurs (pastilles or, argent, bronze, totaux, filets) sont des
+  constantes relevées sur la maquette de l'affiche, **exception voulue** à la règle des tokens : elles décrivent une image
+  exportée, pas l'interface. La couleur d'un thème liturgique
   (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
   `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
@@ -1625,8 +1629,47 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   avatars de 84 et 66 px, marches de 120, 88 et 66 px, colonnes de 183 px à 12 px d'écart, titre et période à 1 px.
   Total du podium en 16 px (14 px sur la maquette mobile, 15 px sur la maquette web : règle des 16 px, revue de la PR,
   c'est la donnée lue par les membres) ; seul le titre en capitales (13 px, dès `lg`) reste un petit repère.
+- **Partager l'affiche** (KAN-16, US-15 ; maquette `mobile/04-Affiche-classement-4x5`) : « Partager » en haut à droite
+  sous `lg`, « Partager l'affiche » dès `lg` (`SharePosterButton`, à contour, 46 et 44 px de haut, relevés), qui ouvre
+  « Partager l'affiche » (`SharePosterDialog`, feuille en bas sur mobile, fenêtre centrée dès `md` ; aucune maquette pour
+  ce choix). **Option A du ticket** (décision du cadrage) : l'image est dessinée **dans le navigateur**, sans code back.
+  **Une affiche par classement** (décision du cadrage) : « Présence · Top 7 » ou « Animation · Top 3 » en haut de la
+  fenêtre (l'onglet affiché sous `lg`, la présence dès `lg`), aperçu, puis « Partager » (feuille de partage de l'appareil,
+  `navigator.share` avec le fichier, affiché seulement si l'appareil accepte les fichiers) et « Télécharger » (PNG,
+  `classement-presence-top-7.png`, `classement-animation-top-3.png`, toast « Affiche téléchargée. »). Un partage refusé
+  par l'appareil retombe sur le téléchargement ; la feuille fermée sans choix ne fait rien.
+- **Dessin** (`poster.ts`, `renderRankingPoster`) : canvas de 1080 × 1350 px (4:5), positions relevées sur la maquette
+  (1620 × 2025 px) et mises à l'échelle : fond bleu nuit `#172b52`, logo et « Chorale Francophone Faravohitra »,
+  « DEPUIS JANVIER 2023 » doré espacé (lettre par lettre : `letterSpacing` du canvas n'est pas lu partout), titre « Top 7 de
+  la présence » ou « Top 3 de l'animation », lignes espacées de 141 px (pastilles or, argent, bronze pour le podium, prénom
+  en gras et nom, total à droite, filets), monogramme en filigrane (logo à 14 %), « Merci pour votre fidélité ! » ou
+  « … engagement ! » en italique doré. Les couleurs sont celles du fichier (comme la diapositive du PPTX), pas celles du
+  thème : fond, texte et doré lus dans les tokens `slide` (voir « Thème et charte graphique »). Les polices sont chargées
+  avant le dessin (`document.fonts.load`) ; une police introuvable (liste vide) arrête le dessin, l'aperçu affiche
+  « Impossible de créer l'affiche. » au lieu d'une affiche dégradée (revue de la PR) ; la police du calque SVG est téléchargée une fois, et redemandée si ce
+  téléchargement a échoué (une 404 est refusée, revue de la PR). **Chiffres alignés** : Cormorant Garamond
+  dessine par défaut des chiffres elzéviriens et un canvas ne sait pas choisir `lining-nums` : le titre et les rangs sont
+  posés par un **calque SVG** qui embarque la police (`cormorant-garamond-latin-600-normal.woff2` en base64, une image SVG
+  ne voyant pas les polices de la page). Nom trop long coupé avec « … » avant le total.
+- **iOS** : `navigator.share` doit partir pendant le geste. L'image est donc dessinée dès l'ouverture de la fenêtre
+  (`useRankingPoster`, requête locale `attendanceKeys.poster(...)`, `networkMode: 'always'`, gardée une minute tant que le
+  classement ne change pas ; pendant un nouveau dessin du même classement, l'image précédente reste affichée,
+  estompée, et « Partager » et « Télécharger » attendent la nouvelle, la précédente ne correspondant plus au classement
+  chargé (`isPlaceholderData`) ; `placeholderData` compare le `type` porté par l'affiche, jamais l'affiche d'un autre
+  classement),
+  et « Partager » envoie le fichier déjà prêt. Le rendu renvoie le classement, le PNG et une adresse `data:` pour
+  l'aperçu (pas d'`URL.createObjectURL` : sous `StrictMode`, l'effet rejoué libérait l'adresse et cassait l'aperçu ;
+  revue de la PR).
+- **États de l'aperçu** (revue de la PR) : « Chargement du classement… », « Classement indisponible : réessayez depuis
+  l'écran des classements. » (le bouton reçoit les requêtes des deux classements, pas seulement leurs données),
+  « Aucun membre classé : pas d'affiche à partager. », « Création de l'affiche… » ou « Impossible de créer l'affiche. ».
+  Une seule région `role="status"`, toujours montée, porte ces messages (visible sans image, `sr-only` avec l'image) :
+  une région qui apparaît déjà remplie n'est souvent pas annoncée ; l'échec du dessin passe par une alerte (revue de la
+  PR). Un échec du partage ou du téléchargement ouvre un toast d'erreur au lieu d'un rejet silencieux. Le calque SVG
+  échappe aussi les guillemets (`escapeXml`, texte et couleur des attributs).
 - **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
-  au-dessus des classements ; le bouton « Partager » (KAN-16) arrive avec son ticket.
+  au-dessus des classements ; fenêtre « Partager l'affiche » (choix de l'affiche et aperçu) ajoutée avant le partage ;
+  libellé du bouton web en 16 px (15 px sur la maquette).
 - **Vérifié contre le vrai back** (branches `feature/kan-3-classement-presence`, base de dev, données de démonstration,
   compte admin) à 1440 et 390 px, en clair et en sombre : sept rangs, égalités à 29 présences rangées par nom
   (« Élysée » avant « Randrianarisoa »), positions relevées dans le DOM à 1 px des maquettes (podium, marches, liste,
@@ -1639,6 +1682,12 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   (4, 3 et 2 animations) ; compte membre (jeton de test supprimé ensuite) : ligne en lecture seule sans « Modifier », et
   aucune ligne sur une messe sans animateur. **Non vérifié** à l'écran : les toasts 403, 404 et 422 (couverts par les
   tests du back), un lecteur d'écran réel.
+- **Vérifié contre le vrai back** (KAN-16, branche `feature/kan-16-affiche-classement`, base de dev, compte admin) à 390 et
+  1440 px : bouton à la place de la maquette (1 px en hauteur), aperçu des deux affiches, positions de l'image relevées à
+  5 px au plus de la maquette (sur 1620 px de large : titre, pastilles, rangs, noms), chiffres alignés, téléchargement
+  intercepté dans la page (`classement-animation-top-3.png`, rien d'enregistré) et toast. **Non vérifié** : la feuille de
+  partage d'un vrai téléphone (le navigateur intégré n'accepte pas les fichiers : seul « Télécharger » s'y affiche), Safari
+  (calque SVG sur le canvas).
 
 ## Docker
 
@@ -1792,5 +1841,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-26 : Top 3 de l'animation (onglet mobile, carte web) et animateurs d'une messe dans la composition, voir
      « Classements » et « Composition d'une messe »
    - [x] KAN-22 : historique de présence du membre, ouvert depuis le Profil, voir « Historique de présence »
+   - [x] KAN-16 : affiches à partager (Top 7 de la présence, Top 3 de l'animation), dessinées dans le navigateur, voir
+     « Classements »
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni
      l'un ni l'autre)
