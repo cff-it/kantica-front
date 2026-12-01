@@ -164,11 +164,15 @@ type SerifText = {
   anchor: 'start' | 'middle';
 };
 
+// Texte ou valeur d'attribut du calque SVG : les guillemets aussi, la valeur
+// d'un attribut étant entre guillemets (revue de la PR).
 function escapeXml(text: string): string {
   return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
 }
 
 async function drawSerifTexts(
@@ -180,7 +184,7 @@ async function drawSerifTexts(
   const elements = texts
     .map(
       ({ text, x, y, size, color, anchor }) =>
-        `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}">${escapeXml(text)}</text>`,
+        `<text x="${x}" y="${y}" font-size="${size}" fill="${escapeXml(color)}" text-anchor="${anchor}">${escapeXml(text)}</text>`,
     )
     .join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SOURCE_WIDTH}" height="${height}" viewBox="0 0 ${SOURCE_WIDTH} ${height}"><style>${fontFace}text{font-family:PosterSerif;font-weight:600;font-variant-numeric:lining-nums;}</style>${elements}</svg>`;

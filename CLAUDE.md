@@ -1603,7 +1603,10 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
 - **États de l'aperçu** (revue de la PR) : « Chargement du classement… », « Classement indisponible : réessayez depuis
   l'écran des classements. » (le bouton reçoit les requêtes des deux classements, pas seulement leurs données),
   « Aucun membre classé : pas d'affiche à partager. », « Création de l'affiche… » ou « Impossible de créer l'affiche. ».
-  Un échec du partage ou du téléchargement ouvre un toast d'erreur au lieu d'un rejet silencieux.
+  Une seule région `role="status"`, toujours montée, porte ces messages (visible sans image, `sr-only` avec l'image) :
+  une région qui apparaît déjà remplie n'est souvent pas annoncée ; l'échec du dessin passe par une alerte (revue de la
+  PR). Un échec du partage ou du téléchargement ouvre un toast d'erreur au lieu d'un rejet silencieux. Le calque SVG
+  échappe aussi les guillemets (`escapeXml`, texte et couleur des attributs).
 - **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
   au-dessus des classements ; fenêtre « Partager l'affiche » (choix de l'affiche et aperçu) ajoutée avant le partage ;
   libellé du bouton web en 16 px (15 px sur la maquette).

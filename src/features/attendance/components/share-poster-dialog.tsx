@@ -138,6 +138,17 @@ function SharePosterContent({
       ? "Classement indisponible : réessayez depuis l'écran des classements."
       : 'Chargement du classement…';
   const failed = poster.isError || (!ranking && query.isError);
+  // Une seule région `status`, toujours montée, dont le texte change : une
+  // région qui apparaît déjà remplie n'est souvent pas annoncée par les
+  // lecteurs d'écran (revue de la PR). Visible tant que l'image n'est pas là ;
+  // un échec passe par une alerte.
+  const statusText = failed
+    ? ''
+    : poster.data
+      ? stale
+        ? "Création de l'affiche…"
+        : ''
+      : status;
 
   return (
     <>
@@ -150,29 +161,28 @@ function SharePosterContent({
       />
       <div className="mx-auto flex aspect-4/5 w-full max-w-72 items-center justify-center overflow-hidden rounded-xl bg-slide text-center md:max-w-80">
         {poster.data ? (
-          <>
-            <img
-              src={poster.data.previewUrl}
-              alt={`Affiche : ${title}`}
-              className={cn(
-                'size-full object-cover transition-opacity',
-                stale && 'opacity-50',
-              )}
-            />
-            {stale ? (
-              <p role="status" className="sr-only">
-                Création de l&apos;affiche…
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <p
-            role={failed ? 'alert' : 'status'}
-            className="px-6 text-slide-foreground"
-          >
+          <img
+            src={poster.data.previewUrl}
+            alt={`Affiche : ${title}`}
+            className={cn(
+              'size-full object-cover transition-opacity',
+              stale && 'opacity-50',
+            )}
+          />
+        ) : null}
+        {failed ? (
+          <p role="alert" className="px-6 text-slide-foreground">
             {status}
           </p>
-        )}
+        ) : null}
+        <p
+          role="status"
+          className={
+            poster.data || failed ? 'sr-only' : 'px-6 text-slide-foreground'
+          }
+        >
+          {statusText}
+        </p>
       </div>
       <div className="flex flex-col gap-3 md:flex-row-reverse">
         {canShare ? (
