@@ -1728,7 +1728,8 @@ Aucune variable `VITE_*` : l'URL de l'API est relative (`/api`), donc identique 
 ### Préprod Railway
 
 Le service `kantica-front` du projet Railway `kantica` (environnement `preprod`) se construit avec
-`Dockerfile.railway`, pas avec le `Dockerfile` racine, et suit la branche `develop`.
+`Dockerfile.railway`, pas avec le `Dockerfile` racine, et reçoit chaque commit de `develop` par la CI (voir
+« Déploiement automatique »).
 
 - `nginx.railway.conf` reprend `nginx.conf` : **toute modification de l'un est à reporter dans l'autre**. Seul le
   proxy de l'API diffère : le back est résolu à chaque requête (`resolver` + variable), car son adresse privée
@@ -1737,6 +1738,50 @@ Le service `kantica-front` du projet Railway `kantica` (environnement `preprod`)
 - Pas de montage de cache npm dans ce Dockerfile : Railway impose un identifiant de cache par service.
 
 Vérifié en local (image construite, SPA servie, connexion à travers le proxy, reprise après redémarrage du back).
+
+#### Déploiement automatique
+
+Chaque push sur `develop`, donc chaque PR fusionnée, déploie la préprod : workflow `.github/workflows/deploy.yml`
+(« Déploiement »), qui attend que la CI du même commit (`ci.yml` : `build`) soit verte. Une PR ouverte, un push sur une
+autre branche ou une CI en échec ne déploient rien.
+
+- **Pourquoi un workflow et non Railway** : l'application GitHub de Railway n'est pas installée sur l'organisation
+  `cff-it` (constaté le 1er décembre 2026 : « Could not load branches » dans les réglages du service, aucune branche
+  reliée à `preprod`). Railway n'est donc prévenu d'aucun push : chaque déploiement était lancé à la main, et `develop`
+  avançait sans la préprod (11 PR de retard ce jour-là). L'installer demande l'accord d'un propriétaire de
+  l'organisation ; il faudrait alors retirer ce workflow, sinon chaque commit serait déployé deux fois.
+- Une fois la CI verte, le job envoie le commit avec la CLI Railway (`railway up`, version figée dans le workflow), puis
+  attend que la préprod serve ce commit. Il échoue si la construction échoue, ou si l'ancienne version est encore en
+  ligne après 10 minutes : **un workflow « Déploiement » rouge sur `develop` veut dire que la préprod n'est pas à
+  jour**.
+- Une exécution à la fois, jamais interrompue : un push plus récent attend la fin du déploiement en cours, puis
+  remplace ceux qui attendent derrière lui. Une CI annulée ne déploie rien : remplacée par un push plus récent, ce
+  n'est pas un échec (le job de déploiement est ignoré, l'exécution du push suivant s'en charge) ; annulée alors que
+  le commit est toujours le dernier de la branche, le workflow passe au rouge. Cas limite : GitHub ne garde qu'une
+  exécution en attente, donc trois push rapprochés dont le dernier a une CI rouge laissent la préprod sur le premier,
+  sans déployer le deuxième, pourtant vert ; l'exécution rouge du dernier le signale.
+- `https://kantica-front-preprod.up.railway.app/version.txt` donne le commit en ligne (première ligne) et l'exécution
+  du workflow qui l'a déployé (seconde ligne, différente à chaque relance : le contrôle compare les deux). Le fichier
+  est écrit par le job dans `public/` (copié par Vite dans `dist/`) : il n'est pas dans le dépôt. Sans lui (image
+  construite autrement), nginx répond `index.html` à cette adresse (fallback SPA) : seul le contenu fait foi, pas le
+  code 200.
+- Secret de dépôt `RAILWAY_TOKEN` : jeton de projet Railway limité à l'environnement `preprod` (Project Settings >
+  Tokens). Pour le remplacer : `gh secret set RAILWAY_TOKEN --repo cff-it/kantica-front`.
+- `.railwayignore` laisse `kantica-maquettes/` (18 Mo) hors de l'envoi : les maquettes ne servent pas à l'image.
+- Redéployer sans nouveau commit : relancer la dernière exécution du workflow « Déploiement » sur `develop`.
+- **Ne pas déplacer ce job dans `ci.yml`, et ne modifier `ci.yml` qu'en connaissance de cause** : l'action de revue
+  Claude s'arrête sans rien publier, job vert, dès que le `ci.yml` de la PR diffère de celui de la branche par défaut
+  (`main`) : « Workflow validation failed. The workflow file must exist and have identical content to the version on
+  the repository's default branch ». Tant que `develop` et `main` n'ont pas le même `ci.yml`, aucune PR vers `develop`
+  n'est relue. Constaté côté back : `ci.yml` y a différé du 28 novembre à la livraison du 29 novembre sur `main`, et
+  la PR 23 du back, ouverte entre les deux, n'a reçu aucune revue. Un fichier de workflow à part n'a pas cet effet, et
+  un workflow déclenché par `push` est lu dans le commit poussé : il fonctionne sur `develop` sans attendre `main`.
+
+**Vérifié** (1er décembre 2026, sur une branche d'essai sans PR) : déploiement complet (CI attendue, envoi, préprod
+servant le commit poussé moins de 3 minutes après le push), arrêt du job sans le secret (« Invalid RAILWAY_TOKEN »),
+attente de la CI essayée sur des commits réels et sur des états simulés (verte, en échec, annulée, expirée,
+introuvable, jamais terminée). **Non vérifié** à ce stade : le déclenchement par une fusion dans `develop`, une
+relance, deux push rapprochés.
 
 ## Commandes
 
