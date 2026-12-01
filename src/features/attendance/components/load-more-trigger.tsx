@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -7,6 +7,9 @@ type LoadMoreTriggerProps = {
   // La dernière page suivante a échoué : plus de chargement automatique.
   failed: boolean;
   onLoadMore: () => void;
+  // Chargement demandé pendant que le bouton a le focus (clavier, lecteur
+  // d'écran) : la page peut ensuite donner le focus à la suite.
+  onFocusedLoad?: () => void;
 };
 
 // Bas de l'historique (KAN-22) : « Chargement des pages suivantes au
@@ -15,19 +18,31 @@ type LoadMoreTriggerProps = {
 // pour le clavier et les lecteurs d'écran. Après un échec, l'observateur
 // s'arrête : seul un appui sur « Réessayer » relance le chargement, sinon la
 // requête repartirait en boucle tant que le réseau ou le back sont en panne
-// (revue de la PR).
+// (revue de la PR). Pendant le chargement, le bouton est `aria-disabled` et
+// non `disabled` : un bouton désactivé perd le focus du clavier, qui
+// retomberait sur la page ; un appui est alors ignoré (revue de la PR).
 export function LoadMoreTrigger({
   loading,
   failed,
   onLoadMore,
+  onFocusedLoad,
 }: LoadMoreTriggerProps) {
   const ref = useRef<HTMLButtonElement>(null);
-  // Dernière fonction reçue, lue par l'observateur sans le recréer.
-  const onLoadMoreRef = useRef(onLoadMore);
+  // Dernières fonctions reçues, lues par l'observateur sans le recréer.
+  const handlersRef = useRef({ onLoadMore, onFocusedLoad });
 
   useEffect(() => {
-    onLoadMoreRef.current = onLoadMore;
-  }, [onLoadMore]);
+    handlersRef.current = { onLoadMore, onFocusedLoad };
+  }, [onLoadMore, onFocusedLoad]);
+
+  // Lance le chargement, et prévient la page si le bouton a le focus.
+  const load = useCallback(() => {
+    if (document.activeElement === ref.current) {
+      handlersRef.current.onFocusedLoad?.();
+    }
+
+    handlersRef.current.onLoadMore();
+  }, []);
 
   useEffect(() => {
     const element = ref.current;
@@ -44,7 +59,7 @@ export function LoadMoreTrigger({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          onLoadMoreRef.current();
+          load();
         }
       },
       { rootMargin: '200px' },
@@ -53,7 +68,7 @@ export function LoadMoreTrigger({
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [loading, failed]);
+  }, [loading, failed, load]);
 
   return (
     <div className="flex justify-center pt-2">
@@ -61,10 +76,15 @@ export function LoadMoreTrigger({
         ref={ref}
         type="button"
         variant="outline"
-        disabled={loading}
+        data-load-more
+        aria-disabled={loading || undefined}
         aria-busy={loading || undefined}
-        onClick={onLoadMore}
-        className="h-11 rounded-xl px-5 text-base font-semibold"
+        onClick={() => {
+          if (!loading) {
+            load();
+          }
+        }}
+        className="h-11 rounded-xl px-5 text-base font-semibold aria-disabled:opacity-50"
       >
         {loading
           ? 'Chargement…'

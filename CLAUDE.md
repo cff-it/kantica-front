@@ -1018,15 +1018,19 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   « Présent » (`attendance-present`) ou « Absent » (`attendance-absent`), 30 px de haut sous `lg`, 26 px dès `lg`.
 - **Pages suivantes au défilement** (`LoadMoreTrigger`) : le bouton « Afficher les événements précédents » charge la
   page suivante dès qu'il approche de l'écran (IntersectionObserver, 200 px d'avance) et reste un vrai bouton pour le
-  clavier ; il disparaît à la dernière page. Erreur de la page suivante : message sous la liste, et l'observateur
+  clavier ; il disparaît à la dernière page. Pendant le chargement, il est `aria-disabled` et non `disabled` (un bouton
+  désactivé perd le focus du clavier) et ignore les appuis ; si la suite a été demandée pendant qu'il avait le focus, le
+  focus passe ensuite à la première ligne chargée (`useFirstNewRowFocus`, lignes en `tabIndex={-1}` avec
+  `data-history-row`) : la lecture continue là, et le focus ne retombe pas sur la page quand le bouton disparaît
+  (revue de la PR). Erreur de la page suivante : message sous la liste, et l'observateur
   s'arrête (le bouton devient « Réessayer ») pour ne pas relancer la requête en boucle (revue de la PR). Rechargement en
   échec avec une liste en cache (après une saisie) : alerte « Impossible de mettre à jour l'historique. » avec
   « Réessayer », la liste reste affichée ; pas quand seule la page suivante a échoué (`isRefetchError` est vrai aussi
   dans ce cas, revue de la PR). Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
   enregistrée pour l'instant. » Une saisie faite entre deux pages peut décaler la liste : les lignes sont dédoublonnées
   par identifiant puis triées, sinon deux événements saisis entre deux chargements mêlaient les mois (deux groupes
-  « NOVEMBRE 2026 », reproduit avec une page 2 simulée, revue de la PR). Une invalidation recharge toutes les pages déjà lues, l'une après l'autre (comportement de
-  `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
+  « NOVEMBRE 2026 », reproduit avec une page 2 simulée, revue de la PR). Une invalidation recharge toutes les pages
+  déjà lues, l'une après l'autre (comportement de `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
 - **Tokens** (relevés sur les maquettes, sombre dérivé) : `attendance-summary` (`#f1f5fc`), `attendance-present`
   (`#e4ecfa` / `#234a8f`), `attendance-absent` (`#f2f3f5` / `#5f6675`).
 - **Mesures relevées sur les PNG** (canvas) : mobile, titre à 1 px, carte du résumé (20 à 370 px, 74 px de haut, à 12 px

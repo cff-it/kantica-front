@@ -9,6 +9,7 @@ import { AttendanceHistoryList } from '../components/attendance-history-list';
 import { AttendanceHistorySummary } from '../components/attendance-history-summary';
 import { LoadMoreTrigger } from '../components/load-more-trigger';
 import { useAttendanceHistory } from '../hooks/use-attendance-history';
+import { useFirstNewRowFocus } from '../hooks/use-first-new-row-focus';
 
 // « Mon historique de présence » (`/profile/attendances`, KAN-22, US-12),
 // ouvert depuis le Profil, pour tous les rôles (maquettes
@@ -19,6 +20,7 @@ export function AttendanceHistoryPage() {
   const history = useAttendanceHistory();
   const items = history.data?.items ?? [];
   const meta = history.data?.meta;
+  const rowFocus = useFirstNewRowFocus(items);
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
@@ -95,13 +97,14 @@ export function AttendanceHistoryPage() {
               Aucune présence enregistrée pour l&apos;instant.
             </p>
           ) : (
-            <AttendanceHistoryList items={items} />
+            <AttendanceHistoryList items={items} listRef={rowFocus.listRef} />
           )}
           {history.hasNextPage ? (
             <LoadMoreTrigger
               loading={history.isFetchingNextPage}
               failed={history.isFetchNextPageError}
               onLoadMore={() => void history.fetchNextPage()}
+              onFocusedLoad={rowFocus.expectNewRows}
             />
           ) : null}
           {history.isFetchNextPageError ? (

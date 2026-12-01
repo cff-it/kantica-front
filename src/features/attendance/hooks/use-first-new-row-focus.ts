@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useRef } from 'react';
+
+// Focus après « Afficher les événements précédents » (KAN-22) : quand la page
+// suivante a été demandée pendant que le bouton avait le focus (clavier,
+// lecteur d'écran), le focus passe à la première ligne chargée, d'où la
+// lecture continue. À la dernière page, le bouton disparaît : le focus ne
+// retombe pas sur la page (revue de la PR). Les lignes de la liste portent
+// `data-history-row` (identifiant de l'événement) et `tabIndex={-1}`.
+export function useFirstNewRowFocus(items: { id: number }[]) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef(items);
+  // Lignes affichées au moment de la demande ; `null` sans demande en cours.
+  const knownIdsRef = useRef<Set<number> | null>(null);
+
+  useEffect(() => {
+    itemsRef.current = items;
+    const known = knownIdsRef.current;
+
+    if (!known) {
+      return;
+    }
+
+    const firstNew = items.find((item) => !known.has(item.id));
+
+    if (!firstNew) {
+      return;
+    }
+
+    knownIdsRef.current = null;
+    const active = document.activeElement;
+
+    // Le focus est allé ailleurs pendant le chargement : il y reste.
+    if (
+      active &&
+      active !== document.body &&
+      !active.hasAttribute('data-load-more')
+    ) {
+      return;
+    }
+
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-history-row="${firstNew.id}"]`)
+      ?.focus();
+  }, [items]);
+
+  const expectNewRows = useCallback(() => {
+    knownIdsRef.current = new Set(itemsRef.current.map((item) => item.id));
+  }, []);
+
+  return { listRef, expectNewRows };
+}
