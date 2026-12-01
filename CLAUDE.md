@@ -999,8 +999,9 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   les 10 derniers) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7).
 - **Données** : `useAttendanceHistory` (`useInfiniteQuery`, `attendanceKeys.history()`, 20 par page, `networkMode:
   'always'`) ; une saisie des présences le recharge (`useRecordEventAttendances`).
-- **En-tête** : retour au Profil (chevron seul sous `lg`, « ‹ Mon profil » dès `lg`, nom accessible « Retour au
-  profil »), titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
+- **En-tête** : retour au Profil (chevron seul sous `lg`, « ‹ Mon profil » dès `lg` ; nom accessible « Mon profil »
+  dans les deux cas, le texte étant masqué visuellement sous `lg` : une commande vocale le trouve, revue de la PR),
+  titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
 - **Résumé** (`AttendanceHistorySummary`) : carte « 8/10 présences sur les 10 derniers événements » (fond
   `attendance-summary`, chiffre en Cormorant bleu, `getHistorySummaryLabel` accorde le texte : « 2/3 … sur les 3 derniers
   événements », « … sur le dernier événement ») ; dès `lg`, une seconde carte « 149 présences depuis janvier 2023 »
@@ -1016,7 +1017,9 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   s'arrête (le bouton devient « Réessayer ») pour ne pas relancer la requête en boucle (revue de la PR). Rechargement en
   échec avec une liste en cache (après une saisie) : alerte « Impossible de mettre à jour l'historique. » avec
   « Réessayer », la liste reste affichée. Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
-  enregistrée pour l'instant. »
+  enregistrée pour l'instant. » Une saisie faite entre deux pages peut décaler la liste : les lignes sont dédoublonnées
+  par identifiant. Une invalidation recharge toutes les pages déjà lues, l'une après l'autre (comportement de
+  `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
 - **Tokens** (relevés sur les maquettes, sombre dérivé) : `attendance-summary` (`#f1f5fc`), `attendance-present`
   (`#e4ecfa` / `#234a8f`), `attendance-absent` (`#f2f3f5` / `#5f6675`).
 - **Mesures relevées sur les PNG** (canvas) : mobile, titre à 1 px, carte du résumé (20 à 370 px, 74 px de haut, à 12 px

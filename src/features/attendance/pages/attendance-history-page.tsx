@@ -17,22 +17,28 @@ import { useAttendanceHistory } from '../hooks/use-attendance-history';
 // présence, chargés page par page au défilement.
 export function AttendanceHistoryPage() {
   const history = useAttendanceHistory();
-  const items = history.data?.pages.flatMap((page) => page.data) ?? [];
+  // Une saisie faite entre deux pages peut décaler la liste : une ligne déjà
+  // chargée reviendrait dans la page suivante. Chaque événement n'est gardé
+  // qu'une fois (revue de la PR).
+  const items = uniqueById(
+    history.data?.pages.flatMap((page) => page.data) ?? [],
+  );
   const meta = history.data?.pages[0]?.meta;
 
   return (
     <div className="space-y-6 px-1 lg:px-0">
       <header>
         <div className="-mt-3 lg:-mt-3.5">
+          {/* Nom accessible « Mon profil », le texte affiché dès `lg` (masqué
+              visuellement sous `lg`, où seul le chevron s'affiche) : une
+              commande vocale qui dit « Mon profil » trouve le lien (revue de
+              la PR). */}
           <Link
             to={paths.profile}
-            aria-label="Retour au profil"
             className="-ml-2 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <ChevronLeft aria-hidden className="size-6 text-foreground lg:size-5 lg:text-link" />
-            <span aria-hidden className="max-lg:hidden">
-              Mon profil
-            </span>
+            <span className="max-lg:sr-only">Mon profil</span>
           </Link>
         </div>
         <h1 className="mt-1 text-[32px] leading-tight lg:-mt-2 lg:text-4xl lg:leading-tight">
@@ -110,4 +116,18 @@ export function AttendanceHistoryPage() {
       )}
     </div>
   );
+}
+
+function uniqueById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>();
+
+  return items.filter((item) => {
+    if (seen.has(item.id)) {
+      return false;
+    }
+
+    seen.add(item.id);
+
+    return true;
+  });
 }
