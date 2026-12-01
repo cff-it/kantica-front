@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import {
+  AttendanceHistoryPage,
   AttendanceOverviewPage,
   AttendanceRankingsPage,
   EventAttendancesPage,
@@ -284,6 +285,12 @@ export const router = createBrowserRouter([
             path: paths.profile,
             element: <ProfilePage />,
             handle: { title: 'Mon profil' },
+          },
+          {
+            // « Mon historique de présence » (KAN-22), tous les rôles.
+            path: paths.attendanceHistory,
+            element: <AttendanceHistoryPage />,
+            handle: { title: 'Mon historique de présence' },
           },
           {
             // « Modifier ma fiche » d'un compte actif. Pas encore de lien

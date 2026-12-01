@@ -89,6 +89,88 @@ export function getEventDateParts(value: string): {
   };
 }
 
+const monthFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: CHOIR_TIME_ZONE,
+  month: 'long',
+  year: 'numeric',
+});
+
+// Historique de présence (KAN-22), date d'une ligne web : « sam. 7 nov. », à
+// l'heure de la chorale.
+export function formatHistoryDate(value: string): string {
+  return dateBlockFormatter.format(new Date(value));
+}
+
+// Éléments gardés une seule fois par identifiant, dans l'ordre (le premier
+// gagne) : une saisie faite entre deux pages de l'historique peut décaler la
+// liste, et une ligne déjà chargée reviendrait dans la page suivante (revue de
+// la PR).
+export function uniqueById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>();
+
+  return items.filter((item) => {
+    if (seen.has(item.id)) {
+      return false;
+    }
+
+    seen.add(item.id);
+
+    return true;
+  });
+}
+
+// Lignes de l'historique du plus récent au plus ancien, dans l'ordre du back
+// (date, puis identifiant) : des pages chargées à des moments différents
+// peuvent se recouper dans le désordre (événements saisis entre deux
+// chargements), et la liste mêlerait alors les mois (revue de la PR).
+export function sortHistoryByMostRecent<
+  T extends { id: number; date_start: string },
+>(items: T[]): T[] {
+  return [...items].sort(
+    (a, b) =>
+      Date.parse(b.date_start) - Date.parse(a.date_start) || b.id - a.id,
+  );
+}
+
+export type HistoryMonth<T> = {
+  // « octobre 2026 » (affiché en capitales).
+  label: string;
+  items: T[];
+};
+
+// Lignes de l'historique groupées par mois, à l'heure de la chorale, dans
+// l'ordre reçu (du plus récent au plus ancien). Un seul groupe par mois, même
+// si la liste reçue les mêlait : le libellé sert de clé à la liste (revue de
+// la PR).
+export function groupHistoryByMonth<T extends { date_start: string }>(
+  items: T[],
+): HistoryMonth<T>[] {
+  const groups = new Map<string, HistoryMonth<T>>();
+
+  for (const item of items) {
+    const label = monthFormatter.format(new Date(item.date_start));
+    const group = groups.get(label);
+
+    if (group) {
+      group.items.push(item);
+    } else {
+      groups.set(label, { label, items: [item] });
+    }
+  }
+
+  return [...groups.values()];
+}
+
+// Résumé de l'historique : « présences sur les 10 derniers événements »,
+// accordé au nombre (« présence sur le dernier événement »).
+export function getHistorySummaryLabel(present: number, events: number): string {
+  const presences = present > 1 ? 'présences' : 'présence';
+
+  return events > 1
+    ? `${presences} sur les ${events} derniers événements`
+    : `${presences} sur le dernier événement`;
+}
+
 // « 15 h 00 » (« 9 h 00 » le matin), à l'heure de la chorale.
 export function formatEventTime(value: string): string {
   const parts = timeFormatter.formatToParts(new Date(value));

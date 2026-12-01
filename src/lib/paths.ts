@@ -45,6 +45,9 @@ export const paths = {
   profile: '/profile',
   // « Modifier ma fiche » d'un compte actif (voir `RequireAuth` dans le routeur).
   profileEdit: '/profile/edit',
+  // « Mon historique de présence » (KAN-22), ouvert depuis le Profil : sous
+  // `profile`, pour que l'onglet Profil reste actif.
+  attendanceHistory: '/profile/attendances',
   // Choix de l'événement dont on saisit les présences, et création d'un
   // événement (KAN-12, secrétaire et admin) : ouvert depuis « Présences et
   // Classements ». Sous `rankings`, pour que l'onglet reste actif.
