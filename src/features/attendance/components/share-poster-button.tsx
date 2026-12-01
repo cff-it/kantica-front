@@ -1,3 +1,4 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Share } from 'lucide-react';
 import { useState } from 'react';
 
@@ -9,7 +10,7 @@ import { SharePosterDialog } from './share-poster-dialog';
 
 type SharePosterButtonProps = {
   initialType: PosterType;
-  rankings: Record<PosterType, Ranking | undefined>;
+  rankings: Record<PosterType, UseQueryResult<Ranking>>;
 };
 
 // Bouton de l'en-tête des classements (KAN-16) : « Partager » sous `lg`,

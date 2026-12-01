@@ -50,8 +50,8 @@ export function AttendanceRankingsPage() {
           <SharePosterButton
             initialType={tab}
             rankings={{
-              attendance: presenceRanking.data,
-              animation: animationRanking.data,
+              attendance: presenceRanking,
+              animation: animationRanking,
             }}
           />
         }

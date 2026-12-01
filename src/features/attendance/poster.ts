@@ -257,7 +257,16 @@ function drawRow(
       };
 }
 
-// Dessine l'affiche d'un classement et la renvoie en PNG.
+// L'affiche dessinée : le fichier PNG (partage, téléchargement) et son
+// adresse `data:` pour l'aperçu. Une adresse `data:` n'a pas à être libérée,
+// contrairement à `URL.createObjectURL` (revue de la PR : sous `StrictMode`,
+// l'adresse libérée par un effet rejoué cassait l'aperçu).
+export type RenderedPoster = {
+  blob: Blob;
+  previewUrl: string;
+};
+
+// Dessine l'affiche d'un classement.
 export async function renderRankingPoster({
   type,
   entries,
@@ -267,7 +276,7 @@ export async function renderRankingPoster({
   entries: RankingEntry[];
   // Début de la période (`meta.since`) : « DEPUIS JANVIER 2023 ».
   since: string;
-}): Promise<Blob> {
+}): Promise<RenderedPoster> {
   const [image] = await Promise.all([loadImage(logo), loadPosterFonts()]);
   const canvas = document.createElement('canvas');
   canvas.width = POSTER_WIDTH;
@@ -329,13 +338,17 @@ export async function renderRankingPoster({
   context.font = `italic 600 68px ${HEADING}`;
   context.fillText(text.thanks, LEFT, 1910.5);
 
-  return new Promise((resolve, reject) => {
+  const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new Error("L'affiche n'a pas pu être créée.")),
+      (result) =>
+        result
+          ? resolve(result)
+          : reject(new Error("L'affiche n'a pas pu être créée.")),
       'image/png',
     );
   });
+
+  return { blob, previewUrl: canvas.toDataURL('image/png') };
 }
 
 // Partage l'image par la feuille de partage de l'appareil quand elle accepte

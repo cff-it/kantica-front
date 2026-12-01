@@ -1,3 +1,4 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Download, Share } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -34,7 +35,10 @@ type SharePosterDialogProps = {
   // Affiche choisie à l'ouverture : l'onglet affiché sous `lg`, la présence
   // dès `lg`.
   initialType: PosterType;
-  rankings: Record<PosterType, Ranking | undefined>;
+  // Les deux classements de l'écran, avec leur état : l'aperçu distingue un
+  // classement en chargement ou indisponible du dessin en cours (revue de la
+  // PR).
+  rankings: Record<PosterType, UseQueryResult<Ranking>>;
 };
 
 // « Partager l'affiche » (KAN-16) : feuille en bas sur mobile, fenêtre centrée
@@ -75,12 +79,15 @@ function SharePosterContent({
   const [type, setType] = useState<PosterType>(initialType);
   const [canShare] = useState(canSharePosterFile);
   const [sharing, setSharing] = useState(false);
-  const ranking = rankings[type];
+  const query = rankings[type];
+  const ranking = query.data;
   const poster = useRankingPoster(type, ranking);
   const title = getPosterTitle(type);
-  const empty = ranking !== undefined && ranking.data.length === 0;
-  const blob = poster.data;
+  const blob = poster.data?.blob;
 
+  // Le partage et son repli en téléchargement peuvent échouer (fichier refusé
+  // par l'appareil, navigateur) : un message plutôt qu'un rejet silencieux
+  // (revue de la PR).
   const share = async () => {
     if (!blob) {
       return;
@@ -94,10 +101,38 @@ function SharePosterContent({
       if (result === 'downloaded') {
         toast.success('Affiche téléchargée.');
       }
+    } catch {
+      toast.error("Impossible de partager l'affiche.");
     } finally {
       setSharing(false);
     }
   };
+
+  const download = () => {
+    if (!blob) {
+      return;
+    }
+
+    try {
+      downloadBlob(blob, getPosterFileName(type));
+      toast.success('Affiche téléchargée.');
+    } catch {
+      toast.error("Impossible de télécharger l'affiche.");
+    }
+  };
+
+  // Message de l'aperçu tant que l'image n'est pas là : classement en
+  // chargement, indisponible ou vide, dessin en cours ou en échec.
+  const status = ranking
+    ? ranking.data.length === 0
+      ? "Aucun membre classé : pas d'affiche à partager."
+      : poster.isError
+        ? "Impossible de créer l'affiche."
+        : "Création de l'affiche…"
+    : query.isError
+      ? "Classement indisponible : réessayez depuis l'écran des classements."
+      : 'Chargement du classement…';
+  const failed = poster.isError || (!ranking && query.isError);
 
   return (
     <>
@@ -109,22 +144,18 @@ function SharePosterContent({
         onChange={setType}
       />
       <div className="mx-auto flex aspect-4/5 w-full max-w-72 items-center justify-center overflow-hidden rounded-xl bg-slide text-center md:max-w-80">
-        {poster.url ? (
+        {poster.data ? (
           <img
-            src={poster.url}
+            src={poster.data.previewUrl}
             alt={`Affiche : ${title}`}
             className="size-full object-cover"
           />
         ) : (
           <p
-            role={poster.isError ? 'alert' : 'status'}
+            role={failed ? 'alert' : 'status'}
             className="px-6 text-slide-foreground"
           >
-            {empty
-              ? "Aucun membre classé : pas d'affiche à partager."
-              : poster.isError
-                ? "Impossible de créer l'affiche."
-                : "Création de l'affiche…"}
+            {status}
           </p>
         )}
       </div>
@@ -145,12 +176,7 @@ function SharePosterContent({
           type="button"
           variant={canShare ? 'outline' : 'default'}
           disabled={!blob}
-          onClick={() => {
-            if (blob) {
-              downloadBlob(blob, getPosterFileName(type));
-              toast.success('Affiche téléchargée.');
-            }
-          }}
+          onClick={download}
           className="h-12 gap-2 rounded-xl px-5 text-base font-semibold md:flex-1"
         >
           <Download aria-hidden className="size-5" />

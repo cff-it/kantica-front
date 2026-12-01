@@ -1585,8 +1585,14 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   posés par un **calque SVG** qui embarque la police (`cormorant-garamond-latin-600-normal.woff2` en base64, une image SVG
   ne voyant pas les polices de la page). Nom trop long coupé avec « … » avant le total.
 - **iOS** : `navigator.share` doit partir pendant le geste. L'image est donc dessinée dès l'ouverture de la fenêtre
-  (`useRankingPoster`, requête locale `networkMode: 'always'`, gardée tant que le classement ne change pas), et
-  « Partager » envoie le fichier déjà prêt.
+  (`useRankingPoster`, requête locale `attendanceKeys.poster(...)`, `networkMode: 'always'`, gardée une minute tant que le
+  classement ne change pas), et « Partager » envoie le fichier déjà prêt. Le rendu renvoie le PNG et une adresse `data:`
+  pour l'aperçu (pas d'`URL.createObjectURL` : sous `StrictMode`, l'effet rejoué libérait l'adresse et cassait
+  l'aperçu ; revue de la PR).
+- **États de l'aperçu** (revue de la PR) : « Chargement du classement… », « Classement indisponible : réessayez depuis
+  l'écran des classements. » (le bouton reçoit les requêtes des deux classements, pas seulement leurs données),
+  « Aucun membre classé : pas d'affiche à partager. », « Création de l'affiche… » ou « Impossible de créer l'affiche. ».
+  Un échec du partage ou du téléchargement ouvre un toast d'erreur au lieu d'un rejet silencieux.
 - **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
   au-dessus des classements ; fenêtre « Partager l'affiche » (choix de l'affiche et aperçu) ajoutée avant le partage ;
   libellé du bouton web en 16 px (15 px sur la maquette).
