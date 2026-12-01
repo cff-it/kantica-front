@@ -1593,8 +1593,10 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   ne voyant pas les polices de la page). Nom trop long coupé avec « … » avant le total.
 - **iOS** : `navigator.share` doit partir pendant le geste. L'image est donc dessinée dès l'ouverture de la fenêtre
   (`useRankingPoster`, requête locale `attendanceKeys.poster(...)`, `networkMode: 'always'`, gardée une minute tant que le
-  classement ne change pas ; pendant un nouveau dessin du même classement, l'image précédente reste affichée et
-  « Partager » actif : `placeholderData` compare le `type` porté par l'affiche, jamais l'affiche d'un autre classement),
+  classement ne change pas ; pendant un nouveau dessin du même classement, l'image précédente reste affichée,
+  estompée, et « Partager » et « Télécharger » attendent la nouvelle, la précédente ne correspondant plus au classement
+  chargé (`isPlaceholderData`) ; `placeholderData` compare le `type` porté par l'affiche, jamais l'affiche d'un autre
+  classement),
   et « Partager » envoie le fichier déjà prêt. Le rendu renvoie le classement, le PNG et une adresse `data:` pour
   l'aperçu (pas d'`URL.createObjectURL` : sous `StrictMode`, l'effet rejoué libérait l'adresse et cassait l'aperçu ;
   revue de la PR).

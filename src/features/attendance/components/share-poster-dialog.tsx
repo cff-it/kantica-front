@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { downloadBlob } from '@/lib/download-file';
+import { cn } from '@/lib/utils';
 
 import { useRankingPoster } from '../hooks/use-ranking-poster';
 import {
@@ -83,7 +84,11 @@ function SharePosterContent({
   const ranking = query.data;
   const poster = useRankingPoster(type, ranking);
   const title = getPosterTitle(type);
-  const blob = poster.data?.blob;
+  // Pendant un nouveau dessin du même classement, l'image précédente reste à
+  // l'écran, estompée, mais ne se partage pas : elle ne correspond plus au
+  // classement chargé (revue de la PR).
+  const stale = poster.isPlaceholderData;
+  const blob = stale ? undefined : poster.data?.blob;
 
   // Le partage et son repli en téléchargement peuvent échouer (fichier refusé
   // par l'appareil, navigateur) : un message plutôt qu'un rejet silencieux
@@ -145,11 +150,21 @@ function SharePosterContent({
       />
       <div className="mx-auto flex aspect-4/5 w-full max-w-72 items-center justify-center overflow-hidden rounded-xl bg-slide text-center md:max-w-80">
         {poster.data ? (
-          <img
-            src={poster.data.previewUrl}
-            alt={`Affiche : ${title}`}
-            className="size-full object-cover"
-          />
+          <>
+            <img
+              src={poster.data.previewUrl}
+              alt={`Affiche : ${title}`}
+              className={cn(
+                'size-full object-cover transition-opacity',
+                stale && 'opacity-50',
+              )}
+            />
+            {stale ? (
+              <p role="status" className="sr-only">
+                Création de l&apos;affiche…
+              </p>
+            ) : null}
+          </>
         ) : (
           <p
             role={failed ? 'alert' : 'status'}

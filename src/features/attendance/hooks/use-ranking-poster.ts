@@ -9,9 +9,10 @@ import type { Ranking } from '../types';
 // pendant le geste. Le dessin (fichier PNG et adresse `data:` de l'aperçu) est
 // gardé une minute tant que le classement ne change pas. Si le classement
 // change pendant que la fenêtre est ouverte, l'image précédente du même
-// classement reste affichée le temps du nouveau dessin : « Partager » ne se
-// désactive pas sous le doigt (revue de la PR). Pas pour un autre classement,
-// dont l'aperçu ne doit pas montrer l'affiche d'avant.
+// classement reste affichée le temps du nouveau dessin (`isPlaceholderData`) :
+// l'aperçu ne disparaît pas, et la fenêtre l'estompe sans le partager (revue
+// de la PR). Pas pour un autre classement, dont l'aperçu ne doit pas montrer
+// l'affiche d'avant.
 export function useRankingPoster(type: PosterType, ranking: Ranking | undefined) {
   const entries = ranking?.data ?? [];
   const since = ranking?.meta.since;
