@@ -1016,7 +1016,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   clavier ; il disparaît à la dernière page. Erreur de la page suivante : message sous la liste, et l'observateur
   s'arrête (le bouton devient « Réessayer ») pour ne pas relancer la requête en boucle (revue de la PR). Rechargement en
   échec avec une liste en cache (après une saisie) : alerte « Impossible de mettre à jour l'historique. » avec
-  « Réessayer », la liste reste affichée. Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
+  « Réessayer », la liste reste affichée ; pas quand seule la page suivante a échoué (`isRefetchError` est vrai aussi
+  dans ce cas, revue de la PR). Refus 403 : message sans « Réessayer ». Historique vide : « Aucune présence
   enregistrée pour l'instant. » Une saisie faite entre deux pages peut décaler la liste : les lignes sont dédoublonnées
   par identifiant. Une invalidation recharge toutes les pages déjà lues, l'une après l'autre (comportement de
   `useInfiniteQuery`, voulu : la liste affichée reste cohérente).

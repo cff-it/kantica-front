@@ -74,8 +74,10 @@ export function AttendanceHistoryPage() {
       ) : (
         <>
           {/* Rechargement en échec (après une saisie, par exemple) : la liste
-              du cache reste affichée, mais peut être périmée (revue de la PR). */}
-          {history.isRefetchError ? (
+              du cache reste affichée, mais peut être périmée (revue de la PR).
+              `isRefetchError` est vrai aussi quand seule la page suivante a
+              échoué : ce cas a son propre message sous la liste. */}
+          {history.isRefetchError && !history.isFetchNextPageError ? (
             <div
               role="alert"
               className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/40 px-4 py-3"
