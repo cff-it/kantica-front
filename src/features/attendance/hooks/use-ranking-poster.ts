@@ -7,7 +7,11 @@ import type { Ranking } from '../types';
 // Affiche d'un classement (KAN-16), dessinée dès que la fenêtre de partage
 // l'affiche : l'image est prête avant l'appui sur « Partager », que iOS exige
 // pendant le geste. Le dessin (fichier PNG et adresse `data:` de l'aperçu) est
-// gardé une minute tant que le classement ne change pas.
+// gardé une minute tant que le classement ne change pas. Si le classement
+// change pendant que la fenêtre est ouverte, l'image précédente du même
+// classement reste affichée le temps du nouveau dessin : « Partager » ne se
+// désactive pas sous le doigt (revue de la PR). Pas pour un autre classement,
+// dont l'aperçu ne doit pas montrer l'affiche d'avant.
 export function useRankingPoster(type: PosterType, ranking: Ranking | undefined) {
   const entries = ranking?.data ?? [];
   const since = ranking?.meta.since;
@@ -17,6 +21,9 @@ export function useRankingPoster(type: PosterType, ranking: Ranking | undefined)
     queryFn: () =>
       renderRankingPoster({ type, entries, since: since ?? '' }),
     enabled: since !== undefined && entries.length > 0,
+    placeholderData: (previous, previousQuery) =>
+      // Clé `['attendance', 'poster', type, since, entries]` : le type est en 4e place
+      previousQuery?.queryKey[3] === type ? previous : undefined,
     staleTime: Infinity,
     gcTime: 60_000,
     // Dessin local, sans réseau : jamais mis en pause hors ligne.
