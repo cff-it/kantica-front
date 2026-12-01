@@ -442,7 +442,11 @@ héritent de la charte sans retouche.
   sombre éclairci (`#3f9d66`, `#9068c8`, or inchangé). Ils colorent la pastille du temps liturgique d'une messe.
 - Diapositive du PPTX (KAN-5, KAN-19) : tokens `slide` (fond bleu nuit `#172B52`), `slide-foreground` (paroles blanches) et
   `slide-label` (surtitre doré `#E7C766`), relevés sur l'aperçu de la maquette 04-Previsualisation-PPTX ; ce sont les couleurs
-  du fichier, donc les mêmes en mode sombre (non redéfinis dans `.dark`). La couleur d'un thème liturgique
+  du fichier, donc les mêmes en mode sombre (non redéfinis dans `.dark`). L'affiche des classements (KAN-16) les reprend :
+  le canvas lit `--slide`, `--slide-foreground` et `--slide-label` au moment du dessin (`readSlideColors` de
+  `features/attendance/poster.ts`) ; ses autres couleurs (pastilles or, argent, bronze, totaux, filets) sont des
+  constantes relevées sur la maquette de l'affiche, **exception voulue** à la règle des tokens : elles décrivent une image
+  exportée, pas l'interface. La couleur d'un thème liturgique
   (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
   `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
@@ -1580,7 +1584,9 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   la présence » ou « Top 3 de l'animation », lignes espacées de 141 px (pastilles or, argent, bronze pour le podium, prénom
   en gras et nom, total à droite, filets), monogramme en filigrane (logo à 14 %), « Merci pour votre fidélité ! » ou
   « … engagement ! » en italique doré. Les couleurs sont celles du fichier (comme la diapositive du PPTX), pas celles du
-  thème. Les polices sont chargées avant le dessin (`document.fonts.load`). **Chiffres alignés** : Cormorant Garamond
+  thème : fond, texte et doré lus dans les tokens `slide` (voir « Thème et charte graphique »). Les polices sont chargées
+  avant le dessin (`document.fonts.load`) ; la police du calque SVG est téléchargée une fois, et redemandée si ce
+  téléchargement a échoué (une 404 est refusée, revue de la PR). **Chiffres alignés** : Cormorant Garamond
   dessine par défaut des chiffres elzéviriens et un canvas ne sait pas choisir `lining-nums` : le titre et les rangs sont
   posés par un **calque SVG** qui embarque la police (`cormorant-garamond-latin-600-normal.woff2` en base64, une image SVG
   ne voyant pas les polices de la page). Nom trop long coupé avec « … » avant le total.

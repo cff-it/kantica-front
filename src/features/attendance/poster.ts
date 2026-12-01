@@ -23,9 +23,13 @@ const SOURCE_WIDTH = 1620;
 export const POSTER_WIDTH = 1080;
 export const POSTER_HEIGHT = 1350;
 
-// Couleurs de l'image, relevées sur la maquette. Comme la diapositive du PPTX
-// (tokens `slide`), ce sont celles du fichier : elles ne suivent pas le thème
-// clair ou sombre de l'application.
+// Couleurs de l'image, relevées sur la maquette. Comme la diapositive du PPTX,
+// ce sont celles du fichier : elles ne suivent pas le thème clair ou sombre de
+// l'application. Le fond, le texte et le doré sont ceux des tokens `slide`,
+// `slide-foreground` et `slide-label` de `src/index.css`, lus au moment du
+// dessin (`readSlideColors`, revue de la PR) ; les valeurs ci-dessous ne
+// servent que si la page ne les déclare pas. Les autres couleurs sont propres
+// à l'affiche (exception à la règle des tokens, voir CLAUDE.md).
 const COLORS = {
   background: '#172b52',
   text: '#ffffff',
@@ -83,6 +87,20 @@ async function loadPosterFonts(): Promise<void> {
   ]);
 }
 
+// Fond, texte et doré de l'affiche : les tokens `slide` de la page, que le
+// canvas ne lit pas lui-même (pas de classes CSS dans un dessin).
+function readSlideColors(): Pick<typeof COLORS, 'background' | 'text' | 'gold'> {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) =>
+    styles.getPropertyValue(name).trim() || fallback;
+
+  return {
+    background: read('--slide', COLORS.background),
+    text: read('--slide-foreground', COLORS.text),
+    gold: read('--slide-label', COLORS.gold),
+  };
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -102,7 +120,14 @@ let serifFontFace: Promise<string> | undefined;
 
 function getSerifFontFace(): Promise<string> {
   serifFontFace ??= fetch(cormorantSemiBold)
-    .then((response) => response.arrayBuffer())
+    .then((response) => {
+      // Une erreur du serveur (404) ne doit pas être encodée comme la police
+      if (!response.ok) {
+        throw new Error("Police de l'affiche introuvable.");
+      }
+
+      return response.arrayBuffer();
+    })
     .then((buffer) => {
       let binary = '';
 
@@ -111,6 +136,12 @@ function getSerifFontFace(): Promise<string> {
       }
 
       return `@font-face{font-family:PosterSerif;font-weight:600;src:url(data:font/woff2;base64,${btoa(binary)}) format("woff2");}`;
+    })
+    .catch((error: unknown) => {
+      // Un échec passager (réseau) ne doit pas bloquer les dessins suivants :
+      // la police sera de nouveau demandée (revue de la PR)
+      serifFontFace = undefined;
+      throw error;
     });
 
   return serifFontFace;
@@ -196,9 +227,10 @@ function drawRow(
   context: CanvasRenderingContext2D,
   entry: RankingEntry,
   index: number,
+  palette: typeof COLORS,
 ): SerifText {
   const center = ROW_TOP + index * ROW_PITCH;
-  const medal = COLORS.medals[entry.rank - 1];
+  const medal = palette.medals[entry.rank - 1];
   context.textBaseline = 'alphabetic';
 
   if (medal) {
@@ -210,14 +242,14 @@ function drawRow(
 
   // Total à droite, puis le nom dans la place qui reste
   context.textAlign = 'right';
-  context.fillStyle = COLORS.total;
+  context.fillStyle = palette.total;
   context.font = `600 46px ${SANS}`;
   const total = String(entry.total);
   context.fillText(total, RIGHT - 2, center + 15.5);
   const nameWidth = RIGHT - 2 - context.measureText(total).width - 48 - 281;
 
   context.textAlign = 'left';
-  context.fillStyle = COLORS.text;
+  context.fillStyle = palette.text;
   const firstName = getRankingFirstName(entry);
   const lastName = getRankingLastName(entry);
   context.font = `700 56px ${SANS}`;
@@ -235,7 +267,7 @@ function drawRow(
   }
 
   // Filet sous la ligne
-  context.fillStyle = COLORS.separator;
+  context.fillStyle = palette.separator;
   context.fillRect(132, center + 69, RIGHT - 132, 3);
 
   return medal
@@ -244,7 +276,7 @@ function drawRow(
         x: 182.5,
         y: center + 20.5,
         size: 63,
-        color: COLORS.medalText,
+        color: palette.medalText,
         anchor: 'middle',
       }
     : {
@@ -252,7 +284,7 @@ function drawRow(
         x: 181,
         y: center + 21,
         size: 65,
-        color: COLORS.rank,
+        color: palette.rank,
         anchor: 'middle',
       };
 }
@@ -288,11 +320,12 @@ export async function renderRankingPoster({
   }
 
   const text = POSTER_TEXT[type];
+  const palette = { ...COLORS, ...readSlideColors() };
   const scale = POSTER_WIDTH / SOURCE_WIDTH;
   const logoRatio = image.naturalWidth / image.naturalHeight;
   context.scale(scale, scale);
 
-  context.fillStyle = COLORS.background;
+  context.fillStyle = palette.background;
   context.fillRect(0, 0, SOURCE_WIDTH, SOURCE_WIDTH * 1.25);
 
   // Monogramme en filigrane, en bas à droite, coupé par les bords
@@ -302,14 +335,14 @@ export async function renderRankingPoster({
 
   // Logo et nom de la chorale
   context.drawImage(image, 130, 133, 140 * logoRatio, 140);
-  context.fillStyle = COLORS.chorale;
+  context.fillStyle = palette.chorale;
   context.font = `600 55px ${HEADING}`;
   context.textAlign = 'left';
   context.textBaseline = 'alphabetic';
   context.fillText('Chorale Francophone Faravohitra', 369, 212.5);
 
   // Période, titre, lignes du classement
-  context.fillStyle = COLORS.gold;
+  context.fillStyle = palette.gold;
   context.font = `700 42px ${SANS}`;
   fillSpacedText(
     context,
@@ -321,20 +354,22 @@ export async function renderRankingPoster({
 
   context.font = `600 156px ${HEADING}`;
   const title = fitText(context, text.title, RIGHT - LEFT);
-  const ranks = entries.map((entry, index) => drawRow(context, entry, index));
+  const ranks = entries.map((entry, index) =>
+    drawRow(context, entry, index, palette),
+  );
   await drawSerifTexts(context, [
     {
       text: title,
       x: LEFT,
       y: 549,
       size: 156,
-      color: COLORS.text,
+      color: palette.text,
       anchor: 'start',
     },
     ...ranks,
   ]);
 
-  context.fillStyle = COLORS.gold;
+  context.fillStyle = palette.gold;
   context.font = `italic 600 68px ${HEADING}`;
   context.fillText(text.thanks, LEFT, 1910.5);
 
