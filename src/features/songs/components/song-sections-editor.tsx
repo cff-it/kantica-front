@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useFieldArray } from 'react-hook-form';
+import { useFieldArray, useWatch } from 'react-hook-form';
 
+import { SortableList } from '@/components/common/sortable-list';
 import { Button } from '@/components/ui/button';
 
 import { useSongForm } from '../hooks/use-song-form';
@@ -12,16 +13,15 @@ import {
 } from '../sections';
 import { SongSectionCard } from './song-section-card';
 
-const UP = '[data-action="up"]:not(:disabled)';
-const DOWN = '[data-action="down"]:not(:disabled)';
 const TEXT = 'textarea';
 
 const ADD_BUTTON_CLASS =
   'h-12 gap-2 rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
 
 // Liste des sections d'un cantique (maquette 03-Repertoire-et-voix, « Édition
-// cantique ») : une carte par section, flèches haut / bas pour réordonner,
-// ajout en bas de liste et suppression avec confirmation. L'ordre affiché est
+// cantique ») : une carte par section dans la liste triable commune (KAN-93 :
+// flèches haut / bas, avec leur annonce et le retour du focus), ajout en bas de
+// liste et suppression avec confirmation. L'ordre affiché est
 // l'ordre envoyé à l'API (voir `toSectionsPayload`). Un cantique a au moins une
 // section : le refus (liste vide, côté client ou 422 du back) s'affiche sous
 // l'en-tête, au-dessus des cartes. À poser dans le `FormProvider` du cantique,
@@ -44,13 +44,16 @@ export function SongSectionsEditor() {
     control,
     name: 'sections',
   });
+  // Types saisis, pour nommer chaque carte sans son rang : « Section 2 » ne
+  // désignerait plus la même carte après un déplacement (revue de la PR).
+  const sections = useWatch({ control, name: 'sections' });
   const titleId = useId();
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  // Élément à focaliser une fois la liste redessinée. Déplacer une carte
-  // déplace son bouton dans le DOM, ce qui lui fait perdre le focus ; en
-  // supprimer une le laisserait sur le corps de la page.
+  // Élément à focaliser une fois la liste redessinée : supprimer une carte
+  // laisserait le focus sur le corps de la page. Après un déplacement, la liste
+  // triable rend elle-même le focus à la flèche utilisée.
   const focusAfterRender = useRef<(() => HTMLElement | null) | null>(null);
   // Phrase lue par les lecteurs d'écran après une action sur la liste. `tick`
   // compte les annonces : deux phrases identiques de suite (« Section déplacée
@@ -110,17 +113,6 @@ export function SongSectionsEditor() {
     );
   };
 
-  // Le focus reste sur la flèche utilisée ; au bout de la liste, elle est
-  // désactivée et le focus passe à l'autre flèche.
-  const moveSection = (from: number, to: number) => {
-    const fieldKey = fields[from].id;
-
-    focusAfterRender.current = () =>
-      findInCard(fieldKey, to < from ? [UP, DOWN] : [DOWN, UP]);
-    move(from, to);
-    announce(`Section déplacée en position ${to + 1} sur ${fields.length}.`);
-  };
-
   // Le focus passe au texte de la section voisine, ou à « + Couplet » quand
   // la liste devient vide.
   const removeSection = (index: number) => {
@@ -161,18 +153,29 @@ export function SongSectionsEditor() {
         </p>
       ) : null}
       {fields.length > 0 ? (
-        <ol ref={listRef} className="flex flex-col gap-3.5">
-          {fields.map((field, index) => (
-            <SongSectionCard
-              key={field.id}
-              fieldKey={field.id}
-              index={index}
-              count={fields.length}
-              onMove={moveSection}
-              onRemove={removeSection}
-            />
-          ))}
-        </ol>
+        <div ref={listRef}>
+          {/* Glisser-déposer coupé : il arrive avec la carte d'une strophe
+              (KAN-97), qui fera de la place pour sa poignée. */}
+          <SortableList
+            items={fields}
+            getId={(field) => field.id}
+            getLabel={(field, index) =>
+              SECTION_TYPE_LABELS[sections?.[index]?.type ?? field.type]
+            }
+            onMove={move}
+            dragDisabled
+            className="flex flex-col gap-3.5"
+            itemClassName={() => 'rounded-2xl border bg-card p-3.5 lg:p-4'}
+            renderItem={(field, { index, arrows }) => (
+              <SongSectionCard
+                fieldKey={field.id}
+                index={index}
+                arrows={arrows}
+                onRemove={removeSection}
+              />
+            )}
+          />
+        </div>
       ) : (
         <p className="rounded-2xl border border-dashed p-6 text-center text-base text-muted-foreground">
           Aucune section. Ajoutez un couplet ou un refrain.
