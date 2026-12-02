@@ -1,7 +1,8 @@
-import { FileText, Headphones } from 'lucide-react';
+import { Headphones } from 'lucide-react';
 
 import { getFileSizeLabel, getLinkLabel } from '../links';
 import type { SongLink, SongScore } from '../types';
+import { ScoreIcon } from './score-icon';
 import { YoutubeIcon } from './youtube-icon';
 
 type SongMediaProps = {
@@ -61,7 +62,7 @@ export function SongMedia({ links, scores }: SongMediaProps) {
                 rel="noopener noreferrer"
                 className={PILL}
               >
-                <FileText aria-hidden className="size-5 shrink-0" />
+                <ScoreIcon mime={score.mime} />
                 <span className="min-w-0 wrap-anywhere">{score.name}</span>
                 {/* Virgule lue seulement : sans elle, un lecteur d'écran
                     collerait le nom et la taille (« partition.pdf391 Ko »). */}

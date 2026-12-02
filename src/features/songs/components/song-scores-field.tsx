@@ -1,4 +1,4 @@
-import { FileImage, FileText, Trash2, Upload } from 'lucide-react';
+import { Trash2, Upload } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import { ActionButton } from '@/components/common/action-button';
@@ -24,6 +24,7 @@ import {
   getScoreFileRefusal,
 } from '../links';
 import type { SongScore } from '../types';
+import { ScoreIcon } from './score-icon';
 
 type SongScoresFieldProps = {
   // Chant enregistré ; absent (nouveau chant), les partitions s'ajoutent après
@@ -134,11 +135,7 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    {score.mime === 'application/pdf' ? (
-                      <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                    ) : (
-                      <FileImage aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                    )}
+                    <ScoreIcon mime={score.mime} className="mt-0.5 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <a
                         href={score.url}
