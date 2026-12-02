@@ -33,6 +33,7 @@ src/
 │   ├── router.tsx            # Table des routes uniquement
 │   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole
 │   └── layouts/
+│       ├── root-layout.tsx   # Racine de toutes les routes : défilement entre les écrans (`useScrollPositions`)
 │       ├── auth-layout.tsx   # Écrans publics et parcours « en attente » : panneau de marque (grand écran)
 │       ├── public-layout.tsx # Pages ouvertes par un lien public, sans connexion (programme d'une messe, KAN-11)
 │       ├── app-layout.tsx    # Écrans connectés : barre d'onglets (sous `lg`) ou barre latérale (dès `lg`)
@@ -114,7 +115,9 @@ src/
 │                             # usePageInRange : retour à la dernière page d'une liste qui a rétréci,
 │                             # useUnsavedChangesGuard : bloque la navigation d'un formulaire modifié,
 │                             # useSortableList : déplacement, annonce et focus des listes triables, KAN-93 ;
-│                             # useLyricsSize : « A− » et « A+ » de la taille des paroles, KAN-25 et KAN-103)
+│                             # useLyricsSize : « A− » et « A+ » de la taille des paroles, KAN-25 et KAN-103 ;
+│                             # useScrollPositions : page en haut à chaque nouvel écran, position retrouvée au
+│                             # retour arrière, voir « Défilement entre les écrans »)
 └── types/                    # Types partagés : User, Role, Voice, Paginated<T>
 ```
 
@@ -519,6 +522,85 @@ dans `app/router.tsx` ; `useRouteTitle()` (`hooks/use-route-title.ts`, appelé p
 écran ajoute simplement son `handle.title`. Le nom de l'application est la constante `APP_NAME` de
 `lib/page-title.ts` : y mettre `'CFF'` pour la forme courte. Le `<title>` de `index.html` (avant le
 chargement du JS) est le nom seul.
+
+### Défilement entre les écrans
+
+Correction hors ticket (2 décembre 2026). L'application ne remettait jamais la page en haut en changeant d'écran : depuis
+le bas du Profil sur un téléphone, « Modifier ma fiche » s'ouvrait au milieu du formulaire. Le retour arrière ne retrouvait
+pas non plus la position quittée.
+
+- **Règles** (`useScrollPositions` de `hooks/use-scroll-positions.ts`, monté une fois par `RootLayout`, la route racine de
+  `app/router.tsx` qui enveloppe toutes les autres) :
+  - un nouvel écran (lien, onglet, redirection, `navigate` vers un autre chemin) s'ouvre en haut de la page ;
+  - le retour arrière ou avant retrouve la position où l'écran avait été quitté ; une entrée sans position notée s'ouvre en
+    haut ;
+  - une navigation qui ne change que les paramètres de l'adresse du même écran ne déplace pas la page : la liste change à
+    sa place (recherche et filtres du répertoire, `useSongsFilters`). Toucher l'onglet de l'écran affiché (même chemin)
+    entre dans ce cas : la page ne remonte pas, même si l'onglet efface la recherche et les filtres. Le geste d'iOS
+    (onglet actif touché, haut de la page) n'est pas repris ;
+  - un rechargement retrouve la position. Une page ouverte par une nouvelle navigation (adresse tapée, favori, lien
+    partagé) s'ouvre en haut, même si la même adresse avait une position plus tôt dans l'onglet. Le hook lit le type de
+    navigation du document (`performance.getEntriesByType('navigation')`).
+- **Fonctionnement** :
+  - une position par entrée de l'historique, sous la clé `location.key` (la première entrée chargée sans état porte la
+    clé « default », complétée par l'adresse) ;
+  - la position est notée à chaque défilement, et rangée dans `sessionStorage` (`kantica-scroll-positions`) dès que l'onglet
+    passe en arrière-plan (`visibilitychange`), et quand la page se ferme ou se recharge (`pagehide`). Sur un téléphone, un
+    onglet supprimé par le système ne reçoit pas toujours `pagehide` (revue de la PR). Une valeur relue qui n'est pas un
+    nombre positif est ignorée ;
+  - la table garde les 200 dernières entrées. Une entrée remplacée (frappe dans la recherche du répertoire, redirection)
+    n'existe plus dans l'historique : sa position est oubliée (revue de la PR) ;
+  - la clé change dans un effet de mise en page, pendant le rendu du nouvel écran. Le défilement ramené par une page plus
+    courte, que le navigateur signale ensuite, est donc noté sous le nouvel écran, sans écraser la position de l'écran
+    quitté ;
+  - `history.scrollRestoration = 'manual'` : le navigateur ne rétablit plus rien lui-même.
+- **Pourquoi pas `ScrollRestoration` de React Router** : il ne rétablit la position qu'une fois, juste après la navigation.
+  Un écran qui recharge ses données à l'ouverture n'a pas encore sa hauteur à ce moment, comme la fiche d'un chant
+  (`SongLoader`, `useSong` en `refetchOnMount: 'always'`). La page retombait alors à 0 : constaté avec une fiche quittée à
+  350 px, rouverte en haut par « avancer ». Le hook rétablit, puis réessaie à chaque agrandissement de la page
+  (`ResizeObserver` sur `body`). Il s'arrête dans quatre cas :
+  - la position est atteinte ;
+  - la personne fait un geste (molette, toucher, clavier, clic) ;
+  - la page défile sans que le hook l'ait demandé (barre de défilement tirée à la souris, que les gestes écoutés ne
+    signalent pas ; revue de la PR) ;
+  - 10 s se sont écoulées, délai large pour un réseau mobile lent.
+
+  Pendant cette attente, les défilements de l'écran ne sont pas notés : bornés par une page encore courte, ils
+  remplaceraient la position visée, qui serait perdue si l'on repart avant la fin du chargement (revue de la PR).
+- **Focus rendu sans défilement** : à la fermeture de la fenêtre « Filtrer », et après le retrait d'une pastille de filtre,
+  le focus revient au bouton « Filtrer » ou à la pastille voisine avec `focus({ preventScroll: true })`.
+  - Ces cibles sont en haut de la page, souvent dans sa marge haute de 96 px (`scroll-padding-top`, posée pour les barres
+    collées des formulaires) : le navigateur faisait remonter la page à chaque fermeture. Constaté à 1440 px : 150 px
+    ramenés à 0.
+  - Elles sont voisines de ce qu'on vient de toucher, donc déjà à l'écran.
+- **Pagination** : inchangée. `ListPagination` remonte en haut à chaque page (état local, sans navigation).
+- **Vérifié contre le vrai back** (base de dev, compte admin, branche `fix/haut-de-page`), à 1440 px en clair et à 390 px
+  en sombre :
+  - depuis le bas du Profil (201 px), « Modifier ma fiche » s'ouvre à 0, et le retour retrouve 201 ;
+  - répertoire défilé (250 et 300 px), puis un chant, puis retour : position retrouvée ; la fiche s'ouvre à 0 ;
+  - fiche « Adoro te devote » défilée à 350 px, retour puis avancer : 350 (0 avec `ScrollRestoration`). Aller-retour fait
+    pendant le chargement de la fiche (réponse retardée de 2,5 s dans la page) : 350 aussi ;
+  - frappe dans la recherche, et filtre ajouté dans la fenêtre « Filtrer » une fois la fenêtre fermée et le focus rendu :
+    la position ne bouge pas. Essai témoin sans protection : la frappe ramenait la page à 0. Trois frappes, puis un chant,
+    puis retour : position retrouvée ;
+  - « Suivant » de la pagination remonte en haut ;
+  - formulaire d'un chant modifié : « Rester » garde la position et la saisie ; « Quitter sans enregistrer » ouvre l'écran
+    suivant en haut, sans aucun PUT ;
+  - rechargement : position retrouvée ; nouvelle navigation vers la même adresse : en haut ;
+  - position visée hors d'atteinte (5000 px injectés avant un rechargement) : la page va au bas (580 px). Un défilement à
+    100 px, qui ne vient pas du hook, arrête l'attente : la page agrandie ensuite de 3000 px reste à 100 ;
+  - positions rangées au passage en arrière-plan : au rechargement, `visibilitychange` (déclenché après `pagehide`) range
+    bien la table.
+
+  **Non vérifié** :
+  - un onglet supprimé par le système d'un vrai téléphone (positions rangées au passage en arrière-plan) ;
+  - le programme public (même racine, aucune messe partagée dans la base de dev) ;
+  - un vrai téléphone (geste « retour », clavier virtuel) ;
+  - le retour arrière depuis un autre site ;
+  - un lecteur d'écran réel.
+
+  Dans le navigateur intégré, panneau masqué, aucune image n'est rendue : ni les défilements ni le `ResizeObserver` ne
+  sont signalés. Les essais demandent le panneau affiché, ou une capture d'écran entre deux étapes.
 
 ### Composants shadcn
 
@@ -1191,8 +1273,10 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   l'auteur, les catégories, la messe chantée, la cote et la dernière fois chanté (voir « Préférences »). Titre, page du
   livret et boutons rapides sont toujours là.
 - **Écarts avec les maquettes** : « Venez, divin Messie » passe avant
-  « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse). La recherche n'est pas gardée dans l'URL :
-  elle est perdue au retour de la fiche, comme pour la liste des membres.
+  « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse).
+- **Retour de la fiche** : recherche et filtres sont dans l'adresse depuis KAN-102. Le retour de la fiche les retrouve, à la
+  même position de la liste (voir « Défilement entre les écrans »). La liste des membres garde sa recherche en état local :
+  elle est perdue au retour d'une fiche membre.
 - **Vérifié contre le vrai back** (branches `feature/kan-18-repertoire`, base de dev, `SongReferenceSeeder`) à 1440 px et
   390 px, en clair et en sombre : liste et compteur, recherche (sans accent, en majuscules, mots du titre et de l'auteur),
   liste vide, une seule requête par recherche, ligne vers la fiche, bouton « + Ajouter » pour l'admin et absent pour un
@@ -1339,8 +1423,7 @@ les cartes du Profil.
     `/profile/edit` avec `state.from` et le retour mène au Profil.
 
   **Non vérifié** : les préférences illisibles (liste par défaut, déduit du code), un vrai second appareil, un lecteur
-  d'écran réel. Défaut antérieur relevé : l'application ne remet pas la page en haut à chaque navigation (pas de
-  `ScrollRestoration`) : depuis le bas du Profil sur un téléphone, « Modifier ma fiche » s'ouvre au milieu du formulaire.
+  d'écran réel.
 
 ## Filtres du répertoire (KAN-102)
 
@@ -1369,12 +1452,12 @@ laissent la place à une fenêtre de filtres.
   aussitôt ; « Afficher 12 chants » (« Fermer (aucun chant) » sans résultat) ferme, « Tout effacer » retire les filtres
   (pas la recherche). Le focus va à « Chercher un filtre » dès `lg`, à la fenêtre elle-même sur un téléphone (le clavier
   couvrirait la feuille), et revient au bouton « Filtrer » à la fermeture (`returnFocusRef` : sans `DialogTrigger`, Radix le
-  laisserait sur la page). Catégories, livrets ou messes chantées en chargement : « Chargement des filtres… » ; en échec :
+  laisserait sur la page), sans faire défiler la page (`preventScroll`, voir « Défilement entre les écrans »). Catégories, livrets ou messes chantées en chargement : « Chargement des filtres… » ; en échec :
   « Certains filtres n'ont pas pu être chargés. » avec « Réessayer », qui recharge les listes en échec (revue de la PR ;
   vérifié en faisant échouer celle des livrets dans la page).
 - **Filtres actifs** (`ActiveSongFilters`) : une pastille par filtre sous la recherche (pastille de couleur pour une
   catégorie ou un livret), « Retirer le filtre « Noël » » d'un appui, puis « Tout effacer ». Après un retrait, le focus
-  passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle au rendu où les filtres changent :
+  passe, sans défilement, à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle au rendu où les filtres changent :
   un retrait les change toujours, même sans pastille affichée). Un filtre dont la liste n'est pas chargée n'a pas de nom, donc pas de pastille :
   « Tout effacer » reste affiché tant qu'un filtre est actif (revue de la PR).
 - **20 catégories au plus**, comme le back : au-delà, les cases non cochées ne répondent plus (`aria-disabled`) et une note

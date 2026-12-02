@@ -143,9 +143,14 @@ export function SongFiltersDialog({
             (event.currentTarget as HTMLElement | null)?.focus();
           }
         }}
+        // Sans défilement : le bouton est en haut de la page, souvent dans sa
+        // marge haute de 96 px (`scroll-padding-top`) ; le navigateur la ferait
+        // sinon remonter à chaque fermeture, et la liste filtrée avec elle. La
+        // page est bloquée pendant la fenêtre : le bouton est resté là où il a
+        // été appuyé.
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnFocusRef.current?.focus();
+          returnFocusRef.current?.focus({ preventScroll: true });
         }}
       >
         <DialogHeader className="gap-1 text-left md:pr-12">

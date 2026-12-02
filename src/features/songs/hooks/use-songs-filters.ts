@@ -24,7 +24,9 @@ type SearchAndFilters = { search: string; filters: SongFilters };
 //
 // `inUrl` : recherche et filtres lus et écrits dans l'adresse (répertoire :
 // lien partageable ; un changement de filtre s'ajoute à l'historique, le
-// retour arrière le défait ; la frappe remplace l'entrée courante). Sinon dans
+// retour arrière le défait ; la frappe remplace l'entrée courante). Ces
+// navigations restent sur le même écran : la page ne remonte pas
+// (`useScrollPositions`), la liste change à sa place. Sinon dans
 // un état local (choix d'un chant d'une messe, dans une fenêtre). La page reste
 // un état local : la corriger pendant le rendu (`usePageInRange`) ne doit pas
 // naviguer.
