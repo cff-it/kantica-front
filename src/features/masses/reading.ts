@@ -47,12 +47,19 @@ function isSung(part: MassPart): boolean {
   return part.song !== null && part.order.some((item) => item.selected);
 }
 
+// Nom d'une partie : celui de son type, sinon son rang dans la messe (le rang
+// réel, avant tout filtre : le programme et les paroles disent la même chose,
+// revue de la PR).
+function getPartName(parts: MassPart[], part: MassPart): string {
+  return part.type?.name ?? `Partie ${parts.indexOf(part) + 1}`;
+}
+
 // « Programme des chants » d'une messe lue par un membre connecté : les mêmes
 // lignes que le programme public, tirées de la composition.
 export function getProgramSongs(parts: MassPart[]): PublicMassPart[] {
-  return parts.filter(isSung).map((part, index) => ({
+  return parts.filter(isSung).map((part) => ({
     id: part.id,
-    name: part.type?.name ?? `Partie ${index + 1}`,
+    name: getPartName(parts, part),
     title: part.song?.title ?? '',
   }));
 }
@@ -94,7 +101,7 @@ export function getPartLyrics(
   }
 
   return {
-    part: { id: part.id, name: part.type?.name ?? 'Chant' },
+    part: { id: part.id, name: getPartName(mass.parts, part) },
     song: { title: part.song.title, author: part.song.author },
     sections: sung,
   };
