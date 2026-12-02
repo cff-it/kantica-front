@@ -1,5 +1,7 @@
 import { isAxiosError } from 'axios';
 
+import type { SongListItem } from './types';
+
 // Sous-titre du répertoire : « 13 cantiques ». Porte sur tout le répertoire,
 // pas sur le résultat de la recherche.
 export function getSongsCountLabel(count: number): string {
@@ -37,6 +39,28 @@ export function getAliasKey(alias: string): string {
 // chant (KAN-98), sous son titre dans le répertoire et le choix d'un chant.
 export function getMatchedAliasLabel(alias: string): string {
   return `Aussi appelé « ${alias} »`;
+}
+
+// Information qui a fait trouver un chant sans être déjà sur sa ligne (KAN-101) :
+// « Cote 041 », le nom de ses livrets, « Messe chantée : Messe des anges
+// (Solesmes) ». Titre, nom usuel, page, auteur et catégories se voient déjà ;
+// les paroles ont leur extrait. null s'il n'y a rien à ajouter.
+export function getSearchHint(song: SongListItem): string | null {
+  const found = song.match?.found_in ?? [];
+  const massSetting = song.mass_setting;
+  const parts = [
+    found.includes('reference') && song.reference
+      ? `Cote ${song.reference}`
+      : null,
+    found.includes('libretto') && song.libretti && song.libretti.length > 0
+      ? song.libretti.map(({ name }) => name).join(', ')
+      : null,
+    found.includes('mass_setting') && massSetting
+      ? `Messe chantée : ${massSetting.name}${massSetting.composer ? ` (${massSetting.composer})` : ''}`
+      : null,
+  ].filter((part) => part !== null);
+
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 // Identifiant d'un cantique lu dans l'adresse : entier positif, rien d'autre.

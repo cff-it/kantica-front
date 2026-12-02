@@ -71,8 +71,8 @@ export function SongsListPage() {
           <SearchField
             value={filters.search}
             onChange={filters.setSearch}
-            placeholder="Titre, auteur ou page"
-            label="Rechercher un titre, un nom usuel, un auteur ou une page"
+            placeholder="Rechercher un chant"
+            label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
             className="lg:w-80"
           />
           {libretti.data && libretti.data.length > 0 ? (
