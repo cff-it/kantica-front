@@ -30,6 +30,16 @@ export type SongListItem = {
   // jour de la chorale compris (`AAAA-MM-JJ`) ; null s'il n'a jamais été
   // chanté. Toujours renvoyée ; affichée si le compte l'a choisie.
   last_sung_at?: string | null;
+  // Suggéré pour l'élément que l'on remplit (KAN-108) : il a sa catégorie de
+  // l'ordinaire ou le temps liturgique de la messe. Faux sans contexte.
+  suggested?: boolean;
+};
+
+// Contexte des suggestions du choix d'un chant (KAN-108) : la catégorie de
+// l'ordinaire de l'élément (ou null) et le temps liturgique de la messe.
+export type SongSuggestionContext = {
+  categoryId: number | null;
+  season: 'advent' | 'christmas' | 'lent' | 'easter' | 'ordinary';
 };
 
 // Champ où la recherche a trouvé un chant (KAN-101).
@@ -187,6 +197,9 @@ export type SongsQuery = {
   mass_setting?: number;
   with_score?: 1;
   with_video?: 1;
+  // Suggestions (KAN-108) : les chants de l'élément et du temps d'abord.
+  suggest_category?: number;
+  suggest_season?: SongSuggestionContext['season'];
   page?: number;
 };
 

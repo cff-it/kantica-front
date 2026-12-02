@@ -375,6 +375,13 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
           }
         }}
         description={pickerPart ? getPartLabel(pickerPart, pickerIndex) : ''}
+        // Suggestions (KAN-108) : la catégorie de l'élément et le temps de la
+        // messe
+        suggestFor={
+          pickerPart
+            ? { categoryId: pickerPart.category_id, season: mass.liturgical_season }
+            : undefined
+        }
         currentSongId={pickerPart?.song?.id ?? null}
         pending={assign.isPending}
         onSelect={chooseSong}

@@ -19,4 +19,5 @@ export type {
   SongCategory,
   SongListItem,
   SongSection,
+  SongSuggestionContext,
 } from './types';
