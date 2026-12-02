@@ -15,8 +15,10 @@ import { SongSectionCard } from './song-section-card';
 
 const TEXT = 'textarea';
 
+// Hauteur minimale de 48 px : sur un écran très étroit (320 px), le libellé
+// passe à la ligne au lieu de déborder du bouton (revue de la PR).
 const ADD_BUTTON_CLASS =
-  'h-12 gap-2 rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
+  'h-auto min-h-12 gap-2 py-2 whitespace-normal rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
 
 // Liste des sections d'un cantique (maquette 03-Repertoire-et-voix, « Édition
 // cantique ») : une carte par section dans la liste triable commune (KAN-93 :
