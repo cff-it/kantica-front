@@ -1980,7 +1980,9 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
   disparaissent aussi du détail d'une partie (« ENTRÉE » au lieu de « 1 · ENTRÉE ») et du choix d'un chant. La structure des
   messes (KAN-107) donnera un pictogramme par type d'élément.
 - **Partage** (`useShareProgram`) : le lien est l'adresse de la lecture (`/masses/{uuid}`), connue sans requête ; brouillon :
-  bouton grisé et notification, comme avant (KAN-110).
+  bouton grisé et notification, comme avant (KAN-110). Le statut lu vient de la composition (`useMass`), rechargée à chaque
+  ouverture et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`refetchOnMount` et `refetchOnWindowFocus` à
+  `'always'`, comme le programme avant) : un statut changé ailleurs est repris avant un nouveau partage (revue de la PR).
 - **Liste** : voir « Messes » (carte et nom vers la lecture, « Modifier » vers la modification ; le lien du nom couvre la ligne
   du tableau, les boutons sont posés au-dessus, comme dans le répertoire).
 - **Pages non indexées** : `<meta name="robots" content="noindex, nofollow">` dans `index.html`, pour tout le site (interne).
