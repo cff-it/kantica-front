@@ -43,12 +43,15 @@ export function getFileSizeLabel(bytes: number): string {
 }
 
 // Partition acceptée avant l'envoi (KAN-100), comme le back : PDF, JPEG ou PNG
-// de 10 Mo au plus. Le back vérifie aussi le contenu.
+// de 10 Mo au plus, reconnu à son extension ou au type annoncé par le
+// navigateur (une partition téléchargée sans extension, « partition (1) »,
+// revue de la PR). Le back lit le contenu : c'est lui qui tranche.
 export const SCORE_MAX_BYTES = 10 * 1024 * 1024;
+const SCORE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 export const SCORE_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 
 export function getScoreFileRefusal(file: File): string | null {
-  if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+  if (!/\.(pdf|jpe?g|png)$/i.test(file.name) && !SCORE_TYPES.includes(file.type)) {
     return 'La partition doit être un PDF, un JPEG ou un PNG.';
   }
 

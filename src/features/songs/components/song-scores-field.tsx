@@ -157,7 +157,15 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
                       <input
                         type="checkbox"
                         role="switch"
-                        checked={score.is_masked}
+                        // Le choix s'affiche dès l'appui, sans attendre le
+                        // rechargement du chant (revue de la PR). Un seul
+                        // masquage à la fois : la mutation n'en suit qu'un.
+                        checked={
+                          update.isPending &&
+                          update.variables.scoreId === score.id
+                            ? update.variables.isMasked
+                            : score.is_masked
+                        }
                         aria-disabled={update.isPending}
                         onChange={() => {
                           if (!update.isPending) {

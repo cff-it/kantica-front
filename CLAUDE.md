@@ -1275,11 +1275,13 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
   Le bloc les lit dans le cache du chant (`song.scores`, transmis par `SongLoader`), sans copie locale : chaque envoi,
   masquage ou retrait recharge le chant (le hook attend ce rechargement), et la liste et ses adresses signées suivent
   (revue de la PR).
-  « Ajouter une partition » ouvre le choix du fichier et l'envoie aussitôt, avec une barre de progression ; un fichier qui
-  n'est ni PDF, ni JPEG, ni PNG, ou de plus de 10 Mo, est refusé avant l'envoi (le back lit aussi le contenu : un texte
+  « Ajouter une partition » ouvre le choix du fichier et l'envoie aussitôt, avec une barre de progression (un envoi à la
+  fois) ; un fichier qui n'est ni PDF, ni JPEG, ni PNG (extension ou type annoncé par le navigateur : « partition (1) » sans
+  extension passe), ou de plus de 10 Mo, est refusé avant l'envoi (le back lit aussi le contenu : un texte
   renommé en `.pdf` revient en notification). Chaque partition tient sur deux rangées (revue de la PR : sur une seule, la
   colonne étroite du formulaire écrasait le nom) : son nom (lien vers le fichier, nouvel onglet), sa taille et « Masquée : seul
-  l'admin la voit », puis la case « Masquer » (`role="switch"`) et « Retirer », avec confirmation (feuille en bas sur
+  l'admin la voit », puis la case « Masquer » (`role="switch"`, nouvel état affiché dès l'appui, un masquage à la fois) et
+  « Retirer », avec confirmation (feuille en bas sur
   mobile). Pendant un envoi, les commandes sont `aria-disabled` et non `disabled` (désactivées, elles perdraient le focus
   du clavier) ; après un retrait, le focus passe à « Ajouter une partition ». Pour un nouveau chant : « Les partitions
   s'ajoutent une fois le chant enregistré. » Les notifications sont posées par les hooks (`use-song-score-mutations.ts`) et
