@@ -32,7 +32,7 @@ import {
   PublicMassLyricsPage,
   PublicMassPage,
 } from '@/features/masses';
-import { ProfilePage } from '@/features/profile';
+import { PreferencesPage, ProfilePage } from '@/features/profile';
 import {
   LibrettiPage,
   MassSettingsPage,
@@ -314,8 +314,15 @@ export const router = createBrowserRouter([
             handle: { title: 'Mon historique de présence' },
           },
           {
-            // « Modifier ma fiche » d'un compte actif. Pas encore de lien
-            // d'entrée : la maquette Profil n'en a pas (voir CLAUDE.md).
+            // « Préférences » (KAN-103), ouvert depuis le Profil, tous les
+            // rôles : liste du répertoire, thème, taille du texte.
+            path: paths.preferences,
+            element: <PreferencesPage />,
+            handle: { title: 'Préférences' },
+          },
+          {
+            // « Modifier ma fiche » d'un compte actif, ouvert depuis le Profil
+            // (KAN-103, reliquat de KAN-59).
             path: paths.profileEdit,
             element: <EditProfilePage />,
             handle: { title: 'Fiche de choriste' },

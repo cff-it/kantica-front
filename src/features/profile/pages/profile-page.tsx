@@ -13,7 +13,8 @@ import {
 // « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
 // « Mon historique de présence » ouvre l'historique (KAN-22) ; les événements
 // et les paiements n'existent pas encore : leurs lignes portent le badge
-// « Bientôt ». « Gestion des rôles »,
+// « Bientôt ». Réglages : « Modifier ma fiche » (fiche de choriste, retour au
+// Profil) et « Préférences » (KAN-103), puis « Mode sombre ». « Gestion des rôles »,
 // fonction d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
 // « Saisir les présences », fonction de la secrétaire et de l'admin, est dans
 // « Présences et Classements » (onglet Classements) et non dans Présence.
@@ -51,6 +52,17 @@ export function ProfilePage() {
           />
         </ProfileSection>
         <ProfileSection title="Réglages">
+          <ProfileLinkRow
+            label="Modifier ma fiche"
+            description="Coordonnées, paroisse, contact d'urgence"
+            to={paths.profileEdit}
+            state={{ from: paths.profile }}
+          />
+          <ProfileLinkRow
+            label="Préférences"
+            description="Liste du répertoire, thème, taille du texte"
+            to={paths.preferences}
+          />
           <ProfileControlRow label="Mode sombre" labelId="profile-dark-mode">
             <ThemeSwitch labelId="profile-dark-mode" />
           </ProfileControlRow>

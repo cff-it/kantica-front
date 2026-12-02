@@ -1,18 +1,18 @@
 import { ChevronLeft, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { TextSizeButtons } from '@/components/common/text-size-buttons';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { Button } from '@/components/ui/button';
+import { useLyricsSize } from '@/hooks/use-lyrics-size';
 import { getSongEditPath, paths } from '@/lib/paths';
 
-import { useLyricsSize } from '../hooks/use-lyrics-size';
 import type { SongDetail } from '../types';
 import { SongDetailToolbar } from './song-detail-toolbar';
 import { SongLyrics } from './song-lyrics';
 import { SongMassSetting } from './song-mass-setting';
 import { SongMedia } from './song-media';
 import { SongMeta } from './song-meta';
-import { TextSizeButtons } from './text-size-buttons';
 
 type SongDetailViewProps = {
   song: SongDetail;

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 
 import { RoleGuard } from '@/components/common/role-guard';
 import { SearchField } from '@/components/common/search-field';
+import { useSongListColumns } from '@/features/profile';
 import { usePageInRange } from '@/hooks/use-page-in-range';
 
 import { AddSongLink } from '../components/add-song-link';
@@ -28,7 +29,9 @@ import { getSongsCountLabel } from '../utils';
 // « Catégories » (KAN-95), « Livrets » (KAN-96) et « Messes chantées » (KAN-99)
 // de l'admin. Sans catégorie, livret ou messe chantée chargés (aucun, ou
 // erreur), leurs choix manquent à la fenêtre : le répertoire reste consultable.
+// Chaque ligne montre les informations choisies dans « Préférences » (KAN-103).
 export function SongsListPage() {
+  const columns = useSongListColumns();
   const categories = useSongCategories();
   const libretti = useLibretti();
   const massSettings = useMassSettings();
@@ -96,6 +99,7 @@ export function SongsListPage() {
         query={songs}
         filtered={filters.filtered}
         librettoId={filters.filters.libretto}
+        columns={columns}
         onPageChange={filters.setPage}
       />
       <SongFiltersDialog
