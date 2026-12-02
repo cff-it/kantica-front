@@ -15,7 +15,9 @@ import { getAliasKey } from '../utils';
 // « Minuit, chrétiens »). Saisie à étiquettes : Entrée (ou « Ajouter ») ajoute
 // le nom tapé, la croix d'une étiquette le retire. Un nom vide, déjà dans la
 // liste (sans tenir compte de la casse ni des accents, comme le back) ou au-delà
-// de dix n'est pas ajouté : un message dit pourquoi, sous le champ. Entrée
+// de dix n'est pas ajouté : un message dit pourquoi, sous le champ. Ni le champ
+// ni « Ajouter » ne sont désactivés à dix : désactivés, ils perdraient le focus
+// au dixième ajout (revue de la PR) ; l'ajout est refusé avec la raison. Entrée
 // n'envoie jamais le formulaire du chant depuis ce champ ; un nom tapé est
 // aussi ajouté quand le champ perd le focus.
 export function SongAliasesField() {
@@ -40,6 +42,14 @@ export function SongAliasesField() {
 
     if (alias === '') {
       setMessage('');
+
+      return;
+    }
+
+    if (full) {
+      setMessage(
+        `${ALIASES_MAX} noms usuels au plus : retirez-en un pour en ajouter un autre.`,
+      );
 
       return;
     }
@@ -119,7 +129,6 @@ export function SongAliasesField() {
 
             field.onBlur();
           }}
-          disabled={full}
           maxLength={ALIAS_MAX_LENGTH}
           autoComplete="off"
           placeholder={full ? undefined : 'Un autre nom du chant'}
@@ -136,7 +145,6 @@ export function SongAliasesField() {
         <Button
           type="button"
           variant="outline"
-          disabled={full}
           onClick={add}
           className="h-12 shrink-0 gap-2 rounded-xl px-4 text-base font-semibold"
         >
@@ -147,7 +155,7 @@ export function SongAliasesField() {
       <p id={hintId} className="text-sm text-muted-foreground">
         {full
           ? `${ALIASES_MAX} noms usuels au plus : retirez-en un pour en ajouter un autre.`
-          : 'Entrée ajoute le nom ; la recherche du répertoire le trouve.'}
+          : 'Touchez « Ajouter » (ou Entrée au clavier) : la recherche du répertoire trouvera le chant sous ce nom.'}
       </p>
       {message ? (
         <p id={messageId} role="alert" className="text-sm text-destructive">

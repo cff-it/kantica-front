@@ -1255,8 +1255,11 @@ pour « Minuit, chrétiens »), 10 au plus.
   le nom tapé (Entrée n'envoie jamais le formulaire du chant depuis ce champ), et un nom tapé sans Entrée est ajouté quand le
   champ perd le focus, par exemple sur « Enregistrer le chant ». La croix d'une étiquette (« Retirer « … » ») la retire et
   rend le focus au champ. Nom vide ignoré ; doublon sans casse ni accents refusé (`getAliasKey`, comme `Str::ascii` du back :
-  « « cantique de noel » est déjà dans la liste. ») ; à dix, le champ et « Ajouter » sont désactivés, avec la raison. Schéma :
-  `aliases` (10 au plus, en filet). Une 422 sur `aliases` s'affiche sous le champ (`SHOWN_FIELD`).
+  « « cantique de noel » est déjà dans la liste. ») ; à dix, l'ajout est refusé avec la raison, sans désactiver le champ ni
+  « Ajouter » (désactivés, ils perdaient le focus au dixième ajout, revue de la PR). Schéma : `aliases` (10 au plus, en
+  filet). Une 422 sur `aliases` s'affiche sous le champ, qui reçoit le focus (`fieldState`, `field.ref`, `SHOWN_FIELD`) ;
+  celle d'un nom précis (`aliases.0`) part en notification. `aliases` et `matched_alias` sont optionnels dans les types :
+  un back antérieur à KAN-98 n'affiche rien au lieu de casser la fiche.
 - **Fiche** (`SongDetailView`) : « Aussi appelé : Cantique de Noël · O Holy Night » sous le titre.
 - **Répertoire et choix d'un chant** : « Aussi appelé « O Holy Night » » en italique sous le titre de la ligne trouvée par un
   nom usuel (`getMatchedAliasLabel`), en mobile, en web et dans `SongPickerDialog`. Nom accessible de la recherche :
@@ -1265,8 +1268,9 @@ pour « Minuit, chrétiens »), 10 au plus.
   retirés ensuite du chant « Minuit, chrétiens ») à 1440 px en clair et à 390 px en sombre : ajout par Entrée, doublon
   « cantique de noel » refusé (aucune requête), nom tapé sans Entrée ajouté à l'enregistrement (PUT `["Cantique de Noël",
   "O Holy Night"]`), fiche « Aussi appelé », recherche « holy » dans le répertoire et dans le choix d'un chant d'une messe
-  (rien n'y a été choisi), retrait des deux noms (focus rendu au champ, PUT `[]`). **Non vérifié** : la limite de dix à l'écran
-  (couverte par le schéma et le back), un lecteur d'écran réel.
+  (rien n'y a été choisi), retrait des deux noms (focus rendu au champ, PUT `[]`) ; après la revue, dix noms ajoutés au
+  clavier sans perte du focus, onzième refusé avec la raison (rien d'enregistré), 422 sur `aliases` simulée dans la page :
+  message sous le champ et focus. **Non vérifié** : un lecteur d'écran réel.
 
 ## Livrets (KAN-96)
 
