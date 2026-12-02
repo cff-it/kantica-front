@@ -543,7 +543,9 @@ pas non plus la position quittée.
   - une position par entrée de l'historique, sous la clé `location.key` (la première entrée chargée sans état porte la
     clé « default », complétée par l'adresse) ;
   - la position est notée à chaque défilement, et rangée dans `sessionStorage` (`kantica-scroll-positions`) quand la page
-    se ferme ou se recharge (`pagehide`) ;
+    se ferme ou se recharge (`pagehide`). Une valeur relue qui n'est pas un nombre positif est ignorée ;
+  - la table garde les 200 dernières entrées. Une entrée remplacée (frappe dans la recherche du répertoire, redirection)
+    n'existe plus dans l'historique : sa position est oubliée (revue de la PR) ;
   - la clé change dans un effet de mise en page, pendant le rendu du nouvel écran. Le défilement ramené par une page plus
     courte, que le navigateur signale ensuite, est donc noté sous le nouvel écran, sans écraser la position de l'écran
     quitté ;
@@ -553,7 +555,9 @@ pas non plus la position quittée.
   (`SongLoader`, `useSong` en `refetchOnMount: 'always'`). La page retombait alors à 0 : constaté avec une fiche quittée à
   350 px, rouverte en haut par « avancer ». Le hook rétablit, puis réessaie à chaque agrandissement de la page
   (`ResizeObserver` sur `body`). Il s'arrête quand la position est atteinte, au premier geste de la personne (molette,
-  toucher, clavier, clic) ou au bout de 4 s.
+  toucher, clavier, clic) ou au bout de 4 s. Pendant cette attente, les défilements de l'écran ne sont pas notés : bornés par
+  une page encore courte, ils remplaceraient la position visée, qui serait perdue si l'on repart avant la fin du chargement
+  (revue de la PR).
 - **Focus rendu sans défilement** : à la fermeture de la fenêtre « Filtrer », et après le retrait d'une pastille de filtre,
   le focus revient au bouton « Filtrer » ou à la pastille voisine avec `focus({ preventScroll: true })`.
   - Ces cibles sont en haut de la page, souvent dans sa marge haute de 96 px (`scroll-padding-top`, posée pour les barres
@@ -565,9 +569,11 @@ pas non plus la position quittée.
   en sombre :
   - depuis le bas du Profil (201 px), « Modifier ma fiche » s'ouvre à 0, et le retour retrouve 201 ;
   - répertoire défilé (250 et 300 px), puis un chant, puis retour : position retrouvée ; la fiche s'ouvre à 0 ;
-  - fiche « Adoro te devote » défilée à 350 px, retour puis avancer : 350 (0 avec `ScrollRestoration`) ;
+  - fiche « Adoro te devote » défilée à 350 px, retour puis avancer : 350 (0 avec `ScrollRestoration`). Aller-retour fait
+    pendant le chargement de la fiche (réponse retardée de 2,5 s dans la page) : 350 aussi ;
   - frappe dans la recherche, et filtre ajouté dans la fenêtre « Filtrer » une fois la fenêtre fermée et le focus rendu :
-    la position ne bouge pas. Essai témoin sans protection : la frappe ramenait la page à 0 ;
+    la position ne bouge pas. Essai témoin sans protection : la frappe ramenait la page à 0. Trois frappes, puis un chant,
+    puis retour : position retrouvée ;
   - « Suivant » de la pagination remonte en haut ;
   - formulaire d'un chant modifié : « Rester » garde la position et la saisie ; « Quitter sans enregistrer » ouvre l'écran
     suivant en haut, sans aucun PUT ;

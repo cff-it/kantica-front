@@ -14,6 +14,10 @@ const RESTORE_TIMEOUT_MS = 4000;
 // gardée.
 const USER_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
+// Entrées gardées au plus : les plus anciennes sont oubliées (elles
+// s'ouvriraient alors en haut).
+const MAX_POSITIONS = 200;
+
 function readPositions(): Map<string, number> {
   try {
     const parsed: unknown = JSON.parse(
@@ -23,7 +27,10 @@ function readPositions(): Map<string, number> {
     if (parsed !== null && typeof parsed === 'object') {
       return new Map(
         Object.entries(parsed).filter(
-          (entry): entry is [string, number] => typeof entry[1] === 'number',
+          (entry): entry is [string, number] =>
+            typeof entry[1] === 'number' &&
+            Number.isFinite(entry[1]) &&
+            entry[1] >= 0,
         ),
       );
     }
@@ -37,6 +44,10 @@ function readPositions(): Map<string, number> {
 const positions = readPositions();
 // Entrée de l'historique affichée : le défilement est noté sous sa clé.
 let currentKey: string | null = null;
+// Entrée dont la position est en train d'être rétablie : ses défilements,
+// bornés par une page encore trop courte, ne sont pas notés, sans quoi la
+// position gardée serait perdue si l'on repart avant la fin (revue de la PR).
+let restoringKey: string | null = null;
 
 // Document ouvert par une nouvelle navigation (adresse tapée, favori, lien
 // partagé) et non par un rechargement ou un retour arrière : sa première
@@ -69,6 +80,21 @@ try {
   // Navigateur sans ce réglage : il rétablit lui-même, sans gêne.
 }
 
+// Note la position d'une entrée, la plus récente en dernier, et oublie les plus
+// anciennes au-delà de `MAX_POSITIONS`.
+function savePosition(key: string, top: number) {
+  positions.delete(key);
+  positions.set(key, top);
+
+  for (const oldest of positions.keys()) {
+    if (positions.size <= MAX_POSITIONS) {
+      break;
+    }
+
+    positions.delete(oldest);
+  }
+}
+
 // Clé d'une entrée de l'historique. La première entrée chargée sans état
 // porte la clé « default » : on y ajoute l'adresse, pour qu'une adresse tapée
 // à la main plus tard dans l'onglet ne reprenne pas la position d'une autre.
@@ -80,14 +106,17 @@ function getScrollKey(location: Location): string {
 
 // Ramène la page à `top`. Si l'écran est encore trop court (données en cours
 // de chargement), réessaie à chaque agrandissement de la page, jusqu'à
-// l'atteindre, jusqu'à un geste de la personne ou au bout de 4 s. Renvoie de
-// quoi arrêter l'attente.
-function restoreScroll(top: number): () => void {
+// l'atteindre, jusqu'à un geste de la personne ou au bout de 4 s ; pendant
+// l'attente, la position gardée sous `key` reste `top`. Renvoie de quoi
+// arrêter l'attente.
+function restoreScroll(key: string, top: number): () => void {
   window.scrollTo(0, top);
 
   if (Math.abs(window.scrollY - top) < 1) {
     return () => {};
   }
+
+  restoringKey = key;
 
   const observer = new ResizeObserver(() => {
     window.scrollTo(0, top);
@@ -98,6 +127,10 @@ function restoreScroll(top: number): () => void {
   });
   let timer = 0;
   const stop = () => {
+    if (restoringKey === key) {
+      restoringKey = null;
+    }
+
     observer.disconnect();
     window.clearTimeout(timer);
     USER_EVENTS.forEach((type) => window.removeEventListener(type, stop));
@@ -132,8 +165,8 @@ export function useScrollPositions() {
 
   useEffect(() => {
     const onScroll = () => {
-      if (currentKey !== null) {
-        positions.set(currentKey, window.scrollY);
+      if (currentKey !== null && currentKey !== restoringKey) {
+        savePosition(currentKey, window.scrollY);
       }
     };
     const onPageHide = () => {
@@ -162,19 +195,30 @@ export function useScrollPositions() {
   // courte, qui n'écrase donc pas la position de l'écran quitté.
   useLayoutEffect(() => {
     const previous = previousPathname.current;
+    const previousKey = currentKey;
 
     currentKey = key;
     previousPathname.current = pathname;
+
+    // Une entrée remplacée (frappe dans la recherche du répertoire) n'existe
+    // plus dans l'historique : sa position ne servira plus.
+    if (
+      navigationType === 'REPLACE' &&
+      previousKey !== null &&
+      previousKey !== key
+    ) {
+      positions.delete(previousKey);
+    }
 
     if (navigationType === 'POP') {
       const top = positions.get(key);
 
       if (top !== undefined) {
-        return restoreScroll(top);
+        return restoreScroll(key, top);
       }
 
       window.scrollTo(0, 0);
-      positions.set(key, 0);
+      savePosition(key, 0);
 
       return undefined;
     }
@@ -183,7 +227,7 @@ export function useScrollPositions() {
       window.scrollTo(0, 0);
     }
 
-    positions.set(key, window.scrollY);
+    savePosition(key, window.scrollY);
 
     return undefined;
   }, [key, pathname, navigationType]);
