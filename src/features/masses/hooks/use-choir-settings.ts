@@ -33,6 +33,11 @@ export function useUpdateChoirSettings() {
       queryClient.setQueryData(massKeys.choirSettings(), settings);
 
       if (input.aelf_zone !== undefined) {
+        // Le nom proposé par l'AELF dépend du calendrier : celui des dates déjà
+        // lues (gardé 24 h) est oublié (revue de la PR).
+        queryClient.removeQueries({
+          queryKey: [...massKeys.all, 'liturgical-day'],
+        });
         toast.success('Calendrier des lectures enregistré.');
 
         return;

@@ -76,7 +76,14 @@ export function CreateMassForm({
   const date = useWatch({ control: form.control, name: 'date' });
   const isSundayMass = useWatch({ control: form.control, name: 'is_sunday_mass' });
   const name = useWatch({ control: form.control, name: 'liturgical_name' });
-  const day = useLiturgicalDay(useDebounce(date, 400), isSundayMass);
+  // Date et case attendues ensemble : changer l'une puis l'autre ne demande le
+  // nom qu'une fois, sans appel intermédiaire (limite commune des appels à
+  // l'AELF, revue de la PR).
+  const [debouncedDate, debouncedSunday] = useDebounce(
+    `${date}|${isSundayMass ? '1' : '0'}`,
+    400,
+  ).split('|');
+  const day = useLiturgicalDay(debouncedDate ?? '', debouncedSunday === '1');
   const suggestion = day.data?.name ?? null;
   const previousSuggestion = useRef<string | null>(null);
 

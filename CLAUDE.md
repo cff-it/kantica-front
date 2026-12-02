@@ -2142,7 +2142,8 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
 - **Composition** : la carte d'un élément de lecture montre le début de son titre plutôt que celui de son texte, et sa
   référence en dessous ; son détail, un encadré « Lecture du jour (AELF) » (référence, titre) au-dessus du libellé et du texte.
 - **« Nouvelle messe »** : le nom liturgique est proposé par l'AELF pour la date choisie (le dimanche pour une messe
-  dominicale du samedi), après 400 ms sans changement de date ; il remplit le champ tant qu'il est vide ou porte la
+  dominicale du samedi), après 400 ms sans changement de date ni de case (attendues ensemble : un seul appel quand on change
+  l'une puis l'autre, revue de la PR) ; il remplit le champ tant qu'il est vide ou porte la
   proposition précédente (un nom tapé est gardé), avec l'aide « Nom proposé par l'AELF pour ce jour. ». AELF muette : rien.
   Après la création ou une duplication, `meta.readings` à `unavailable` ajoute l'avertissement « Les lectures du jour n'ont
   pas été récupérées : l'AELF ne répond pas. Réessayez avec « Récupérer les lectures du jour ». » (`missing` : « L'AELF ne
@@ -2156,6 +2157,7 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
   lecture d'un élément de la structure.
 - **« Réglages des messes »** : section « Lectures du jour » (`AelfZoneSetting`) : « Calendrier liturgique » (Afrique, dont
   Madagascar, par défaut ; Belgique, Canada, France, Luxembourg, Monaco, Romain, Suisse) et « Enregistrer le calendrier ».
+  Un nouveau calendrier oublie les noms déjà proposés (`removeQueries` sur `liturgical-day` : ils en dépendent, revue de la PR).
 - **Vérifié contre le vrai back** (branches `feature/kan-109-lectures`, base de dev migrée, AELF réelle jointe par le back ;
   messes d'essai supprimées ensuite) à 1440 px en sombre et à 390 px en clair et en sombre : réglages (calendrier Afrique,
   cinq éléments de la structure avec leur lecture) ; « Nouvelle messe » avec « 2e dimanche de l'Avent » proposé, puis
