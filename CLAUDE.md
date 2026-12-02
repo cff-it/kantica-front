@@ -1279,10 +1279,13 @@ laissent la place à une fenêtre de filtres.
   aussitôt ; « Afficher 12 chants » (« Fermer (aucun chant) » sans résultat) ferme, « Tout effacer » retire les filtres
   (pas la recherche). Le focus va à « Chercher un filtre » dès `lg`, à la fenêtre elle-même sur un téléphone (le clavier
   couvrirait la feuille), et revient au bouton « Filtrer » à la fermeture (`returnFocusRef` : sans `DialogTrigger`, Radix le
-  laisserait sur la page).
+  laisserait sur la page). Catégories, livrets ou messes chantées en chargement : « Chargement des filtres… » ; en échec :
+  « Certains filtres n'ont pas pu être chargés. » avec « Réessayer », qui recharge les listes en échec (revue de la PR ;
+  vérifié en faisant échouer celle des livrets dans la page).
 - **Filtres actifs** (`ActiveSongFilters`) : une pastille par filtre sous la recherche (pastille de couleur pour une
   catégorie ou un livret), « Retirer le filtre « Noël » » d'un appui, puis « Tout effacer ». Après un retrait, le focus
-  passe à la pastille qui prend la place, sinon au bouton « Filtrer ».
+  passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle quand l'ensemble des pastilles
+  change, pas seulement leur nombre).
 - **Choix d'un chant** d'une messe : même bouton, même fenêtre (ouverte par-dessus) et mêmes pastilles, en état local ; le
   texte indicatif de la recherche y est « Rechercher » (la feuille est plus étroite).
 - `CategoryFilter` et `FilterSelect` sont retirés.

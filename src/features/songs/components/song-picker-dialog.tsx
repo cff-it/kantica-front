@@ -107,6 +107,19 @@ function SongPickerResults({
         onChange={filters.setFilters}
         total={songs.data?.meta.total}
         returnFocusRef={filtersButtonRef}
+        listsLoading={
+          categories.isPending || libretti.isPending || massSettings.isPending
+        }
+        listsError={
+          categories.isError || libretti.isError || massSettings.isError
+        }
+        onRetryLists={() => {
+          for (const list of [categories, libretti, massSettings]) {
+            if (list.isError) {
+              void list.refetch();
+            }
+          }
+        }}
       />
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
         {loading ? (

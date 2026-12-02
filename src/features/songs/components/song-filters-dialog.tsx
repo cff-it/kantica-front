@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode, type RefObject } from 'react';
 import { ActionButton } from '@/components/common/action-button';
 import { SearchField } from '@/components/common/search-field';
 import { SheetDialogContent } from '@/components/common/sheet-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogDescription,
@@ -35,6 +36,12 @@ type SongFiltersDialogProps = {
   // Bouton « Filtrer », qui reprend le focus à la fermeture : sans
   // `DialogTrigger`, Radix le laisserait sur la page.
   returnFocusRef: RefObject<HTMLButtonElement | null>;
+  // Catégories, livrets ou messes chantées en cours de chargement, ou en échec
+  // (« Réessayer » les recharge) : sans cela, leurs groupes manqueraient sans
+  // explication (revue de la PR).
+  listsLoading?: boolean;
+  listsError?: boolean;
+  onRetryLists?: () => void;
 };
 
 const OPTION =
@@ -65,6 +72,9 @@ export function SongFiltersDialog({
   onChange,
   total,
   returnFocusRef,
+  listsLoading = false,
+  listsError = false,
+  onRetryLists,
 }: SongFiltersDialogProps) {
   const [search, setSearch] = useState('');
   const [wasOpen, setWasOpen] = useState(open);
@@ -147,6 +157,28 @@ export function SongFiltersDialog({
         />
 
         <div className="-mx-2 min-h-0 flex-1 space-y-5 overflow-y-auto px-2 pb-1">
+          {listsLoading ? (
+            <p role="status" className="px-3 text-muted-foreground">
+              Chargement des filtres…
+            </p>
+          ) : null}
+          {listsError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 px-3">
+              <p className="text-destructive">
+                Certains filtres n'ont pas pu être chargés.
+              </p>
+              {onRetryLists ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onRetryLists}
+                  className="h-11 rounded-xl px-4 text-base font-semibold"
+                >
+                  Réessayer
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {families.map((group) => (
             <FilterGroup key={group.family} title={FAMILY_TITLES[group.family]}>
               {group.categories.map((category) => (
@@ -260,7 +292,7 @@ export function SongFiltersDialog({
             </FilterGroup>
           ) : null}
 
-          {nothing ? (
+          {nothing && !listsLoading ? (
             <p role="status" className="px-3 py-4 text-muted-foreground">
               {`Aucun filtre ne correspond à « ${search.trim()} ».`}
             </p>

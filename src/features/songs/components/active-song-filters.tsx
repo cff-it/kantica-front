@@ -31,6 +31,9 @@ export function ActiveSongFilters({
   returnFocusRef,
 }: ActiveSongFiltersProps) {
   const items = getActiveFilters(filters, lists);
+  // Pastilles affichées : la demande de focus se règle quand elles changent,
+  // pas seulement leur nombre (revue de la PR).
+  const shownKeys = items.map(({ key }) => key).join('|');
   const listRef = useRef<HTMLUListElement>(null);
   // Rang de la pastille retirée (-1 : tout effacé), le temps que la liste soit
   // rendue sans elle.
@@ -53,7 +56,7 @@ export function ActiveSongFilters({
     } else {
       returnFocusRef.current?.focus();
     }
-  }, [items.length, returnFocusRef]);
+  }, [shownKeys, returnFocusRef]);
 
   if (items.length === 0) {
     return null;

@@ -106,6 +106,19 @@ export function SongsListPage() {
         onChange={filters.setFilters}
         total={songs.data?.meta.total}
         returnFocusRef={filtersButtonRef}
+        listsLoading={
+          categories.isPending || libretti.isPending || massSettings.isPending
+        }
+        listsError={
+          categories.isError || libretti.isError || massSettings.isError
+        }
+        onRetryLists={() => {
+          for (const list of [categories, libretti, massSettings]) {
+            if (list.isError) {
+              void list.refetch();
+            }
+          }
+        }}
       />
     </>
   );
