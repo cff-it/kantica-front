@@ -17,7 +17,12 @@ import { applyServerErrors } from '@/lib/form-errors';
 import { useDuplicateMass } from '../hooks/use-duplicate-mass';
 import { massSchema, type MassFormInput } from '../schemas';
 import type { Mass } from '../types';
-import { formatDayMonth, getDuplicateDefaults } from '../utils';
+import {
+  formatDayMonth,
+  formatMassTime,
+  getDuplicateDefaults,
+  toMassInput,
+} from '../utils';
 import { MassFields } from './mass-fields';
 
 const UNNAMED_MASS = 'Messe sans nom';
@@ -36,8 +41,10 @@ type DuplicateMassFormProps = {
 };
 
 // Formulaire « Dupliquer la messe » (KAN-24, maquettes 05-Messes-et-PPTX/
-// {mobile,web}/05-Duplication-messe) : rappel de la source, date, nom
-// liturgique et cycle, préremplis (`getDuplicateDefaults`) et modifiables.
+// {mobile,web}/05-Duplication-messe) : rappel de la source (avec son heure,
+// KAN-106), date, heure, « Messe dominicale », nom liturgique et cycle,
+// préremplis (`getDuplicateDefaults` : l'heure et la case de la source) et
+// modifiables.
 // Mobile : feuille en bas, rappel dans un encadré avec l'icône de copie, cycle
 // en boutons d'une ligne, « Dupliquer et modifier » puis « Annuler ». Web :
 // fenêtre centrée de « Nouvelle messe ».
@@ -57,11 +64,14 @@ export function DuplicateMassForm({
   const saving = duplicateMass.isPending;
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
   const name = source.liturgical_name ?? UNNAMED_MASS;
+  const when =
+    formatDayMonth(source.date) +
+    (source.time ? `, ${formatMassTime(source.time)}` : '');
 
   const submit = form.handleSubmit(
     (values) => {
       duplicateMass.mutate(
-        { sourceUuid: source.uuid, input: values },
+        { sourceUuid: source.uuid, input: toMassInput(values) },
         {
           // Le toast est posé par `useDuplicateMass`, même si la liste a été
           // quittée ; la fenêtre, elle, n'a plus qu'à ouvrir la modification.
@@ -101,8 +111,8 @@ export function DuplicateMassForm({
         </DialogTitle>
         {isWeb ? (
           <DialogDescription className="text-base text-muted-foreground">
-            À partir de « <span className="lining-nums">{name}</span> » : les
-            chants et l'ordre des strophes sont repris.
+            À partir de « <span className="lining-nums">{name}</span> » (
+            {when}) : les chants et l'ordre des strophes sont repris.
           </DialogDescription>
         ) : (
           <div className="mt-2.5 flex items-center gap-3.5 rounded-2xl bg-muted px-4 py-2.5 dark:bg-secondary">
@@ -110,9 +120,7 @@ export function DuplicateMassForm({
             <DialogDescription className="text-base leading-snug text-foreground">
               À partir de{' '}
               <strong className="font-semibold lining-nums">{name}</strong>{' '}
-              <span className="whitespace-nowrap">
-                ({formatDayMonth(source.date)}).
-              </span>{' '}
+              <span className="whitespace-nowrap">({when}).</span>{' '}
               Les chants et l'ordre des strophes sont repris.
             </DialogDescription>
           </div>
@@ -123,6 +131,7 @@ export function DuplicateMassForm({
         disabled={saving}
         autoFocusName={isWeb}
         compactCycle
+        sundayHint="Les éléments restent ceux de la messe copiée."
         className="mt-4 gap-4 lg:mt-3.5"
       />
       {errors.root?.server ? (

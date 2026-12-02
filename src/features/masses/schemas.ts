@@ -1,10 +1,24 @@
 import { z } from 'zod';
 
+// Heure d'une messe (KAN-106), comme MassRequest : « HH:MM », de 00:00 à
+// 23:59 ; vide, la messe n'a pas d'heure.
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const massTimeSchema = z
+  .string()
+  .refine(
+    (value) => value === '' || TIME_PATTERN.test(value),
+    "L'heure doit être au format HH:MM (de 00:00 à 23:59).",
+  );
+
 // Formulaire « Nouvelle messe » (KAN-21), calqué sur MassRequest : date, nom
-// liturgique et cycle, tous obligatoires. Les bornes de la date (2000 à 2100)
-// sont jugées par le back, qui répond 422 sous le champ.
+// liturgique et cycle, tous obligatoires ; heure facultative et « Messe
+// dominicale » (KAN-106). Les bornes de la date (2000 à 2100) sont jugées par
+// le back, qui répond 422 sous le champ.
 export const massSchema = z.object({
   date: z.string().min(1, 'La date est obligatoire.'),
+  time: massTimeSchema,
+  is_sunday_mass: z.boolean(),
   liturgical_name: z
     .string()
     .trim()
@@ -14,6 +28,14 @@ export const massSchema = z.object({
 });
 
 export type MassFormInput = z.infer<typeof massSchema>;
+
+// Heure habituelle des messes (KAN-106, « Réglages des messes ») : vide, la
+// chorale n'en a pas.
+export const choirSettingsSchema = z.object({
+  mass_time: massTimeSchema,
+});
+
+export type ChoirSettingsFormInput = z.infer<typeof choirSettingsSchema>;
 
 // Clé de comparaison d'un libellé : sans casse ni accents, comme le back
 // (« Évangile » et « evangile » sont le même libellé).

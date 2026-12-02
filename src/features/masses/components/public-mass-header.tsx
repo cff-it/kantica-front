@@ -1,7 +1,7 @@
 import logo from '@/assets/brand/logo-cff.png';
 
 import type { PublicMass } from '../types';
-import { formatMassDate } from '../utils';
+import { formatMassDateTime } from '../utils';
 import { CycleBadge } from './cycle-badge';
 import { SeasonBadge } from './season-badge';
 
@@ -25,16 +25,15 @@ export function PublicBrand() {
   );
 }
 
-// En-tête du programme public : la marque, la date complète (« Dimanche 29
-// novembre 2026 »), le nom de la messe et les badges du temps et du cycle.
+// En-tête du programme public : la marque, la date complète et l'heure
+// (« Dimanche 29 novembre 2026 à 10 h », KAN-106), le nom de la messe et les
+// badges du temps et du cycle.
 export function PublicMassHeader({ mass }: { mass: PublicMass }) {
-  const date = formatMassDate(mass.date);
-
   return (
     <header className="text-center">
       <PublicBrand />
       <p className="mt-4 text-base font-semibold text-muted-foreground lg:mt-7.5">
-        {date.charAt(0).toUpperCase() + date.slice(1)}
+        {formatMassDateTime(mass.date, mass.time)}
       </p>
       <h1 className="mt-1 text-[34px] leading-tight wrap-anywhere lining-nums lg:mt-3 lg:text-[52px] lg:leading-[1.15]">
         {mass.liturgical_name ?? 'Messe'}

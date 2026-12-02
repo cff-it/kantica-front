@@ -5,11 +5,12 @@ import { paths } from '@/lib/paths';
 
 import { MassStructureForm } from '../components/mass-structure-form';
 import { MassStructureLoader } from '../components/mass-structure-loader';
+import { MassTimeSetting } from '../components/mass-time-setting';
 
 // « Réglages des messes » (KAN-107, admin et secrétaire), ouvert par
-// « Réglages » de la liste des messes : la structure des messes de la chorale.
-// L'heure par défaut (KAN-106) et le calendrier des lectures (KAN-109) y
-// viendront.
+// « Réglages » de la liste des messes : l'heure habituelle des messes
+// (KAN-106), puis la structure des messes de la chorale. Le calendrier des
+// lectures (KAN-109) y viendra.
 export function MassesConfigPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -21,6 +22,7 @@ export function MassesConfigPage() {
         Messes
       </Link>
       <h1 className="mt-1 mb-5 text-4xl lg:mb-6">Réglages des messes</h1>
+      <MassTimeSetting />
       <MassStructureLoader>
         {(structure, categories) => (
           <MassStructureForm structure={structure} categories={categories} />

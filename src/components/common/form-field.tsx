@@ -15,6 +15,9 @@ type FormFieldProps = ComponentProps<typeof Input> & {
   // passe). Il doit se positionner lui-même en `absolute` ; la saisie réserve
   // la place avec un padding droit.
   trailing?: ReactNode;
+  // Action posée au bout de la ligne du libellé (par exemple « Dimanche
+  // prochain » d'une date) : un bouton qui remplit le champ.
+  labelAction?: ReactNode;
 };
 
 // Champ de formulaire : libellé, saisie, indice et message d'erreur reliés
@@ -26,6 +29,7 @@ export function FormField({
   hint,
   optional,
   trailing,
+  labelAction,
   required,
   id,
   className,
@@ -41,9 +45,18 @@ export function FormField({
 
   return (
     <div className="space-y-2">
-      <FieldLabel htmlFor={inputId} required={required} optional={optional}>
-        {label}
-      </FieldLabel>
+      {labelAction ? (
+        <div className="flex min-h-6 items-center justify-between gap-3">
+          <FieldLabel htmlFor={inputId} required={required} optional={optional}>
+            {label}
+          </FieldLabel>
+          {labelAction}
+        </div>
+      ) : (
+        <FieldLabel htmlFor={inputId} required={required} optional={optional}>
+          {label}
+        </FieldLabel>
+      )}
       <div className="relative">
         <Input
           id={inputId}

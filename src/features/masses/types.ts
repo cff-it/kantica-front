@@ -34,6 +34,9 @@ export type Mass = {
   // Adresse de la messe (KAN-105) : `/masses/{uuid}` côté front comme côté API.
   uuid: string;
   date: string;
+  // Heure (« 10:30 ») ou null, et « Messe dominicale » (KAN-106).
+  time: string | null;
+  is_sunday_mass: boolean;
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
@@ -55,12 +58,26 @@ export type MassesQuery = {
   page?: number;
 };
 
-// Corps du POST (MassRequest) : les trois champs sont obligatoires.
+// Corps du POST (MassRequest) : date, nom et cycle obligatoires ; heure et
+// « Messe dominicale » facultatives (KAN-106). Sans `time`, le back prend
+// l'heure habituelle de la chorale (création) ou celle de la source
+// (duplication) ; `null` : sans heure.
 export type MassInput = {
   date: string;
   liturgical_name: string;
   prayer_cycle: LiturgicalCycle;
+  time?: string | null;
+  is_sunday_mass?: boolean;
 };
+
+// Réglages de la chorale (`ChoirSettingsResource`, KAN-106) : l'heure
+// habituelle des messes (« 10:00 »), ou null tant qu'elle n'est pas réglée.
+export type ChoirSettings = {
+  mass_time: string | null;
+};
+
+// Corps du PATCH : seules les clés envoyées changent.
+export type ChoirSettingsInput = Partial<ChoirSettings>;
 
 // Duplication (KAN-24) : la messe source va dans l'adresse (son UUID), les
 // champs de la copie dans le corps (mêmes règles que la création).
@@ -194,6 +211,8 @@ export type MassProgram = {
   // Adresse de la messe, qui est aussi le lien du programme (KAN-105).
   uuid: string;
   date: string;
+  time: string | null;
+  is_sunday_mass: boolean;
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
@@ -229,6 +248,8 @@ export type PublicMassPart = {
 
 export type PublicMass = {
   date: string;
+  // Heure (KAN-106), « 10:30 » ou null.
+  time: string | null;
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;

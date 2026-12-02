@@ -59,9 +59,10 @@ src/
 │   │                         # (KAN-100), recherche dans tout le chant (KAN-101), filtres dans une fenêtre
 │   │                         # (KAN-102), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
-│   ├── masses/               # Messes : liste et création (KAN-21), lecture du programme avec ou sans connexion
-│   │                         # (KAN-105, KAN-11), modification : composition (KAN-7, KAN-17), aperçu et PPTX
-│   │                         # (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24)
+│   ├── masses/               # Messes : liste et création (KAN-21 ; heure et messe dominicale, KAN-106), lecture du
+│   │                         # programme avec ou sans connexion (KAN-105, KAN-11), modification : composition (KAN-7,
+│   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
+│   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26),
 │                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -2065,6 +2066,52 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   le choix d'un chant (`composition-mutation.ts`).
 - **Aperçu du programme** : le back n'y liste encore que les éléments qui acceptent un chant (KAN-112 y ajoutera les autres) ;
   leur pictogramme est la note.
+
+## Heure d'une messe et messe dominicale (KAN-106)
+
+Ticket KAN-106 (lot 6, décisions du cadrage du 2 décembre 2026) : créer une messe en quelques gestes (dimanche prochain,
+heure habituelle, messe dominicale ou non). L'heure par défaut est un réglage de la chorale, dans « Réglages des messes ».
+
+- **Back** : `time` (« 10:30 » ou null) et `is_sunday_mass` dans `MassResource` (type `Mass`) et le programme (`MassProgram`),
+  `time` dans le programme public (`PublicMass`). `MassInput` porte `time?` et `is_sunday_mass?` : sans `time`, le back prend
+  l'heure habituelle (création) ou celle de la source (duplication), `null` veut dire sans heure ; sans case, il la coche un
+  dimanche ou un samedi à partir de 16 h. Seule une messe dominicale reçoit les éléments « Dimanche seulement » de la
+  structure (KAN-107). `GET` et `PATCH /api/choir-settings` (`ChoirSettings` : `mass_time`, ou null), lus par les trois rôles,
+  réglés par l'admin et la secrétaire ; API `api/choir-settings.ts`, hooks `useChoirSettings` (option `fresh` :
+  `refetchOnMount: 'always'`) et `useUpdateChoirSettings` (`use-choir-settings.ts`, cache `massKeys.choirSettings()`).
+- **Champs d'une messe** (`MassFields`, création et duplication) : « Date » avec le bouton « Dimanche prochain » au bout de la
+  ligne du libellé (`labelAction`, nouvelle prop de `FormField` ; même date que celle proposée à l'ouverture, `getNextSunday` :
+  le jour même un dimanche), « Heure » (facultatif, `type="time"`), « Messe dominicale » (case, `Controller`), puis le nom et
+  le cycle. Dès `lg`, date et heure sur une ligne, le reste sur toute la largeur ; l'ordre du focus suit l'écran. Changer la
+  date ou l'heure coche la case proposée (`getSundayMassSuggestion` : dimanche, ou samedi à partir de 16 h, comme le back)
+  tant que la case est celle proposée, comme le cycle : une case changée à la main est gardée. Schéma `massSchema` (`time` :
+  vide ou « HH:MM ») ; corps du POST `toMassInput` (heure vide envoyée en `null`).
+- **« Nouvelle messe »** : l'heure préremplie est l'heure habituelle. `CreateMassDialog` lit les réglages dès la liste des
+  messes (fenêtre fermée), pour s'ouvrir avec l'heure ; le formulaire attend la fin de cette lecture (« Chargement… », rare).
+  Si les réglages n'ont pas pu être lus et que le champ est resté intact, `time` n'est pas envoyé : le back met l'heure
+  habituelle (`keepDefaultTime`). Sous la case : « Avec les éléments du dimanche : Gloria, 2e lecture et Credo. », lus dans la
+  structure à l'ouverture de la fenêtre (`useSundayOnlyLabels` avec `enabled`, `getSundayOnlyHint`), rien tant qu'elle n'est
+  pas lue.
+- **« Dupliquer la messe »** : l'heure et la case de la source, modifiables (`getDuplicateDefaults`) ; le rappel de la source
+  porte son heure (« (6 déc., 18 h) ») ; sous la case, « Les éléments restent ceux de la messe copiée. » (le back copie les
+  éléments de la source, quelle que soit la case). Une heure effacée donne une copie sans heure.
+- **Affichage de l'heure** (`formatMassTime` : « 18 h », « 10 h 30 ») : sous le mois dans le bloc date de la liste
+  (`MassDateBlock`, lu « dimanche 6 décembre 2026 à 18 h ») ; « Dimanche 6 décembre 2026 à 18 h » en tête de la lecture d'un
+  programme (`MassReading`) et du programme public (`PublicMassHeader`, `formatMassDateTime`) ; « Dim. 6 déc. · 18 h » dans
+  l'en-tête de la modification. Sans heure, rien n'est ajouté. Le même jour, la liste range les messes par heure (back).
+- **« Réglages des messes »** : section « Heure habituelle » au-dessus de la structure (`MassTimeSetting`) : « Heure des
+  messes » (facultatif) et « Enregistrer l'heure » ; champ vide, aucune heure proposée. Relue à chaque ouverture de l'écran.
+  Toast « Heure habituelle enregistrée. » ou « … retirée. » ; une 422 sous le champ. Pas de garde des saisies non
+  enregistrées sur ce champ seul (`useBlocker` n'en admet qu'une par écran, celle de la structure).
+- **Vérifié contre le vrai back** (branches `feature/kan-106-creation`, base de dev migrée, compte admin ; messes d'essai
+  supprimées ensuite, heure habituelle remise à vide) à 1440 px en sombre et en clair, à 390 px en clair et en sombre :
+  heure habituelle enregistrée (PATCH 200, toast) puis proposée par « Nouvelle messe » ; case cochée le dimanche 6 décembre,
+  décochée au mercredi 9, décochée au samedi 12 à 10 h puis cochée à 18 h, case décochée à la main gardée après « Dimanche
+  prochain » ; création (201 : 18:00, dominicale, 21 éléments) ; heure dans la liste (bloc date), la lecture, la modification
+  et le programme public (compte retiré le temps de l'essai) ; duplication préremplie (« (6 déc., 18 h) », 18:00, case cochée),
+  heure effacée : copie sans heure, case et 21 éléments gardés ; feuille de duplication et formulaire mobile sans défilement
+  horizontal ; date et heure alignées dès `lg`. **Non vérifié** : la création quand les réglages n'ont pas pu être lus (heure
+  laissée au back), un lecteur d'écran réel, un vrai téléphone (sélecteurs natifs de date et d'heure).
 
 ## Composition d'une messe
 

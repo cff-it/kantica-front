@@ -23,6 +23,8 @@ export const massKeys = {
     [...massKeys.publicProgram(uuid), 'parts', partId] as const,
   // Structure des messes de la chorale (KAN-107).
   structure: () => [...massKeys.all, 'structure'] as const,
+  // Réglages de la chorale (KAN-106) : heure habituelle des messes.
+  choirSettings: () => [...massKeys.all, 'choir-settings'] as const,
   // Ancien lien de partage (KAN-11) : l'UUID de sa messe.
   legacyLink: (token: string) => [...massKeys.all, 'legacy', token] as const,
 };
