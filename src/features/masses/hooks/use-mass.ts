@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getMass } from '../api/get-mass';
 import { massKeys } from '../keys';
@@ -8,15 +8,24 @@ import { massKeys } from '../keys';
 // 30 s du `staleTime` : le statut, qui décide du partage (fait sans requête,
 // le partage natif d'iOS exigeant le geste lui-même), et la composition
 // suivent un changement fait ailleurs (revue de la PR, comme le programme
-// depuis KAN-11 et KAN-110).
+// depuis KAN-11 et KAN-110). Sauf pendant un envoi de la composition (choix,
+// retrait, ordre de chant, animation) : la réponse d'une lecture partie avant
+// lui écraserait sa mise à jour optimiste ; la réponse de l'envoi fait foi
+// (revue de la PR).
 export function useMass(uuid: string) {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.isMutating({ mutationKey: massKeys.composition(uuid) }) > 0
+      ? false
+      : ('always' as const);
+
   return useQuery({
     queryKey: massKeys.detail(uuid),
     queryFn: () => getMass(uuid),
     // Hors ligne, la requête part quand même : son échec affiche l'erreur et
     // « Réessayer » au lieu d'un chargement sans fin.
     networkMode: 'always',
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: 'always',
+    refetchOnMount: refresh,
+    refetchOnWindowFocus: refresh,
   });
 }

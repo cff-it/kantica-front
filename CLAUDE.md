@@ -1982,7 +1982,9 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
 - **Partage** (`useShareProgram`) : le lien est l'adresse de la lecture (`/masses/{uuid}`), connue sans requête ; brouillon :
   bouton grisé et notification, comme avant (KAN-110). Le statut lu vient de la composition (`useMass`), rechargée à chaque
   ouverture et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`refetchOnMount` et `refetchOnWindowFocus` à
-  `'always'`, comme le programme avant) : un statut changé ailleurs est repris avant un nouveau partage (revue de la PR).
+  `'always'`, comme le programme avant) : un statut changé ailleurs est repris avant un nouveau partage (revue de la PR). Pas
+  pendant un envoi de la composition (`isMutating` sur `massKeys.composition`) : la réponse d'une lecture partie avant lui
+  écraserait sa mise à jour optimiste, et c'est la réponse de l'envoi qui fait foi (revue de la PR).
 - **Liste** : voir « Messes » (carte et nom vers la lecture, « Modifier » vers la modification ; le lien du nom couvre la ligne
   du tableau, les boutons sont posés au-dessus, comme dans le répertoire).
 - **Pages non indexées** : `<meta name="robots" content="noindex, nofollow">` dans `index.html`, pour tout le site (interne).
