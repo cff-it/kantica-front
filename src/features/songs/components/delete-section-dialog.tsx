@@ -14,18 +14,18 @@ import {
 } from '@/components/ui/dialog';
 
 type DeleteSectionDialogProps = {
-  // Rang de la section à l'écran (à partir de 1), pour la nommer.
-  position: number;
+  // Titre de la strophe (« Couplet 2 », « Pont »), pour la nommer (KAN-97).
+  title: string;
   onConfirm: () => void;
 };
 
-// Bouton « Supprimer » d'une section et feuille de confirmation qu'il ouvre.
-// Rien n'est supprimé côté back avant « Enregistrer le cantique » : la section
+// Bouton « Supprimer » d'une strophe et feuille de confirmation qu'il ouvre.
+// Rien n'est supprimé côté back avant « Enregistrer le chant » : la strophe
 // est seulement retirée de la liste du formulaire. Le déclencheur est dans le
 // composant (`DialogTrigger`) : Radix rend ainsi le focus au bouton quand on
 // annule.
 export function DeleteSectionDialog({
-  position,
+  title,
   onConfirm,
 }: DeleteSectionDialogProps) {
   return (
@@ -34,7 +34,7 @@ export function DeleteSectionDialog({
         <Button
           type="button"
           variant="ghost"
-          aria-label={`Supprimer la strophe ${position}`}
+          aria-label={`Supprimer « ${title} »`}
           className="h-11 gap-2 rounded-xl px-3 text-base font-semibold text-muted-foreground hover:text-destructive"
         >
           <Trash2 aria-hidden className="size-5" />
@@ -47,7 +47,7 @@ export function DeleteSectionDialog({
             Supprimer la strophe ?
           </DialogTitle>
           <DialogDescription className="text-base">
-            {`La strophe ${position} sera retirée du chant à l'enregistrement. Son texte sera perdu.`}
+            {`La strophe « ${title} » sera retirée du chant à l'enregistrement. Son texte sera perdu.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3 sm:items-center">

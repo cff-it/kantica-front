@@ -21,13 +21,40 @@ const sectionNumberSchema = z
 // listes (`useFieldArray`). `number` est le numéro saisi (Couplet 1, 2, 3) : le
 // back le garde tel quel, sans jamais le calculer ni le renuméroter, d'où un
 // champ visible que l'admin corrige quand l'ordre ou le type change.
-export const songSectionSchema = z.object({
-  section_id: z.number().int().nullable(),
-  type: z.enum(SECTION_TYPES),
-  number: sectionNumberSchema,
-  // Même message que le back (`sections.*.text.required`).
-  text: z.string().trim().min(1, 'Le texte de la strophe est obligatoire.'),
-});
+//
+// `label` : libellé d'une strophe « autre » (KAN-97), mêmes règles que le back
+// (obligatoire pour ce type, 50 caractères au plus) ; ignoré pour un couplet
+// ou un refrain (il ne part pas, voir `toSectionsPayload`).
+export const songSectionSchema = z
+  .object({
+    section_id: z.number().int().nullable(),
+    type: z.enum(SECTION_TYPES),
+    label: z.string(),
+    number: sectionNumberSchema,
+    // Même message que le back (`sections.*.text.required`).
+    text: z.string().trim().min(1, 'Le texte de la strophe est obligatoire.'),
+  })
+  .superRefine((section, context) => {
+    if (section.type !== 'autre') {
+      return;
+    }
+
+    const label = section.label.trim();
+
+    if (label === '') {
+      context.addIssue({
+        code: 'custom',
+        path: ['label'],
+        message: 'Le libellé d\'une strophe « Autre » est obligatoire.',
+      });
+    } else if (label.length > 50) {
+      context.addIssue({
+        code: 'custom',
+        path: ['label'],
+        message: 'Le libellé d\'une strophe ne peut pas dépasser 50 caractères.',
+      });
+    }
+  });
 
 // Message de la règle « au moins une section » du back (`sections.required` et
 // `sections.min` de SongRequest, KAN-13).

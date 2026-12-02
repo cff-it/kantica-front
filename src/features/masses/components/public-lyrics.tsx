@@ -15,8 +15,10 @@ function toSongSections(sections: PublicLyricsSection[]): SongSection[] {
     id: index,
     uuid: '',
     type: section.type ?? 'couplet',
+    label: null,
     number: section.number,
     display_number: section.number,
+    display_label: section.label,
     text: section.text,
     position: index,
   }));

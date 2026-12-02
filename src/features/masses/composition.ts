@@ -66,20 +66,11 @@ export function getReadyPartsLabel(parts: MassPart[]): string {
   return `${ready} / ${parts.length} ${parts.length > 1 ? 'parties prêtes' : 'partie prête'}`;
 }
 
-// Libellé d'une section dans l'ordre de chant : « Refrain », « Couplet 2 »,
-// « Pont ». Le numéro est celui de la pastille de la fiche (`display_number`).
+// Libellé d'une strophe dans l'ordre de chant : « Refrain », « Refrain 2 »,
+// « Couplet 2 », « Pont ». C'est celui que le back calcule (`display_label`,
+// KAN-97), le même que sur la fiche et dans le programme.
 export function getSectionLabel(section: SongSection): string {
-  if (section.type === 'refrain') {
-    return 'Refrain';
-  }
-
-  if (section.type === 'couplet') {
-    return section.display_number === null
-      ? 'Couplet'
-      : `Couplet ${section.display_number}`;
-  }
-
-  return 'Pont';
+  return section.display_label;
 }
 
 // Première ligne des paroles (« Venez, divin Messie, sauver nos jours

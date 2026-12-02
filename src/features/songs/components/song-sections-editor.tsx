@@ -5,11 +5,15 @@ import { useFieldArray, useWatch } from 'react-hook-form';
 import { SortableList } from '@/components/common/sortable-list';
 import { Button } from '@/components/ui/button';
 
+import { useSectionLabels } from '../hooks/use-section-labels';
 import { useSongForm } from '../hooks/use-song-form';
 import {
   SECTION_TYPE_LABELS,
   createEmptySection,
+  getDisplayNumbers,
+  getFirstLine,
   getSectionCountLabel,
+  getSectionTitles,
 } from '../sections';
 import { SongSectionCard } from './song-section-card';
 
@@ -20,10 +24,13 @@ const TEXT = 'textarea';
 const ADD_BUTTON_CLASS =
   'h-auto min-h-12 gap-2 py-2 whitespace-normal rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
 
-// Liste des sections d'un cantique (maquette 03-Repertoire-et-voix, « Édition
-// cantique ») : une carte par section dans la liste triable commune (KAN-93 :
-// flèches haut / bas, avec leur annonce et le retour du focus), ajout en bas de
-// liste et suppression avec confirmation. L'ordre affiché est
+// Liste des strophes d'un chant (maquette 03-Repertoire-et-voix, « Édition
+// cantique ») : une carte par strophe dans la liste triable commune (KAN-93 :
+// glisser-déposer par la poignée, flèches haut / bas, avec leur annonce et le
+// retour du focus), ajout en bas de liste et suppression avec confirmation.
+// Chaque carte porte le titre de sa strophe (« Couplet 2 », « Refrain 2 »,
+// « Pont », KAN-97), calculé ici sur toute la liste comme le back : il suit la
+// saisie des types, numéros et libellés. L'ordre affiché est
 // l'ordre envoyé à l'API (voir `toSectionsPayload`). Un cantique a au moins une
 // section : le refus (liste vide, côté client ou 422 du back) s'affiche sous
 // l'en-tête, au-dessus des cartes. À poser dans le `FormProvider` du cantique,
@@ -46,10 +53,14 @@ export function SongSectionsEditor() {
     control,
     name: 'sections',
   });
-  // Types saisis, pour nommer chaque carte sans son rang : « Section 2 » ne
-  // désignerait plus la même carte après un déplacement (revue de la PR).
+  // Strophes saisies, pour nommer chaque carte sans son rang : « Section 2 »
+  // ne désignerait plus la même carte après un déplacement (revue de la PR).
   const sections = useWatch({ control, name: 'sections' });
+  const titles = getSectionTitles(sections ?? []);
+  const displayNumbers = getDisplayNumbers(sections ?? []);
+  const { data: labelSuggestions = [] } = useSectionLabels();
   const titleId = useId();
+  const labelListId = useId();
   const errorRef = useRef<HTMLParagraphElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -125,7 +136,7 @@ export function SongSectionsEditor() {
       : () => addButtonRef.current;
     remove(index);
     announce(
-      `Strophe ${index + 1} supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
+      `Strophe « ${titles[index]} » supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
     );
   };
 
@@ -156,22 +167,41 @@ export function SongSectionsEditor() {
       ) : null}
       {fields.length > 0 ? (
         <div ref={listRef}>
-          {/* Glisser-déposer coupé : il arrive avec la carte d'une strophe
-              (KAN-97), qui fera de la place pour sa poignée. */}
           <SortableList
             items={fields}
             getId={(field) => field.id}
             getLabel={(field, index) =>
-              SECTION_TYPE_LABELS[sections?.[index]?.type ?? field.type]
+              titles[index] ?? SECTION_TYPE_LABELS[field.type]
             }
             onMove={move}
-            dragDisabled
+            aria-labelledby={titleId}
             className="flex flex-col gap-3.5"
             itemClassName={() => 'rounded-2xl border bg-card p-3.5 lg:p-4'}
-            renderItem={(field, { index, arrows }) => (
+            previewClassName="rounded-2xl"
+            // Copie qui suit le pointeur : le titre et le premier vers, sans
+            // les champs (elle est posée hors du formulaire).
+            renderPreview={(field) => {
+              const index = fields.findIndex(({ id }) => id === field.id);
+
+              return (
+                <span className="flex min-w-0 flex-col gap-1 px-5 py-4">
+                  <span className="font-heading text-xl font-semibold lining-nums">
+                    {titles[index] ?? SECTION_TYPE_LABELS[field.type]}
+                  </span>
+                  <span className="truncate text-muted-foreground">
+                    {getFirstLine(sections?.[index]?.text ?? '')}
+                  </span>
+                </span>
+              );
+            }}
+            renderItem={(field, { index, handle, arrows }) => (
               <SongSectionCard
                 fieldKey={field.id}
                 index={index}
+                title={titles[index] ?? SECTION_TYPE_LABELS[field.type]}
+                displayNumber={displayNumbers[index] ?? null}
+                labelListId={labelListId}
+                handle={handle}
                 arrows={arrows}
                 onRemove={removeSection}
               />
@@ -183,6 +213,13 @@ export function SongSectionsEditor() {
           Aucune strophe. Ajoutez un couplet ou un refrain.
         </p>
       )}
+      {/* Libellés déjà utilisés, proposés par le champ « Libellé » de chaque
+          strophe « autre » (une seule liste pour toutes les cartes). */}
+      <datalist id={labelListId}>
+        {labelSuggestions.map((label) => (
+          <option key={label} value={label} />
+        ))}
+      </datalist>
       <div className="grid grid-cols-2 gap-3">
         <Button
           ref={addButtonRef}

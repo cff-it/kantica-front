@@ -174,11 +174,14 @@ export type PublicMass = {
   parts: PublicMassPart[];
 };
 
-// Paroles d'un cantique du programme public (`PublicMassLyricsResource`) : les
-// sections chantées dans l'ordre de la messe (un refrain répété revient), avec
-// le numéro de la pastille d'un couplet.
+// Paroles d'un chant du programme public (`PublicMassLyricsResource`) : les
+// strophes chantées dans l'ordre de la messe (un refrain répété revient), avec
+// le libellé affiché au-dessus de chacune (KAN-97).
 export type PublicLyricsSection = {
-  type: 'couplet' | 'refrain' | 'pont' | null;
+  // Libellé affiché (« Couplet 2 », « Refrain », « Pont »), calculé par le back
+  // (`SectionLabels`), jamais nul.
+  label: string;
+  type: 'couplet' | 'refrain' | 'autre' | null;
   number: number | null;
   text: string;
 };
