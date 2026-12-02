@@ -60,7 +60,9 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
   const remove = useDeleteSongScore();
 
   const send = (file: File) => {
-    if (songId === undefined) {
+    // Un envoi à la fois : un second laisserait la barre de progression
+    // disparaître à la fin du premier (revue de la PR).
+    if (songId === undefined || upload.isPending) {
       return;
     }
 
