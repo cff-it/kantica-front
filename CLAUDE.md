@@ -2168,8 +2168,9 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
   lectures (cartes et encadré du détail, texte dans l'éditeur) ; nouvelle récupération confirmée (POST 200, toast) ;
   programme d'un membre avec « Lire le texte » ; programme public sans texte (compte retiré le temps de l'essai) ; AELF
   coupée côté back (`KANTICA_AELF_ENABLED=false` le temps de l'essai) : 503 et toast, lectures gardées ; création sans
-  lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. **Non vérifié** : la
-  préprod, un lecteur d'écran réel, un vrai téléphone.
+  lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. En préprod (3 décembre
+  2026) : « Nouvelle messe » propose « 2e dimanche de l'Avent » pour le 6 décembre, nom de l'AELF jointe depuis Railway (rien
+  créé). **Non vérifié** : un lecteur d'écran réel, un vrai téléphone.
 
 ## Suggestions de chants (KAN-108)
 
