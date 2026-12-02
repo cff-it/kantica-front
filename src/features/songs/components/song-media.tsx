@@ -1,6 +1,6 @@
 import { Headphones } from 'lucide-react';
 
-import { getFileSizeLabel, getLinkLabel } from '../links';
+import { getFileSizeLabel, getLinkLabel, isSafeLinkUrl } from '../links';
 import type { SongLink, SongScore } from '../types';
 import { ScoreIcon } from './score-icon';
 import { YoutubeIcon } from './youtube-icon';
@@ -18,7 +18,9 @@ const PILL =
 // lien et chaque partition ouvre un nouvel onglet (décision du cadrage). Le
 // premier de chaque rangée est le bouton rapide du répertoire. Une partition
 // masquée (montrée à l'admin seul) le dit. Rien sans lien ni partition.
-export function SongMedia({ links, scores }: SongMediaProps) {
+export function SongMedia({ links: allLinks, scores }: SongMediaProps) {
+  const links = allLinks.filter(({ url }) => isSafeLinkUrl(url));
+
   if (links.length === 0 && scores.length === 0) {
     return null;
   }

@@ -2,6 +2,7 @@ import { FileText, Headphones } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
+import { isSafeLinkUrl } from '../links';
 import type { SongListItem } from '../types';
 import { YoutubeIcon } from './youtube-icon';
 
@@ -22,10 +23,13 @@ const BUTTON =
 // l'appelant) : un lien ne peut pas en contenir un autre.
 export function SongQuickButtons({
   title,
-  link,
+  link: firstLink,
   score,
   className,
 }: SongQuickButtonsProps) {
+  // Adresse https seulement (défense en profondeur, voir `isSafeLinkUrl`).
+  const link = firstLink && isSafeLinkUrl(firstLink.url) ? firstLink : null;
+
   if (!link && !score) {
     return null;
   }

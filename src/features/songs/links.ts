@@ -20,6 +20,14 @@ export function getLinkType(url: string): SongLinkType {
     : 'autre';
 }
 
+// Adresse d'un lien posable dans un `href` (KAN-100) : https seulement, comme
+// la règle du back et du formulaire. Défense en profondeur : une adresse
+// `javascript:` restée en base (import, ancienne donnée) s'exécuterait au clic
+// dans l'origine de l'appli, où vit le jeton (revue de la PR).
+export function isSafeLinkUrl(url: string): boolean {
+  return /^https:\/\//i.test(url);
+}
+
 // Nom court d'un lien : « YouTube », ou le domaine (« partitions.fr »).
 export function getLinkLabel(url: string, type: SongLinkType): string {
   if (type === 'youtube') {
