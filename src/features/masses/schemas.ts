@@ -43,13 +43,20 @@ export const massStructureElementSchema = z.object({
   allows_text: z.boolean(),
 });
 
+// Nombre d'éléments de la structure au plus, comme `UpdateMassStructureRequest`
+// du back : le schéma et le bouton « Ajouter un élément » le lisent tous deux.
+export const MASS_STRUCTURE_MAX_ELEMENTS = 50;
+
 // La structure : 1 à 50 éléments, libellés distincts sans casse ni accents (le
 // back refuse le second avec le même message).
 export const massStructureSchema = z.object({
   elements: z
     .array(massStructureElementSchema)
     .min(1, 'La structure doit avoir au moins un élément.')
-    .max(50, 'La structure ne peut pas dépasser 50 éléments.')
+    .max(
+      MASS_STRUCTURE_MAX_ELEMENTS,
+      `La structure ne peut pas dépasser ${MASS_STRUCTURE_MAX_ELEMENTS} éléments.`,
+    )
     .superRefine((elements, context) => {
       const seen = new Set<string>();
 
