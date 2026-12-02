@@ -27,11 +27,11 @@ export function parseSongId(value: string | undefined): number | undefined {
   return value && /^[1-9]\d*$/.test(value) ? Number(value) : undefined;
 }
 
-// Champs où le formulaire affiche une erreur 422 : titre, auteur, référence, la
-// liste des sections (« au moins une section ») et le texte et le numéro de
-// chaque section.
+// Champs où le formulaire affiche une erreur 422 : titre, auteur, cote, la
+// liste des strophes (« au moins une strophe »), le texte, le numéro et le
+// libellé (KAN-97) de chaque strophe, et la page de chaque livret (KAN-96).
 const SHOWN_FIELD =
-  /^(title|author|reference|sections|sections\.\d+\.(text|number))$/;
+  /^(title|author|reference|sections|sections\.\d+\.(text|number|label)|libretti\.\d+\.page)$/;
 
 // Premier message d'une 422 sur un champ que le formulaire n'affiche pas (par
 // exemple `sections.2.id` : une section retirée par un autre admin entre-temps).

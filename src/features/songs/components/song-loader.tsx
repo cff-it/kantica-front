@@ -21,16 +21,19 @@ type SongLoaderProps = {
 // depuis un cache périmé. Une fois affiché, un rechargement en arrière-plan ou
 // son échec ne le démonte plus : la saisie en cours serait perdue.
 //
-// Un chant sans `sections` ou sans `categories` n'ouvre pas le formulaire
-// (erreur, comme un échec de chargement) : ces relations sont conditionnelles
-// côté back (`whenLoaded`), et le PUT est complet. Les lire comme des listes
-// vides ferait effacer toutes les paroles, ou toutes les catégories (revue de
-// la PR de KAN-23), par un simple changement de titre.
+// Un chant sans `sections`, `categories` ou `libretti` n'ouvre pas le
+// formulaire (erreur, comme un échec de chargement) : ces relations sont
+// conditionnelles côté back (`whenLoaded`), et le PUT est complet. Les lire
+// comme des listes vides ferait effacer toutes les paroles, les catégories
+// (revue de la PR de KAN-23) ou les pages des livrets (KAN-96) par un simple
+// changement de titre.
 export function SongLoader({ id, children }: SongLoaderProps) {
   const query = useSong(id);
   const [isReady, setIsReady] = useState(false);
   const isComplete =
-    query.data?.sections !== undefined && query.data?.categories !== undefined;
+    query.data?.sections !== undefined &&
+    query.data?.categories !== undefined &&
+    query.data?.libretti !== undefined;
 
   // Motif « ajuster un état quand une valeur change » : pas d'effet, pas de
   // rendu intermédiaire affiché.

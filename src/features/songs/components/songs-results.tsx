@@ -13,6 +13,8 @@ type SongsResultsProps = {
   query: UseQueryResult<SongsPage>;
   // Une recherche est active : change le message d'une liste vide.
   filtered: boolean;
+  // Livret choisi (KAN-96) : chaque ligne montre la page dans ce livret.
+  librettoId?: number;
   onPageChange: (page: number) => void;
 };
 
@@ -23,6 +25,7 @@ type SongsResultsProps = {
 export function SongsResults({
   query,
   filtered,
+  librettoId,
   onPageChange,
 }: SongsResultsProps) {
   if (query.isPending) {
@@ -94,7 +97,7 @@ export function SongsResults({
         query.isPlaceholderData && 'opacity-60',
       )}
     >
-      <SongsList songs={songs} />
+      <SongsList songs={songs} librettoId={librettoId} />
       <ListPagination
         page={meta.current_page}
         lastPage={meta.last_page}

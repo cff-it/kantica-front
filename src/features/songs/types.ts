@@ -8,9 +8,43 @@ export type SongListItem = {
   title: string;
   author: string | null;
   reference: string | null;
-  // Relation conditionnelle côté back (`whenLoaded`) : toujours chargée par la
-  // liste.
+  // Relations conditionnelles côté back (`whenLoaded`) : toujours chargées par
+  // la liste.
   categories?: SongCategory[];
+  // Page du chant dans chaque livret (KAN-96), dans l'ordre des livrets.
+  libretti?: SongLibretto[];
+};
+
+// Calqué sur `LibrettoResource` (`/api/libretti`, KAN-96) : un livret, son nom
+// unique et la couleur de sa couverture (`#rrggbb`, en minuscules), dans
+// l'ordre de création. `songs_count` n'est renvoyé que par la liste des
+// livrets.
+export type Libretto = {
+  id: number;
+  name: string;
+  color: string;
+  songs_count?: number;
+};
+
+// Un livret d'un chant (`libretti` de `SongResource` et de la liste) : le
+// livret et la page du chant (1 à 9999).
+export type SongLibretto = {
+  id: number;
+  name: string;
+  color: string;
+  page: number;
+};
+
+// Corps du POST et du PUT d'un livret (`LibrettoRequest`).
+export type LibrettoInput = {
+  name: string;
+  color: string;
+};
+
+// Variables de la mutation de modification d'un livret.
+export type UpdateLibrettoVariables = {
+  id: number;
+  input: LibrettoInput;
 };
 
 // Famille d'une catégorie (`SongCategoryFamily` du back, KAN-95) : temps
@@ -57,10 +91,12 @@ export type SongsMeta = {
 export type SongsPage = Paginated<SongListItem, SongsMeta>;
 
 // Paramètres acceptés par ListSongsRequest. `category` : identifiant d'une
-// catégorie, les chants qui l'ont parmi d'autres (KAN-95).
+// catégorie, les chants qui l'ont parmi d'autres (KAN-95). `libretto` : un
+// livret, ses chants seulement, triés par page (KAN-96).
 export type SongsQuery = {
   search?: string;
   category?: number;
+  libretto?: number;
   page?: number;
 };
 
@@ -100,6 +136,8 @@ export type Song = {
   // Catégories (KAN-95), dans l'ordre de l'écran « Catégories » : temps
   // liturgiques, ordinaire de la liturgie, thèmes.
   categories?: SongCategory[];
+  // Page du chant dans chaque livret (KAN-96), dans l'ordre des livrets.
+  libretti?: SongLibretto[];
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
@@ -126,6 +164,9 @@ export type SongInput = {
   // Catégories (KAN-95) : la liste remplace les précédentes, vide pour n'en
   // garder aucune.
   category_ids: number[];
+  // Pages dans les livrets (KAN-96) : la liste remplace les précédentes, vide
+  // pour n'en garder aucune.
+  libretti: { libretto_id: number; page: number }[];
   sections: SongSectionPayload[];
 };
 

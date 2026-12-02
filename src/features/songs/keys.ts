@@ -6,6 +6,8 @@ export const songKeys = {
   detail: (id: number) => [...songKeys.all, 'detail', id] as const,
   // Catégories (KAN-95) : sous `all`, rechargées avec le répertoire.
   categories: () => [...songKeys.all, 'categories'] as const,
+  // Livrets (KAN-96) : sous `all`, rechargés avec le répertoire.
+  libretti: () => [...songKeys.all, 'libretti'] as const,
   // Libellés des strophes « autre » déjà utilisés (KAN-97).
   sectionLabels: () => [...songKeys.all, 'section-labels'] as const,
 };

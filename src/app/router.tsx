@@ -34,6 +34,7 @@ import {
 } from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
+  LibrettiPage,
   SongCategoriesPage,
   SongCreatePage,
   SongDetailPage,
@@ -165,6 +166,12 @@ export const router = createBrowserRouter([
                 path: paths.songCategories,
                 element: <SongCategoriesPage />,
                 handle: { title: 'Catégories' },
+              },
+              {
+                // Livrets (KAN-96) : ouverts par « Livrets » du répertoire.
+                path: paths.libretti,
+                element: <LibrettiPage />,
+                handle: { title: 'Livrets' },
               },
               {
                 // Ancien écran « Thèmes liturgiques » (KAN-23) : les liens et

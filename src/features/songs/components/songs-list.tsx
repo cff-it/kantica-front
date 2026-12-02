@@ -5,16 +5,33 @@ import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { getSongPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
-import type { SongCategory, SongListItem } from '../types';
+import { getLibrettoPageLabel, getShownPage } from '../libretti';
+import type { SongCategory, SongLibretto, SongListItem } from '../types';
 import { CategoryBadges } from './category-badges';
 import { CategoryDot } from './category-dot';
 
-// Valeur affichée quand l'auteur ou la cote ne sont pas renseignés.
+// Valeur affichée quand l'auteur ou la page ne sont pas renseignés.
 const EMPTY_VALUE = '-';
 
 type SongsListProps = {
   songs: SongListItem[];
+  // Livret choisi au-dessus de la liste (KAN-96) : la page montrée est celle
+  // de ce livret, sinon celle du premier livret du chant.
+  librettoId?: number;
 };
+
+// Page d'un chant en mobile, à droite du titre (KAN-96) : « ● p. 41 », la
+// pastille à la couleur du livret ; un lecteur d'écran entend « Livret bleu,
+// page 41 ».
+function RowPage({ libretto }: { libretto: SongLibretto }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground tabular-nums">
+      <CategoryDot color={libretto.color} />
+      <span aria-hidden>p. {libretto.page}</span>
+      <span className="sr-only">{`${libretto.name}, page ${libretto.page}`}</span>
+    </span>
+  );
+}
 
 // Chevron de fin de ligne (maquettes mobile et web) : décoratif, le lien porte
 // le nom accessible (le titre du chant).
@@ -58,40 +75,47 @@ function SongRowDetails({
 }
 
 // Mise en page mobile (sous `lg`, maquette mobile 01-Repertoire) : titre en
-// Cormorant Garamond, auteur et catégories en dessous. Toute la ligne est un
-// lien vers la fiche du chant ; les séparateurs vont d'un bord à l'autre de
-// l'écran.
-function SongsRows({ songs }: SongsListProps) {
+// Cormorant Garamond, auteur et catégories en dessous, page du livret à droite
+// (KAN-96). Toute la ligne est un lien vers la fiche du chant ; les
+// séparateurs vont d'un bord à l'autre de l'écran.
+function SongsRows({ songs, librettoId }: SongsListProps) {
   return (
     <ul className="-mx-4 divide-y">
-      {songs.map((song) => (
-        <li key={song.id}>
-          <Link
-            to={getSongPath(song.id)}
-            className="flex items-center gap-4 px-4 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-          >
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
-                {song.title}
-              </p>
-              <SongRowDetails
-                author={song.author}
-                categories={song.categories ?? []}
-              />
-            </div>
-            <RowChevron />
-          </Link>
-        </li>
-      ))}
+      {songs.map((song) => {
+        const page = getShownPage(song.libretti, librettoId);
+
+        return (
+          <li key={song.id}>
+            <Link
+              to={getSongPath(song.id)}
+              className="flex items-center gap-4 px-4 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
+                  {song.title}
+                </p>
+                <SongRowDetails
+                  author={song.author}
+                  categories={song.categories ?? []}
+                />
+              </div>
+              {page ? <RowPage libretto={page} /> : null}
+              <RowChevron />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 // Mise en page web (dès `lg`, maquette web 01-Repertoire) : colonnes Titre,
 // Auteur, Catégories (badges, KAN-95 : plusieurs possibles, rangées par
-// famille) et Cote, puis le chevron. Le lien est sur le titre et couvre toute la ligne
-// (`after:absolute after:inset-0`, la ligne est `relative`).
-function SongsTable({ songs }: SongsListProps) {
+// famille) et Livret (« ● Livret bleu · p. 41 », KAN-96 : à la place de la
+// cote, qui reste sur la fiche), puis le chevron. Le lien est sur le titre et
+// couvre toute la ligne (`after:absolute after:inset-0`, la ligne est
+// `relative`).
+function SongsTable({ songs, librettoId }: SongsListProps) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
       <table className="w-full text-left text-base">
@@ -107,7 +131,7 @@ function SongsTable({ songs }: SongsListProps) {
               Catégories
             </th>
             <th scope="col" className="px-5 py-4">
-              Cote
+              Livret
             </th>
             <th scope="col" className="w-14 px-5 py-4">
               <span className="sr-only">Fiche</span>
@@ -115,35 +139,46 @@ function SongsTable({ songs }: SongsListProps) {
           </tr>
         </thead>
         <tbody className="divide-y">
-          {songs.map((song) => (
-            <tr
-              key={song.id}
-              className="relative transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
-            >
-              <td className="px-5 py-3">
-                <Link
-                  to={getSongPath(song.id)}
-                  className="font-heading text-xl font-semibold wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
-                >
-                  {song.title}
-                </Link>
-              </td>
-              <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
-              <td className="px-5 py-3">
-                {song.categories && song.categories.length > 0 ? (
-                  <CategoryBadges categories={song.categories} />
-                ) : (
-                  EMPTY_VALUE
-                )}
-              </td>
-              <td className="px-5 py-3 text-muted-foreground tabular-nums">
-                {song.reference ?? EMPTY_VALUE}
-              </td>
-              <td className="px-5 py-3">
-                <RowChevron className="ml-auto" />
-              </td>
-            </tr>
-          ))}
+          {songs.map((song) => {
+            const page = getShownPage(song.libretti, librettoId);
+
+            return (
+              <tr
+                key={song.id}
+                className="relative transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
+              >
+                <td className="px-5 py-3">
+                  <Link
+                    to={getSongPath(song.id)}
+                    className="font-heading text-xl font-semibold wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+                  >
+                    {song.title}
+                  </Link>
+                </td>
+                <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
+                <td className="px-5 py-3">
+                  {song.categories && song.categories.length > 0 ? (
+                    <CategoryBadges categories={song.categories} />
+                  ) : (
+                    EMPTY_VALUE
+                  )}
+                </td>
+                <td className="px-5 py-3 text-muted-foreground tabular-nums">
+                  {page ? (
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <CategoryDot color={page.color} />
+                      {getLibrettoPageLabel(page)}
+                    </span>
+                  ) : (
+                    EMPTY_VALUE
+                  )}
+                </td>
+                <td className="px-5 py-3">
+                  <RowChevron className="ml-auto" />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -152,8 +187,12 @@ function SongsTable({ songs }: SongsListProps) {
 
 // Répertoire : une seule des deux mises en page est montée, selon la bascule
 // `lg` du layout (barre latérale ou barre d'onglets).
-export function SongsList({ songs }: SongsListProps) {
+export function SongsList({ songs, librettoId }: SongsListProps) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
 
-  return isWeb ? <SongsTable songs={songs} /> : <SongsRows songs={songs} />;
+  return isWeb ? (
+    <SongsTable songs={songs} librettoId={librettoId} />
+  ) : (
+    <SongsRows songs={songs} librettoId={librettoId} />
+  );
 }
