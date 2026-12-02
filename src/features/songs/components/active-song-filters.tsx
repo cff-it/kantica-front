@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 
 import {
   NO_FILTERS,
+  countFilters,
   getActiveFilters,
   type SongFilterLists,
   type SongFilters,
@@ -58,7 +59,10 @@ export function ActiveSongFilters({
     }
   }, [shownKeys, returnFocusRef]);
 
-  if (items.length === 0) {
+  // Un filtre dont la liste n'est pas (encore) chargée n'a pas de nom, donc pas
+  // de pastille : « Tout effacer » reste là tant qu'un filtre est actif, pour
+  // qu'une adresse partagée puisse toujours être vidée (revue de la PR).
+  if (countFilters(filters) === 0) {
     return null;
   }
 

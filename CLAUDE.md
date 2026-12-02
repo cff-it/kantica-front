@@ -1285,7 +1285,10 @@ laissent la place à une fenêtre de filtres.
 - **Filtres actifs** (`ActiveSongFilters`) : une pastille par filtre sous la recherche (pastille de couleur pour une
   catégorie ou un livret), « Retirer le filtre « Noël » » d'un appui, puis « Tout effacer ». Après un retrait, le focus
   passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle quand l'ensemble des pastilles
-  change, pas seulement leur nombre).
+  change, pas seulement leur nombre). Un filtre dont la liste n'est pas chargée n'a pas de nom, donc pas de pastille :
+  « Tout effacer » reste affiché tant qu'un filtre est actif (revue de la PR).
+- **20 catégories au plus**, comme le back : au-delà, les cases non cochées ne répondent plus (`aria-disabled`) et une note
+  le dit ; une adresse modifiée à la main est coupée à 20 (vérifié avec 21 : la liste se charge, sans 422).
 - **Choix d'un chant** d'une messe : même bouton, même fenêtre (ouverte par-dessus) et mêmes pastilles, en état local ; le
   texte indicatif de la recherche y est « Rechercher » (la feuille est plus étroite).
 - `CategoryFilter` et `FilterSelect` sont retirés.

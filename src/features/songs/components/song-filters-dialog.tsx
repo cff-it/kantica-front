@@ -15,6 +15,7 @@ import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 
 import { FAMILY_TITLES, groupByFamily } from '../categories';
 import {
+  MAX_FILTER_CATEGORIES,
   NO_FILTERS,
   countFilters,
   getShowResultsLabel,
@@ -113,13 +114,21 @@ export function SongFiltersDialog({
     massSettings.length === 0 &&
     shownMedia.length === 0;
 
-  const toggleCategory = (id: number, checked: boolean) =>
+  // 20 catégories au plus, comme le back : au-delà, une case non cochée ne
+  // répond plus (`aria-disabled`, elle garde le focus) et une note le dit.
+  const categoriesFull = filters.categories.length >= MAX_FILTER_CATEGORIES;
+  const toggleCategory = (id: number, checked: boolean) => {
+    if (checked && categoriesFull) {
+      return;
+    }
+
     onChange({
       ...filters,
       categories: checked
         ? [...filters.categories, id]
         : filters.categories.filter((item) => item !== id),
     });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -179,6 +188,11 @@ export function SongFiltersDialog({
               ) : null}
             </div>
           ) : null}
+          {categoriesFull ? (
+            <p className="px-3 text-muted-foreground">
+              {`${MAX_FILTER_CATEGORIES} catégories au plus : décochez-en une pour en choisir une autre.`}
+            </p>
+          ) : null}
           {families.map((group) => (
             <FilterGroup key={group.family} title={FAMILY_TITLES[group.family]}>
               {group.categories.map((category) => (
@@ -187,10 +201,14 @@ export function SongFiltersDialog({
                     <input
                       type="checkbox"
                       checked={filters.categories.includes(category.id)}
+                      aria-disabled={
+                        categoriesFull &&
+                        !filters.categories.includes(category.id)
+                      }
                       onChange={(event) =>
                         toggleCategory(category.id, event.target.checked)
                       }
-                      className={INPUT}
+                      className={`${INPUT} aria-disabled:opacity-50`}
                     />
                     <CategoryDot color={category.color} />
                     <span className="min-w-0 wrap-anywhere">{category.name}</span>

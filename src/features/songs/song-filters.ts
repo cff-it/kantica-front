@@ -12,6 +12,9 @@ export type SongFilters = {
   withVideo: boolean;
 };
 
+// Catégories choisies au plus, comme le back (`categories[]`, 422 au-delà).
+export const MAX_FILTER_CATEGORIES = 20;
+
 export const NO_FILTERS: SongFilters = {
   categories: [],
   withScore: false,
@@ -96,7 +99,8 @@ export function readSongFilterParams(params: URLSearchParams): {
   return {
     search: params.get('search') ?? '',
     filters: {
-      categories: [...new Set(categories)],
+      // Une adresse modifiée à la main ne dépasse pas la limite du back.
+      categories: [...new Set(categories)].slice(0, MAX_FILTER_CATEGORIES),
       libretto: id(params.get('libretto')),
       massSetting: id(params.get('mass_setting')),
       withScore: params.get('with_score') === '1',
