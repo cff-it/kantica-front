@@ -10,6 +10,9 @@ export const LYRICS_STEP_MIN = -3;
 export const LYRICS_STEP_MAX = 4;
 
 let memoryStep = 0;
+// Un cran a été choisi dans ce navigateur (copie en mémoire, quand le stockage
+// est indisponible).
+let memoryChosen = false;
 const listeners = new Set<() => void>();
 
 export function clampLyricsStep(step: number): number {
@@ -34,6 +37,21 @@ export function readLyricsStep(): number {
   }
 }
 
+// Cran choisi dans ce navigateur, ou null si personne n'en a choisi : le
+// compte ne reçoit que ce cran-là, jamais la taille par défaut (KAN-103, revue
+// de la PR).
+export function readChosenLyricsStep(): number | null {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) !== null) {
+      return readLyricsStep();
+    }
+  } catch {
+    // Stockage illisible : la copie en mémoire.
+  }
+
+  return memoryChosen ? memoryStep : null;
+}
+
 export function saveLyricsStep(step: number): void {
   const next = clampLyricsStep(step);
 
@@ -42,6 +60,7 @@ export function saveLyricsStep(step: number): void {
   }
 
   memoryStep = next;
+  memoryChosen = true;
 
   try {
     localStorage.setItem(STORAGE_KEY, String(next));

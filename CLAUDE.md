@@ -1290,12 +1290,15 @@ les cartes du Profil.
     normale », « Plus grande (+2) »).
   Chargement, puis erreur avec « Réessayer ».
 - **Thème et taille suivis par le compte** (`usePreferencesSync`, monté par `AppLayout`, `useSyncedPreference` pour chacun) :
-  à la première lecture, une valeur que le compte n'a pas (null) est prise dans ce navigateur et envoyée ; une valeur
-  qu'il a s'applique ici (`setTheme`, `saveLyricsStep`). Ensuite, seul un changement fait ici part au compte, d'où qu'il
-  vienne (barre latérale, Profil, fiche, « Préférences ») : la valeur locale est comparée à la dernière vue et à la dernière
-  connue du compte, jamais au cache. Un envoi en échec ne repart donc pas en boucle (le cache relu remettrait sinon
-  l'ancienne valeur), et le rendu intermédiaire qui précède l'application d'une valeur du compte ne la renvoie pas. Le thème
-  suivi est celui affiché (`resolvedTheme`) : en mode « système », un changement de l'appareil part aussi au compte.
+  à la première lecture, une valeur que le compte n'a pas (null) est prise dans ce navigateur **si elle y a été choisie**
+  et envoyée ; une valeur qu'il a s'applique ici (`setTheme`, `saveLyricsStep`). Rien n'est envoyé tant que rien n'est
+  choisi : le thème « système » (`theme` de next-themes, et non `resolvedTheme`) et la taille par défaut (aucune clé
+  `kantica-lyrics-size`, `readChosenLyricsStep`) passeraient sinon pour des choix et écraseraient, sur un autre appareil,
+  un vrai réglage (revue de la PR). Ensuite, seul un nouveau choix fait ici part au compte, d'où qu'il vienne (barre
+  latérale, Profil, fiche, « Préférences ») : la valeur locale est comparée à la dernière vue et à la dernière connue du
+  compte, jamais au cache. Un envoi en échec ne repart donc pas en boucle (le cache relu remettrait sinon l'ancienne
+  valeur), et le rendu intermédiaire qui précède l'application d'une valeur du compte ne la renvoie pas. Un changement
+  d'apparence de l'appareil, en mode « système », n'est pas envoyé.
 - **Répertoire** (`SongsList`, `useSongListColumns`) : la liste attend les préférences (« Chargement du répertoire… »)
   plutôt que de changer de colonnes sous les yeux ; auteur et catégories si elles n'ont pas pu être lues. Mobile : sous le
   titre, les informations choisies dans l'ordre des colonnes (« John Francis Wade · ● Noël · Messe des anges · Cote 041 ·
@@ -1311,9 +1314,11 @@ les cartes du Profil.
   l'index de `features/profile` (`useSongListColumns`, type `SongListColumn`).
 - **Vérifié contre le vrai back** (branches `feature/kan-103-preferences`, base de dev migrée, compte admin, préférences
   remises à NULL pour l'essai puis rétablies) :
-  - à 1440 px en clair et en sombre : première visite (deux PATCH, thème et taille du navigateur ; en base, ces deux clés
-    seulement) ; valeurs changées par l'API comme depuis un autre appareil puis rechargement (thème clair et cran +2
-    appliqués, aucun PATCH) ; quatre cases cochées dans la même tâche (toutes enregistrées, avant la correction trois clics
+  - à 1440 px en clair et en sombre : première visite avec un thème et un cran choisis dans le navigateur (deux PATCH ;
+    en base, ces deux clés seulement) ; première visite sans rien de choisi (aucun PATCH, le compte reste à null, y compris
+    quand l'apparence émulée de l'appareil change), puis « A+ » et l'interrupteur (un PATCH chacun) ; valeurs du compte
+    sur un navigateur sans rien de choisi, comme un nouvel appareil (thème et cran appliqués, aucun PATCH) ; valeurs
+    changées par l'API comme depuis un autre appareil puis rechargement (thème clair et cran +2 appliqués, aucun PATCH) ; quatre cases cochées dans la même tâche (toutes enregistrées, avant la correction trois clics
     en perdaient un) ; échec forcé d'un PATCH (requête détournée dans la page) : une notification, case revenue à la valeur
     du compte, un seul envoi ; échec du thème : un seul envoi, aucune boucle ; « A+ » jusqu'à la borne (`aria-disabled`) ;
     tableau à cinq colonnes sans défilement, « wade » montre « Auteur : John Francis Wade » sous le titre quand l'auteur est

@@ -2,7 +2,7 @@ import { useTheme } from 'next-themes';
 import { useCallback, useSyncExternalStore } from 'react';
 
 import {
-  readLyricsStep,
+  readChosenLyricsStep,
   saveLyricsStep,
   subscribeLyricsStep,
 } from '@/lib/lyrics-size';
@@ -15,20 +15,22 @@ type Theme = 'light' | 'dark';
 
 // Thème et taille du texte des paroles suivis par le compte (KAN-103), monté
 // une fois par `AppLayout`. À la première lecture des préférences, une valeur
-// que le compte n'a pas encore est prise dans ce navigateur et enregistrée ;
-// une valeur qu'il a s'applique ici (autre appareil, nouvelle connexion).
-// Ensuite, chaque changement fait dans ce navigateur (barre latérale, Profil,
-// fiche d'un chant, « Préférences ») part au compte. Le thème suivi est celui
-// affiché : en mode « système », un changement de l'appareil part aussi.
+// que le compte n'a pas encore est prise dans ce navigateur, si elle y a été
+// choisie, et enregistrée ; une valeur qu'il a s'applique ici (autre appareil,
+// nouvelle connexion). Ensuite, chaque choix fait dans ce navigateur (barre
+// latérale, Profil, fiche d'un chant, « Préférences ») part au compte. Le
+// thème « système » (rien de choisi) n'est jamais envoyé : un changement de
+// l'appareil ne passe pas pour un choix.
 export function usePreferencesSync() {
   const { data } = usePreferences();
   const { mutate } = useUpdatePreferences();
-  const { resolvedTheme, setTheme } = useTheme();
-  const lyricsStep = useSyncExternalStore(subscribeLyricsStep, readLyricsStep);
-  const theme: Theme | undefined =
-    resolvedTheme === 'light' || resolvedTheme === 'dark'
-      ? resolvedTheme
-      : undefined;
+  const { theme: chosenTheme, setTheme } = useTheme();
+  const lyricsStep = useSyncExternalStore(
+    subscribeLyricsStep,
+    readChosenLyricsStep,
+  );
+  const theme: Theme | null =
+    chosenTheme === 'light' || chosenTheme === 'dark' ? chosenTheme : null;
 
   const sendTheme = useCallback(
     (value: Theme) => mutate({ theme: value }),
