@@ -45,9 +45,9 @@ function SongPickerResults({
   pending = false,
   onSelect,
 }: SongPickerResultsProps) {
-  const filters = useSongsFilters();
-  const songs = useSongs(filters.query);
   const categories = useSongCategories();
+  const filters = useSongsFilters(categories.data);
+  const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
   const list = songs.data?.data ?? [];

@@ -17,9 +17,9 @@ import { getSongsCountLabel } from '../utils';
 // (KAN-95, anciens thèmes de KAN-23). Sans catégorie chargée (aucune, ou
 // erreur), les pastilles ne s'affichent pas : le répertoire reste consultable.
 export function SongsListPage() {
-  const filters = useSongsFilters();
-  const songs = useSongs(filters.query);
   const categories = useSongCategories();
+  const filters = useSongsFilters(categories.data);
+  const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
   const count = songs.data?.meta.songs_count;

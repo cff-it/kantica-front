@@ -19,15 +19,14 @@ import { CategoryDot } from './category-dot';
 import { CategoryFormDialog } from './category-form-dialog';
 import { DeleteCategoryDialog } from './delete-category-dialog';
 
-// Fenêtre ouverte : un ajout dans une famille, ou la modification d'une
-// catégorie.
-type FormState =
-  | { open: false }
-  | {
-      open: true;
-      family: EditableSongCategoryFamily;
-      category?: SongCategory;
-    };
+// Fenêtre d'une catégorie : un ajout dans une famille, ou la modification
+// d'une catégorie. À la fermeture, seul `open` change : le titre et les champs
+// restent ceux de la catégorie pendant l'animation de sortie (revue de la PR).
+type FormState = {
+  open: boolean;
+  family: EditableSongCategoryFamily;
+  category?: SongCategory;
+};
 
 const ADD_LABELS: Record<EditableSongCategoryFamily, string> = {
   ordinary: 'Ajouter une catégorie à l\'ordinaire de la liturgie',
@@ -42,7 +41,10 @@ const ADD_LABELS: Record<EditableSongCategoryFamily, string> = {
 // portent.
 export function SongCategoriesManager() {
   const categories = useSongCategories();
-  const [form, setForm] = useState<FormState>({ open: false });
+  const [form, setForm] = useState<FormState>({
+    open: false,
+    family: 'theme',
+  });
   const [deleting, setDeleting] = useState<SongCategory | null>(null);
 
   return (
@@ -188,11 +190,11 @@ export function SongCategoriesManager() {
         open={form.open}
         onOpenChange={(open) => {
           if (!open) {
-            setForm({ open: false });
+            setForm((current) => ({ ...current, open: false }));
           }
         }}
-        category={form.open ? form.category : undefined}
-        defaultFamily={form.open ? form.family : 'theme'}
+        category={form.category}
+        defaultFamily={form.family}
       />
       <DeleteCategoryDialog
         category={deleting}

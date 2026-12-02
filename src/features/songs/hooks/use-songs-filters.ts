@@ -2,16 +2,29 @@ import { useState } from 'react';
 
 import { useDebounce } from '@/hooks/use-debounce';
 
-import type { SongsQuery } from '../types';
+import type { SongCategory, SongsQuery } from '../types';
 
 // Recherche, catégorie (KAN-95) et page du répertoire : la recherche est
 // retardée, et chaque changement de recherche ou de catégorie ramène à la
 // première page, même quand il revient à des filtres déjà vus (« a » en page 3,
 // effacée, puis « a » de nouveau ; Noël en page 2, puis Avent, puis Noël). Même
 // motif que `useMembersFilters`.
-export function useSongsFilters() {
+//
+// `categories` : les catégories chargées. Une catégorie choisie qui n'y est
+// plus (supprimée entre-temps, ici ou par un autre admin) est retirée du filtre
+// pendant le rendu : sinon la liste resterait filtrée sur un identifiant
+// inconnu, sans pastille active pour en sortir (revue de la PR).
+export function useSongsFilters(categories?: SongCategory[]) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<number | undefined>(undefined);
+
+  if (
+    category !== undefined &&
+    categories !== undefined &&
+    !categories.some(({ id }) => id === category)
+  ) {
+    setCategory(undefined);
+  }
   const debouncedSearch = useDebounce(search.trim());
   const [page, setPage] = useState(1);
 

@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { deleteSongCategory } from '../api/delete-song-category';
-import { songKeys } from '../keys';
 
 // Suppression d'une catégorie par l'admin (KAN-95, décision du cadrage) : les
 // catégories et le répertoire sont rechargés, les chants l'ayant perdue.
@@ -12,6 +11,8 @@ export function useDeleteSongCategory() {
   return useMutation({
     mutationFn: deleteSongCategory,
     networkMode: 'always',
-    onSettled: () => queryClient.invalidateQueries({ queryKey: songKeys.all }),
+    // Comme l'enregistrement : tout ce qui montre la catégorie (messes
+    // comprises) est marqué périmé (revue de la PR).
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }

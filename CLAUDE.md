@@ -1254,7 +1254,12 @@ administrable). Un chant peut en avoir plusieurs, dans plusieurs familles.
   `EditableSongCategoryFamily`. Fonctions pures dans `features/songs/categories.ts` (`groupByFamily`, `FAMILY_TITLES`,
   `EDITABLE_FAMILY_OPTIONS`, libellés des comptes).
 - **Données** : `useSongCategories` (`songKeys.categories()`, sous `songKeys.all`), `useSaveSongCategory` (ajout sans `id`,
-  modification avec), `useDeleteSongCategory` ; chacune recharge `songKeys.all` (catégories et pastilles du répertoire).
+  modification avec), `useDeleteSongCategory`. Après un enregistrement ou une suppression, **tout le cache est marqué périmé**
+  (`invalidateQueries()` sans clé) : une catégorie se lit jusque dans la composition et le programme des messes, dont
+  `features/songs` ne connaît pas les clés ; seules les requêtes affichées repartent aussitôt (revue de la PR, vérifié : la
+  composition d'une messe en cache passe à « périmée »). Le filtre du répertoire et du choix d'un chant oublie une catégorie
+  qui n'est plus dans la liste chargée (`useSongsFilters(categories)`, pendant le rendu) : supprimée par un autre admin, elle
+  laissait la liste filtrée sans pastille active (vérifié).
 - **Écran « Catégories »** (`/songs/categories`, `paths.songCategories`, `SongCategoriesPage`, sous `RequireRole` admin) :
   ouvert par le bouton « Catégories » du répertoire (`CategoriesLink`, icône seule sous `lg`, nom accessible « Catégories de
   chants »). L'ancienne adresse `/songs/themes` y renvoie (`Navigate`). Trois sections : « Temps liturgiques » (liste fixe,
