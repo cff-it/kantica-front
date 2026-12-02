@@ -6,21 +6,19 @@ export function getSongsCountLabel(count: number): string {
   return `${count} chant${count > 1 ? 's' : ''}`;
 }
 
-// « Abbé Pellegrin · Avent · Noël » : auteur et thèmes d'un cantique, chaque
-// partie omise si elle manque. Choix d'un cantique et composition des messes
-// (KAN-7).
-export function getSongAuthorAndThemes(song: {
+// « Abbé Pellegrin · Avent · Marial » : auteur et catégories d'un chant
+// (KAN-95), chaque partie omise si elle manque. Choix d'un chant et
+// composition des messes (KAN-7).
+export function getSongAuthorAndCategories(song: {
   author: string | null;
-  themes?: { name: string }[];
+  categories?: { name: string }[];
 }): string {
-  return [song.author, ...(song.themes ?? []).map((theme) => theme.name)]
+  return [
+    song.author,
+    ...(song.categories ?? []).map((category) => category.name),
+  ]
     .filter(Boolean)
     .join(' · ');
-}
-
-// Sous-titre de l'écran « Thèmes liturgiques » : « 5 thèmes », « 1 thème ».
-export function getThemesCountLabel(count: number): string {
-  return `${count} thème${count > 1 ? 's' : ''}`;
 }
 
 // Identifiant d'un cantique lu dans l'adresse : entier positif, rien d'autre.
@@ -54,4 +52,19 @@ export function getHiddenValidationMessage(error: unknown): string | null {
   );
 
   return hidden?.[1][0] ?? null;
+}
+
+// Refus d'une catégorie elle-même (422 sur `category`, KAN-95) : un temps
+// liturgique ne se modifie ni ne se supprime. Le champ n'existe pas dans le
+// formulaire : l'appelant en fait une notification. `null` pour toute autre
+// erreur.
+export function getCategoryRefusal(error: unknown): string | null {
+  if (
+    !isAxiosError<{ errors?: Record<string, string[]> }>(error) ||
+    error.response?.status !== 422
+  ) {
+    return null;
+  }
+
+  return error.response.data?.errors?.category?.[0] ?? null;
 }

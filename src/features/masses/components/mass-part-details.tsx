@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { getSongAuthorAndThemes } from '@/features/songs';
+import { getSongAuthorAndCategories } from '@/features/songs';
 import { cn } from '@/lib/utils';
 
 import type { MassPart } from '../types';
@@ -54,7 +54,7 @@ export function MassPartDetails({
     );
   }
 
-  const songLine = getSongAuthorAndThemes(song);
+  const songLine = getSongAuthorAndCategories(song);
 
   return (
     <div className="space-y-5">

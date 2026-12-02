@@ -5,11 +5,11 @@ import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { getSongPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
-import type { LiturgicalTheme, SongListItem } from '../types';
-import { ThemeBadges } from './theme-badges';
-import { ThemeDot } from './theme-dot';
+import type { SongCategory, SongListItem } from '../types';
+import { CategoryBadges } from './category-badges';
+import { CategoryDot } from './category-dot';
 
-// Valeur affichée quand l'auteur ou la référence ne sont pas renseignés.
+// Valeur affichée quand l'auteur ou la cote ne sont pas renseignés.
 const EMPTY_VALUE = '-';
 
 type SongsListProps = {
@@ -17,7 +17,7 @@ type SongsListProps = {
 };
 
 // Chevron de fin de ligne (maquettes mobile et web) : décoratif, le lien porte
-// le nom accessible (le titre du cantique).
+// le nom accessible (le titre du chant).
 function RowChevron({ className }: { className?: string }) {
   return (
     <ChevronRight
@@ -28,28 +28,28 @@ function RowChevron({ className }: { className?: string }) {
 }
 
 // Ligne sous le titre, en mobile : « John Francis Wade · ● Noël · ● Marial »
-// (maquette mobile 01-Repertoire, KAN-23 pour les thèmes). Chaque partie est
-// omise si elle manque, la ligne entière si tout manque.
+// (maquette mobile 01-Repertoire ; catégories de KAN-95, rangées par famille).
+// Chaque partie est omise si elle manque, la ligne entière si tout manque.
 function SongRowDetails({
   author,
-  themes,
+  categories,
 }: {
   author: string | null;
-  themes: LiturgicalTheme[];
+  categories: SongCategory[];
 }) {
-  if (!author && themes.length === 0) {
+  if (!author && categories.length === 0) {
     return null;
   }
 
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground">
       {author ? <span className="min-w-0 truncate">{author}</span> : null}
-      {themes.map((theme, index) => (
-        <span key={theme.id} className="inline-flex items-center gap-2">
+      {categories.map((category, index) => (
+        <span key={category.id} className="inline-flex items-center gap-2">
           {author || index > 0 ? <span aria-hidden>·</span> : null}
           <span className="inline-flex items-center gap-1.5">
-            <ThemeDot color={theme.color} />
-            {theme.name}
+            <CategoryDot color={category.color} />
+            {category.name}
           </span>
         </span>
       ))}
@@ -58,8 +58,8 @@ function SongRowDetails({
 }
 
 // Mise en page mobile (sous `lg`, maquette mobile 01-Repertoire) : titre en
-// Cormorant Garamond, auteur et thèmes en dessous. Toute la ligne est un lien
-// vers la fiche du cantique ; les séparateurs vont d'un bord à l'autre de
+// Cormorant Garamond, auteur et catégories en dessous. Toute la ligne est un
+// lien vers la fiche du chant ; les séparateurs vont d'un bord à l'autre de
 // l'écran.
 function SongsRows({ songs }: SongsListProps) {
   return (
@@ -74,7 +74,10 @@ function SongsRows({ songs }: SongsListProps) {
               <p className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
                 {song.title}
               </p>
-              <SongRowDetails author={song.author} themes={song.themes ?? []} />
+              <SongRowDetails
+                author={song.author}
+                categories={song.categories ?? []}
+              />
             </div>
             <RowChevron />
           </Link>
@@ -85,8 +88,8 @@ function SongsRows({ songs }: SongsListProps) {
 }
 
 // Mise en page web (dès `lg`, maquette web 01-Repertoire) : colonnes Titre,
-// Auteur, Thème (badges, KAN-23 : plusieurs possibles) et Réf., puis le
-// chevron. Le lien est sur le titre et couvre toute la ligne
+// Auteur, Catégories (badges, KAN-95 : plusieurs possibles, rangées par
+// famille) et Cote, puis le chevron. Le lien est sur le titre et couvre toute la ligne
 // (`after:absolute after:inset-0`, la ligne est `relative`).
 function SongsTable({ songs }: SongsListProps) {
   return (
@@ -101,7 +104,7 @@ function SongsTable({ songs }: SongsListProps) {
               Auteur
             </th>
             <th scope="col" className="px-5 py-4">
-              Thème
+              Catégories
             </th>
             <th scope="col" className="px-5 py-4">
               Cote
@@ -127,8 +130,8 @@ function SongsTable({ songs }: SongsListProps) {
               </td>
               <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
               <td className="px-5 py-3">
-                {song.themes && song.themes.length > 0 ? (
-                  <ThemeBadges themes={song.themes} />
+                {song.categories && song.categories.length > 0 ? (
+                  <CategoryBadges categories={song.categories} />
                 ) : (
                   EMPTY_VALUE
                 )}

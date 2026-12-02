@@ -34,7 +34,7 @@ import {
 } from '@/features/masses';
 import { ProfilePage } from '@/features/profile';
 import {
-  LiturgicalThemesPage,
+  SongCategoriesPage,
   SongCreatePage,
   SongDetailPage,
   SongEditPage,
@@ -160,11 +160,17 @@ export const router = createBrowserRouter([
                 handle: { title: 'Modifier le chant' },
               },
               {
-                // Thèmes liturgiques (KAN-23) : ouverts par « Thèmes » du
-                // répertoire.
+                // Catégories de chants (KAN-95) : ouvertes par « Catégories »
+                // du répertoire.
+                path: paths.songCategories,
+                element: <SongCategoriesPage />,
+                handle: { title: 'Catégories' },
+              },
+              {
+                // Ancien écran « Thèmes liturgiques » (KAN-23) : les liens et
+                // favoris déjà enregistrés mènent aux catégories.
                 path: paths.songThemes,
-                element: <LiturgicalThemesPage />,
-                handle: { title: 'Thèmes liturgiques' },
+                element: <Navigate to={paths.songCategories} replace />,
               },
             ],
           },

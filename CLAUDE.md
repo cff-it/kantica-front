@@ -51,8 +51,8 @@ src/
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
-│   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un cantique et sections (KAN-4),
-│   │                         # fiche du cantique (KAN-25), thèmes liturgiques (KAN-23), choix d'un cantique
+│   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
+│   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -451,9 +451,9 @@ héritent de la charte sans retouche.
   le canvas lit `--slide`, `--slide-foreground` et `--slide-label` au moment du dessin (`readSlideColors` de
   `features/attendance/poster.ts`) ; ses autres couleurs (pastilles or, argent, bronze, totaux, filets) sont des
   constantes relevées sur la maquette de l'affiche, **exception voulue** à la règle des tokens : elles décrivent une image
-  exportée, pas l'interface. La couleur d'un thème liturgique
-  (KAN-23) est une **donnée** choisie librement par l'admin (`#rrggbb` validé par le back), affichée en style en ligne par
-  `ThemeDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
+  exportée, pas l'interface. La couleur d'une catégorie de chants
+  (KAN-95, ancien thème de KAN-23) est une **donnée** choisie par l'admin, ou la couleur liturgique fixe d'un temps
+  (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
   (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`), `verse-badge` et
   `verse-badge-foreground` (contour et numéro de la pastille d'un couplet, `#C8CCD4` / `#3A4150` et `#4A505C` /
@@ -885,7 +885,7 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   Auteur et référence restent facultatifs. Le front ne reprend pas les bornes de 100 sections et de 5000 caractères par
   texte : le 422 du back s'affiche.
 - **Erreurs** : une 422 est posée sous les champs par `applyServerErrors` (le premier prend le focus). L'erreur de la
-  **liste des sections** (liste vide côté client, 422 sur `sections` du back) s'affiche sous l'en-tête « Sections »,
+  **liste des sections** (liste vide côté client, 422 sur `sections` du back) s'affiche sous l'en-tête « Paroles »,
   au-dessus des cartes (`SongSectionsEditor`, `role="alert"`) : l'éditeur lit `errors.sections.root` (forme d'une
   erreur de tableau) puis `errors.sections`, pour couvrir l'erreur du schéma et celle de `setError('sections')`. Elle
   disparaît à l'ajout d'une section. Le message reçoit le focus (`tabIndex={-1}`) quand la liste
@@ -923,8 +923,8 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   page mise en veille puis supprimée par le système ne reçoit aucun événement, la saisie y reste fragile (il faudrait
   un brouillon enregistré dans le navigateur). À reprendre pour les autres longs formulaires (fiche membre, ajout d'un
   membre).
-- **Écarts avec les maquettes** : thèmes liturgiques en pastilles à cocher, plusieurs possibles, au lieu de la liste
-  déroulante à choix unique de la maquette (voir « Thèmes liturgiques ») ; le titre de l'ajout est « Nouveau chant »
+- **Écarts avec les maquettes** : catégories en pastilles à cocher rangées par famille, plusieurs possibles, au lieu de la
+  liste déroulante à choix unique de la maquette (voir « Catégories de chants ») ; le titre de l'ajout est « Nouveau chant »
   (libellé du ticket).
 - **Champ invisible** : `section_id` (et non `id`, réservé par `useFieldArray`) voyage avec la section sans être
   affiché. Sans lui, le PUT recréerait chaque section. Le type `pont` du back n'est pas proposé par le sélecteur : une
@@ -983,7 +983,7 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   `0x10`, `1e2`, `1,5`, `-2`, `0` et `1000` refusés, `12` et `007` acceptés.
 - **Vérifié contre le vrai back** (KAN-13, `develop` du back avec la PR 24, base de dev, compte admin) à 1440 px en
   sombre et à 390 px en clair : titre seul, sans section, message « Un chant doit avoir au moins une strophe. »
-  sous l'en-tête « Sections » et aucune requête ; l'erreur disparaît à l'ajout d'une section ; référence `CFF-001`
+  sous l'en-tête des strophes (« Sections » à l'époque, « Paroles » depuis KAN-94) et aucune requête ; l'erreur disparaît à l'ajout d'une section ; référence `CFF-001`
   déjà prise : 422 réel sous « Cote » (focus, `aria-invalid`, pas de toast, formulaire conservé) ; enregistrement
   valide (201, toast, retour au répertoire) ; modification avec toutes les sections supprimées : refus côté client,
   aucun PUT ; vrai 422 du back sur `sections` (liste vide forcée dans le corps du PUT depuis la page) : le message du
@@ -1150,8 +1150,8 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   en clair et 390 px en sombre : retour en page 1, ni « Aucun chant » ni écran bloqué. Le rechargement au retour du
   réseau n'a pas pu être simulé dans le navigateur intégré.
 - **Deux mises en page**, une seule montée (`useMediaQuery`) : lignes sous `lg` (titre en Cormorant Garamond, auteur en
-  dessous, chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès `lg` (Titre, Auteur, Réf.,
-  chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
+  dessous, chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès `lg` (Titre, Auteur, Catégories,
+  Cote, chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
   mobiles, vérifié à 1440 px ; le tableau des membres n'a encore que le fond grisé). Un auteur ou une référence absents
   s'affichent « - » dans le tableau ;
   sous `lg`, la ligne de l'auteur est omise. Un titre trop long passe à la ligne, même sans espace (`wrap-anywhere`, qui
@@ -1166,8 +1166,8 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   de 44 px aligné sur le bas du bloc titre. Le tableau web reprend les classes de celui des membres. En-têtes de
   colonnes en `text-xs`, capitales espacées : la maquette web les dessine en capitales de 8,5 px de haut (17 px sur le
   PNG @2x), soit du 12 à 13 px ; la règle des 16 px vise le texte courant, pas ces libellés.
-- **Thèmes liturgiques** (KAN-23, voir « Thèmes liturgiques ») : pastilles de filtre « Tous, Avent, Noël… », « · ● Noël »
-  après l'auteur en mobile, colonne Thème en web, bouton « Thèmes » de l'admin.
+- **Catégories** (KAN-95, voir « Catégories de chants ») : pastilles de filtre « Tous, Avent, Noël… », rangées par famille,
+  « · ● Noël » après l'auteur en mobile, colonne « Catégories » en web, bouton « Catégories » de l'admin.
 - **Écarts avec les maquettes** : « Venez, divin Messie » passe avant
   « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse). La recherche n'est pas gardée dans l'URL :
   elle est perdue au retour de la fiche, comme pour la liste des membres.
@@ -1238,7 +1238,63 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
 
-## Thèmes liturgiques
+## Catégories de chants
+
+Ticket KAN-95 (lot 5, décision de l'utilisateur du 1er décembre 2026) : les thèmes liturgiques (KAN-23) deviennent des
+**catégories**, chacune dans une **famille** : **temps liturgique** (liste fixe : Avent, Noël, Carême, Pâques, Temps
+ordinaire), **ordinaire de la liturgie** (Entrée, Kyrie… Envoi, administrable) et **thème** (Marial, Pentecôte…,
+administrable). Un chant peut en avoir plusieurs, dans plusieurs familles.
+
+- **Back** : `GET /api/song-categories` (trois rôles ; chaque catégorie avec `family`, `code` du temps ou `null`, et
+  `songs_count`), `POST`, `PUT` et `DELETE /api/song-categories/{id}` (admin, `{name, color, family}` avec `family` dans
+  `ordinary`, `theme`). Un temps liturgique ne se crée, ne se modifie ni ne se supprime (422 sur `category`). Un chant envoie
+  `category_ids` et reçoit `categories`, dans l'ordre de l'écran (temps, ordinaire, thèmes). Filtre `GET /api/songs?category=`.
+  `/api/liturgical-themes`, `theme_ids`, `themes` et `?theme=` n'existent plus (PR back et front fusionnées ensemble).
+- **Types** : `SongCategory` (`id`, `name`, `color`, `family`, `code`, `songs_count?`), `SongCategoryFamily`,
+  `EditableSongCategoryFamily`. Fonctions pures dans `features/songs/categories.ts` (`groupByFamily`, `FAMILY_TITLES`,
+  `EDITABLE_FAMILY_OPTIONS`, libellés des comptes).
+- **Données** : `useSongCategories` (`songKeys.categories()`, sous `songKeys.all`), `useSaveSongCategory` (ajout sans `id`,
+  modification avec), `useDeleteSongCategory`. Après un enregistrement ou une suppression, **tout le cache est marqué périmé**
+  (`invalidateQueries()` sans clé) : une catégorie se lit jusque dans la composition et le programme des messes, dont
+  `features/songs` ne connaît pas les clés ; seules les requêtes affichées repartent aussitôt (revue de la PR, vérifié : la
+  composition d'une messe en cache passe à « périmée »). Le filtre du répertoire et du choix d'un chant oublie une catégorie
+  qui n'est plus dans la liste chargée (`useSongsFilters(categories)`, pendant le rendu) : supprimée par un autre admin, elle
+  laissait la liste filtrée sans pastille active (vérifié).
+- **Écran « Catégories »** (`/songs/categories`, `paths.songCategories`, `SongCategoriesPage`, sous `RequireRole` admin) :
+  ouvert par le bouton « Catégories » du répertoire (`CategoriesLink`, icône seule sous `lg`, nom accessible « Catégories de
+  chants »). L'ancienne adresse `/songs/themes` y renvoie (`Navigate`). Trois sections : « Temps liturgiques » (liste fixe,
+  lecture seule, avec une phrase qui le dit), « Ordinaire de la liturgie » et « Thèmes » (bouton « Ajouter » par famille, qui
+  préchoisit la famille). Chaque ligne : pastille, nom, « 6 chants » ; « Modifier » et « Supprimer » (icônes seules sous
+  `lg`, nom accessible complet). Dès `lg`, l'écran garde la largeur de la liste (`max-w-2xl`).
+- **Fenêtre « Nouvelle catégorie » / « Modifier la catégorie »** (`CategoryFormDialog`, feuille en bas sur mobile) : Nom,
+  Famille (`SegmentedControl` : Ordinaire de la liturgie, Thème ; changer reclasse la catégorie avec ses chants), Couleur
+  (sélecteur natif). Le doublon dans la famille se juge côté back (422 sous le champ). Un refus sur la catégorie elle-même
+  (`category`, un temps) part en toast (`getCategoryRefusal`). Le formulaire de la fenêtre arrête la propagation de son
+  envoi (portail dans l'arbre React du formulaire du chant). Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté,
+  croix et « Annuler » désactivés ; la mutation est portée par la fenêtre) : démonté, le formulaire perdrait la réponse, donc
+  la notification ou la coche de la catégorie créée (revue de la PR, vérifié avec une requête ralentie de 3 s).
+- **Suppression** (`DeleteCategoryDialog`, décision du cadrage) : « Supprimer « Marial » ? » puis « 7 chants portent cette
+  catégorie : ils la perdront, sans quitter le répertoire. » (« Aucun chant ne porte cette catégorie. » sinon). Pendant
+  l'envoi, la fenêtre ne se ferme pas (`closeDisabled`). Toasts : « Catégorie supprimée. », temps refusé (422), 404, 403.
+- **Formulaire d'un chant** (`SongCategoriesField`, dans `SongInfoCard`) : « Catégories (facultatif) », un sous-groupe par
+  famille (légende « Temps liturgiques », « Ordinaire de la liturgie », « Thèmes »), pastilles à cocher avec la couleur, puis
+  « + Nouvelle catégorie » : la catégorie créée est aussitôt cochée. Comme pour `sections`, `SongLoader` n'ouvre pas le
+  formulaire si la réponse n'a pas `categories`. Une 422 sur `category_ids` (catégorie supprimée pendant l'enregistrement)
+  part en toast (`getHiddenValidationMessage`).
+- **Répertoire, fiche, choix d'un chant, composition** : pastilles de filtre `CategoryFilter` (toutes les catégories, rangées
+  par famille, une à la fois ; elles laissent la place à la fenêtre de filtres de KAN-102), badges `CategoryBadges` (colonne
+  « Catégories » en web, fiche), ligne « Auteur · ● Noël » en mobile, « John Francis Wade · Noël · Entrée » dans la
+  composition (`getSongAuthorAndCategories`).
+- **Vérifié contre le vrai back** (branches `feature/kan-95-categories`, base de dev migrée : « Carême » et « Temps
+  ordinaire », thèmes du jeu de démonstration, sont devenus des temps avec leurs chants) à 1440 px en clair et à 390 px en
+  sombre : `/songs/themes` renvoie à `/songs/categories` ; trois familles et comptes de chants ; ajout d'un thème (famille
+  préchoisie), reclassement dans l'ordinaire, doublon « kyrie » refusé sous le champ (focus), confirmation « 5 chants portent
+  cette catégorie… » puis annulation, suppression d'une catégorie sans chant ; formulaire d'un chant (catégories par
+  famille, « Entrée » ajoutée puis retirée, badges « Noël, Entrée » sur la fiche, ligne de la composition) ; filtre « Noël »
+  (`?category=2`, 8 chants) ; feuille d'ajout et formulaire à 390 px sans défilement horizontal, boutons de ligne de 44 px.
+  **Non vérifié** : le hors-ligne, un lecteur d'écran réel.
+
+## Thèmes liturgiques (KAN-23, remplacés par les catégories de KAN-95)
 
 Ticket KAN-23 (US-03). Maquettes `03-Repertoire-et-voix` : liste déroulante « Thème liturgique » de l'édition, pastilles de
 filtre et colonne Thème du répertoire, badge de la fiche. **Décisions du cadrage (30 novembre 2026)**, qui s'écartent des
@@ -1945,7 +2001,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      « Répertoire »)
    - [x] KAN-4 (US-02, absorbe KAN-67) : sections d'un cantique, dans le formulaire d'ajout et de modification (voir
      « Formulaire d'un cantique et sections »)
-   - [x] KAN-13 : référence unique (422 sous le champ) et au moins une section (règle Zod, erreur sous « Sections »),
+   - [x] KAN-13 : référence unique (422 sous le champ) et au moins une section (règle Zod, erreur sous l'en-tête des strophes),
      voir « Formulaire d'un cantique et sections »
    - [x] KAN-23 : thèmes liturgiques administrables (écran « Thèmes », « Nouveau thème » du formulaire), plusieurs par
      cantique, pastilles de filtre, colonne Thème et badges de la fiche (voir « Thèmes liturgiques »)
@@ -1975,3 +2031,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      triables »)
    - [x] KAN-94 : vocabulaire « chant », « strophe », « Paroles », « cote » sur tous les écrans (voir « Vocabulaire du
      répertoire »)
+   - [x] KAN-95 : catégories de chants par famille (écran « Catégories », formulaire, pastilles, filtre ; voir
+     « Catégories de chants »)

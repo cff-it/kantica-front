@@ -13,12 +13,12 @@ import {
 import { isPageOutOfRange, usePageInRange } from '@/hooks/use-page-in-range';
 import { cn } from '@/lib/utils';
 
-import { useLiturgicalThemes } from '../hooks/use-liturgical-themes';
+import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
-import { getSongAuthorAndThemes } from '../utils';
-import { ThemeFilter } from './theme-filter';
+import { getSongAuthorAndCategories } from '../utils';
+import { CategoryFilter } from './category-filter';
 
 type SongPickerDialogProps = {
   open: boolean;
@@ -37,7 +37,7 @@ type SongPickerResultsProps = Pick<
   'currentSongId' | 'pending' | 'onSelect'
 >;
 
-// Recherche « Titre ou auteur », pastilles des thèmes et liste du répertoire
+// Recherche « Titre ou auteur », pastilles des catégories et liste du répertoire
 // (mêmes données que l'onglet Répertoire, `GET /api/songs`). Monté à
 // l'ouverture : chaque ouverture repart de la liste complète.
 function SongPickerResults({
@@ -45,9 +45,9 @@ function SongPickerResults({
   pending = false,
   onSelect,
 }: SongPickerResultsProps) {
-  const filters = useSongsFilters();
+  const categories = useSongCategories();
+  const filters = useSongsFilters(categories.data);
   const songs = useSongs(filters.query);
-  const themes = useLiturgicalThemes();
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
   const list = songs.data?.data ?? [];
@@ -65,11 +65,11 @@ function SongPickerResults({
         placeholder="Titre ou auteur"
         label="Rechercher un titre ou un auteur"
       />
-      {themes.data && themes.data.length > 0 ? (
-        <ThemeFilter
-          themes={themes.data}
-          value={filters.theme}
-          onChange={filters.setTheme}
+      {categories.data && categories.data.length > 0 ? (
+        <CategoryFilter
+          categories={categories.data}
+          value={filters.category}
+          onChange={filters.setCategory}
         />
       ) : null}
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
@@ -110,7 +110,7 @@ function SongPickerResults({
             >
               {list.map((song) => {
                 const current = song.id === currentSongId;
-                const details = getSongAuthorAndThemes(song);
+                const details = getSongAuthorAndCategories(song);
 
                 return (
                   <li key={song.id}>

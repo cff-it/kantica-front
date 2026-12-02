@@ -3,23 +3,23 @@ import { SearchField } from '@/components/common/search-field';
 import { usePageInRange } from '@/hooks/use-page-in-range';
 
 import { AddSongLink } from '../components/add-song-link';
+import { CategoriesLink } from '../components/categories-link';
+import { CategoryFilter } from '../components/category-filter';
 import { SongsResults } from '../components/songs-results';
-import { ThemeFilter } from '../components/theme-filter';
-import { ThemesLink } from '../components/themes-link';
-import { useLiturgicalThemes } from '../hooks/use-liturgical-themes';
+import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import { getSongsCountLabel } from '../utils';
 
 // Répertoire (KAN-18, US-04), maquettes 03-Repertoire-et-voix/01-Repertoire :
 // premier onglet et page d'accueil après la connexion, pour tous les rôles.
-// Pastilles de filtre par thème liturgique et bouton « Thèmes » de l'admin
-// (KAN-23). Sans thème chargé (aucun, ou erreur), les pastilles ne s'affichent
-// pas : le répertoire reste consultable.
+// Pastilles de filtre par catégorie et bouton « Catégories » de l'admin
+// (KAN-95, anciens thèmes de KAN-23). Sans catégorie chargée (aucune, ou
+// erreur), les pastilles ne s'affichent pas : le répertoire reste consultable.
 export function SongsListPage() {
-  const filters = useSongsFilters();
+  const categories = useSongCategories();
+  const filters = useSongsFilters(categories.data);
   const songs = useSongs(filters.query);
-  const themes = useLiturgicalThemes();
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
   const count = songs.data?.meta.songs_count;
@@ -35,7 +35,7 @@ export function SongsListPage() {
         </div>
         <RoleGuard roles={['admin']}>
           <div className="flex shrink-0 gap-2">
-            <ThemesLink />
+            <CategoriesLink />
             <AddSongLink />
           </div>
         </RoleGuard>
@@ -51,11 +51,11 @@ export function SongsListPage() {
           label="Rechercher un titre ou un auteur"
           className="lg:w-80 lg:shrink-0"
         />
-        {themes.data && themes.data.length > 0 ? (
-          <ThemeFilter
-            themes={themes.data}
-            value={filters.theme}
-            onChange={filters.setTheme}
+        {categories.data && categories.data.length > 0 ? (
+          <CategoryFilter
+            categories={categories.data}
+            value={filters.category}
+            onChange={filters.setCategory}
             className="lg:justify-end"
           />
         ) : null}

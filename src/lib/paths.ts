@@ -9,15 +9,17 @@ export const paths = {
   registerProfile: '/register/profile',
   pendingAccount: '/pending-account',
   songs: '/songs',
-  // Ajout d'un cantique (KAN-13, admin) : le segment fixe `new` l'emporte sur
+  // Ajout d'un chant (KAN-13, admin) : le segment fixe `new` l'emporte sur
   // `:id` de `song`.
   songNew: '/songs/new',
-  // Thèmes liturgiques (KAN-23, admin), ouverts par « Thèmes » du répertoire :
-  // le segment fixe `themes` l'emporte sur `:id` de `song`.
+  // Catégories (KAN-95, admin), ouvertes par « Catégories » du répertoire : le
+  // segment fixe `categories` l'emporte sur `:id` de `song`.
+  songCategories: '/songs/categories',
+  // Ancienne adresse de l'écran des thèmes (KAN-23) : renvoie aux catégories.
   songThemes: '/songs/themes',
-  // Fiche d'un cantique (KAN-25), ouverte depuis une ligne du répertoire.
+  // Fiche d'un chant (KAN-25), ouverte depuis une ligne du répertoire.
   song: '/songs/:id',
-  // Modification d'un cantique (admin), ouverte par le crayon de la fiche.
+  // Modification d'un chant (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
   // Composition d'une messe (KAN-7, KAN-17) : ouverte par « Créer et

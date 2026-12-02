@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-import type { LiturgicalTheme } from '../types';
-import { ThemeDot } from './theme-dot';
+import type { SongCategory } from '../types';
+import { CategoryDot } from './category-dot';
 
 type FilterChipProps = {
   active: boolean;
@@ -33,28 +33,30 @@ function FilterChip({ active, onClick, children }: FilterChipProps) {
   );
 }
 
-type ThemeFilterProps = {
-  themes: LiturgicalTheme[];
-  // Identifiant du thème choisi ; `undefined` pour « Tous ».
+type CategoryFilterProps = {
+  categories: SongCategory[];
+  // Identifiant de la catégorie choisie ; `undefined` pour « Tous ».
   value: number | undefined;
   onChange: (value: number | undefined) => void;
   className?: string;
 };
 
 // Pastilles « Tous, Avent, Noël, Pâques… » du répertoire (KAN-23, maquettes
-// 01-Repertoire) : un seul thème à la fois, « Tous » pour les retirer. Sous
-// `lg`, elles défilent à l'horizontale jusqu'au bord de l'écran et portent la
-// couleur du thème ; dès `lg`, le texte seul, comme sur la maquette web.
-export function ThemeFilter({
-  themes,
+// 01-Repertoire), sur les catégories depuis KAN-95, rangées par famille : une
+// seule à la fois, « Tous » pour les retirer. Sous `lg`, elles défilent à
+// l'horizontale jusqu'au bord de l'écran et portent la couleur de la
+// catégorie ; dès `lg`, le texte seul, comme sur la maquette web. À remplacer
+// par la fenêtre de filtres (KAN-102).
+export function CategoryFilter({
+  categories,
   value,
   onChange,
   className,
-}: ThemeFilterProps) {
+}: CategoryFilterProps) {
   return (
     <div
       role="group"
-      aria-label="Filtrer par thème liturgique"
+      aria-label="Filtrer par catégorie"
       className={cn(
         '-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-wrap lg:px-0 [&::-webkit-scrollbar]:hidden',
         className,
@@ -63,14 +65,14 @@ export function ThemeFilter({
       <FilterChip active={value === undefined} onClick={() => onChange(undefined)}>
         Tous
       </FilterChip>
-      {themes.map((theme) => (
+      {categories.map((category) => (
         <FilterChip
-          key={theme.id}
-          active={value === theme.id}
-          onClick={() => onChange(theme.id)}
+          key={category.id}
+          active={value === category.id}
+          onClick={() => onChange(category.id)}
         >
-          <ThemeDot color={theme.color} className="lg:hidden" />
-          {theme.name}
+          <CategoryDot color={category.color} className="lg:hidden" />
+          {category.name}
         </FilterChip>
       ))}
     </div>

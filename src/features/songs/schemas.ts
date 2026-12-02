@@ -47,8 +47,8 @@ export type SongSectionInput = z.infer<typeof songSectionSchema>;
 // vide reste une chaîne vide dans le formulaire et part en `null` (voir
 // `toSongInput`). L'unicité de la référence se juge côté back : le 422 est posé
 // sous le champ.
-// Maquette 03-Repertoire-et-voix, « Édition cantique ». Les thèmes liturgiques
-// (KAN-23) sont des identifiants de thèmes existants, plusieurs possibles.
+// Maquette 03-Repertoire-et-voix, « Édition cantique ». Les catégories (KAN-95)
+// sont des identifiants de catégories existantes, plusieurs possibles.
 export const songFormSchema = z.object({
   title: z
     .string()
@@ -60,25 +60,27 @@ export const songFormSchema = z.object({
     .string()
     .trim()
     .max(50, 'Cote trop longue (50 caractères au plus).'),
-  theme_ids: z.array(z.number()),
+  category_ids: z.array(z.number()),
   sections: songSectionsSchema,
 });
 
 export type SongFormInput = z.infer<typeof songFormSchema>;
 
-// Un thème liturgique (KAN-23), mêmes règles que `LiturgicalThemeRequest` : nom
-// obligatoire de 50 caractères au plus (l'unicité se juge côté back, 422 sous
-// le champ), couleur libre au format `#rrggbb` (le sélecteur natif n'en donne
-// pas d'autre).
-export const liturgicalThemeSchema = z.object({
+// Une catégorie (KAN-95), mêmes règles que `SongCategoryRequest` : nom
+// obligatoire de 50 caractères au plus (l'unicité dans la famille se juge côté
+// back, 422 sous le champ), couleur au format `#rrggbb` (le sélecteur natif
+// n'en donne pas d'autre), famille administrable (un temps liturgique ne se
+// crée pas).
+export const songCategorySchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Le nom du thème est obligatoire.')
-    .max(50, 'Le nom du thème ne peut pas dépasser 50 caractères.'),
+    .min(1, 'Le nom de la catégorie est obligatoire.')
+    .max(50, 'Le nom de la catégorie ne peut pas dépasser 50 caractères.'),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'La couleur doit être au format #rrggbb.'),
+  family: z.enum(['ordinary', 'theme']),
 });
 
-export type LiturgicalThemeFormInput = z.infer<typeof liturgicalThemeSchema>;
+export type SongCategoryFormInput = z.infer<typeof songCategorySchema>;
