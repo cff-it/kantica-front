@@ -1,4 +1,5 @@
 export { SongLyrics } from './components/song-lyrics';
+export { LibrettiPage } from './pages/libretti-page';
 export { SongPickerDialog } from './components/song-picker-dialog';
 export { SongCategoriesPage } from './pages/song-categories-page';
 export { SongCreatePage } from './pages/song-create-page';

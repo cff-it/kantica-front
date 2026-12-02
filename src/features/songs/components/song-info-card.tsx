@@ -4,12 +4,14 @@ import { FormField } from '@/components/common/form-field';
 
 import { useSongForm } from '../hooks/use-song-form';
 import { SongCategoriesField } from './song-categories-field';
+import { SongLibrettiField } from './song-libretti-field';
 
-// Champs Titre, Auteur et Référence (maquette 03-Repertoire-et-voix, « Édition
+// Champs Titre, Auteur et Cote (maquette 03-Repertoire-et-voix, « Édition
 // cantique »). Deux mises en page, une seule bascule (`lg`) :
-// - mobile : champs à plat, Auteur et Référence sur une même ligne ;
-// - web : carte « Informations » à gauche des sections, champs empilés.
-// Puis les catégories (KAN-95, `SongCategoriesField`), rangées par famille.
+// - mobile : champs à plat, Auteur et Cote sur une même ligne ;
+// - web : carte « Informations » à gauche des strophes, champs empilés.
+// Puis les catégories (KAN-95, `SongCategoriesField`), rangées par famille, et
+// la page du chant dans chaque livret (KAN-96, `SongLibrettiField`).
 export function SongInfoCard() {
   const titleId = useId();
   const {
@@ -55,6 +57,7 @@ export function SongInfoCard() {
           </div>
         </div>
         <SongCategoriesField />
+        <SongLibrettiField />
       </div>
     </section>
   );

@@ -69,6 +69,32 @@ export const songSectionsSchema = z
 
 export type SongSectionInput = z.infer<typeof songSectionSchema>;
 
+// Même règle que le back (`libretti.*.page` : entier de 1 à 9999). La saisie
+// reste du texte dans le formulaire ; vide, le chant n'est pas dans ce livret
+// (la ligne est retirée, voir `SongLibrettiField`).
+const LIBRETTO_PAGE_MESSAGE = 'Page de 1 à 9999.';
+
+const librettoPageSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,4}$/, LIBRETTO_PAGE_MESSAGE)
+  .refine((page) => Number(page) >= 1, LIBRETTO_PAGE_MESSAGE);
+
+// Page du chant dans un livret (KAN-96) : seuls les livrets où le chant a une
+// page sont dans la liste.
+export const songLibrettoSchema = z.object({
+  libretto_id: z.number().int(),
+  page: librettoPageSchema,
+});
+
+export type SongLibrettoInput = z.infer<typeof songLibrettoSchema>;
+
+// La saisie d'une page est-elle valable ? Sert à poser la référence de focus
+// du formulaire sur la première page refusée (voir `SongLibrettiField`).
+export function isValidLibrettoPage(page: string): boolean {
+  return librettoPageSchema.safeParse(page).success;
+}
+
 // SongRequest : titre obligatoire (255 caractères au plus), auteur (255) et
 // référence (50) facultatifs, puis au moins une section. Un champ facultatif
 // vide reste une chaîne vide dans le formulaire et part en `null` (voir
@@ -88,6 +114,7 @@ export const songFormSchema = z.object({
     .trim()
     .max(50, 'Cote trop longue (50 caractères au plus).'),
   category_ids: z.array(z.number()),
+  libretti: z.array(songLibrettoSchema),
   sections: songSectionsSchema,
 });
 
@@ -111,3 +138,19 @@ export const songCategorySchema = z.object({
 });
 
 export type SongCategoryFormInput = z.infer<typeof songCategorySchema>;
+
+// Un livret (KAN-96), mêmes règles que `LibrettoRequest` : nom obligatoire de
+// 50 caractères au plus (l'unicité se juge côté back, 422 sous le champ),
+// couleur de la couverture au format `#rrggbb`.
+export const librettoSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom du livret est obligatoire.')
+    .max(50, 'Le nom du livret ne peut pas dépasser 50 caractères.'),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'La couleur doit être au format #rrggbb.'),
+});
+
+export type LibrettoFormInput = z.infer<typeof librettoSchema>;

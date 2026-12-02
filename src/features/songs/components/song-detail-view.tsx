@@ -73,6 +73,7 @@ export function SongDetailView({ song }: SongDetailViewProps) {
           author={song.author}
           reference={song.reference}
           categories={song.categories ?? []}
+          libretti={song.libretti ?? []}
         />
         <SongLyrics sections={song.sections ?? []} step={size.step} />
       </div>

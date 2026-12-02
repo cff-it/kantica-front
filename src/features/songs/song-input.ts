@@ -11,6 +11,11 @@ export function getSongDefaults(song?: Song): SongFormInput {
     author: song?.author ?? '',
     reference: song?.reference ?? '',
     category_ids: song?.categories?.map((category) => category.id) ?? [],
+    libretti:
+      song?.libretti?.map((libretto) => ({
+        libretto_id: libretto.id,
+        page: String(libretto.page),
+      })) ?? [],
     sections: getSectionsDefaults(song?.sections),
   };
 }
@@ -28,6 +33,10 @@ export function toSongInput(
     reference: values.reference === '' ? null : values.reference,
     notes,
     category_ids: values.category_ids,
+    libretti: values.libretti.map(({ libretto_id, page }) => ({
+      libretto_id,
+      page: Number(page.trim()),
+    })),
     sections: toSectionsPayload(values.sections),
   };
 }

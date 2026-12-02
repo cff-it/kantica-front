@@ -52,7 +52,8 @@ src/
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
-│   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), choix d'un chant
+│   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
+│   │                         # et pages (KAN-96), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -453,7 +454,9 @@ héritent de la charte sans retouche.
   constantes relevées sur la maquette de l'affiche, **exception voulue** à la règle des tokens : elles décrivent une image
   exportée, pas l'interface. La couleur d'une catégorie de chants
   (KAN-95, ancien thème de KAN-23) est une **donnée** choisie par l'admin, ou la couleur liturgique fixe d'un temps
-  (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
+  (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci. Il en va de même de la couleur d'un livret (KAN-96, sa couverture), et de la valeur
+  de départ proposée par le sélecteur à l'ajout d'une catégorie ou d'un livret (`#3a6fc9`, le Bleu CFF) : une donnée au format
+  `#rrggbb` qu'exige `<input type="color">`, pas un style (un token `oklch` ne s'y lirait pas).
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
   (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`) et `verse-label`
   (libellé « COUPLET 2 » d'une strophe hors refrain, KAN-97, `#4A505C` / `#B9BECA` : la couleur du numéro de l'ancienne
@@ -1131,7 +1134,7 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   (un seul lien, nom accessible « Ajouter un chant » : la fin du libellé est en `max-lg:sr-only`). Bouton **réservé à
   l'admin** (`RoleGuard`, KAN-13) ; il mène à `/songs/new` (`paths.songNew`, sous `RequireRole` admin) : le formulaire
   d'un cantique (voir « Formulaire d'un cantique et sections »).
-- **Recherche** « Titre ou auteur » : `SearchField` de `components/common/` (aussi utilisé par les membres et la gestion
+- **Recherche** « Titre, auteur ou page » (KAN-96 : un nombre seul trouve aussi la page, voir « Livrets ») : `SearchField` de `components/common/` (aussi utilisé par les membres et la gestion
   des rôles), retardée. Chaque nouvelle recherche ramène à la page 1, même quand elle revient à une valeur déjà vue
   (« a » en page 3, effacée, puis « a » de nouveau) : `useSongsFilters` garde la recherche pour laquelle la page a été
   choisie et remet la page à 1 pendant le rendu quand elle change (motif React « ajuster un état quand une valeur
@@ -1150,8 +1153,8 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   en clair et 390 px en sombre : retour en page 1, ni « Aucun chant » ni écran bloqué. Le rechargement au retour du
   réseau n'a pas pu être simulé dans le navigateur intégré.
 - **Deux mises en page**, une seule montée (`useMediaQuery`) : lignes sous `lg` (titre en Cormorant Garamond, auteur en
-  dessous, chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès `lg` (Titre, Auteur, Catégories,
-  Cote, chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
+  dessous, page du livret à droite (KAN-96), chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès
+  `lg` (Titre, Auteur, Catégories, Livret à la place de la Cote depuis KAN-96, chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
   mobiles, vérifié à 1440 px ; le tableau des membres n'a encore que le fond grisé). Un auteur ou une référence absents
   s'affichent « - » dans le tableau ;
   sous `lg`, la ligne de l'auteur est omise. Un titre trop long passe à la ligne, même sans espace (`wrap-anywhere`, qui
@@ -1238,6 +1241,51 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Livrets (KAN-96)
+
+Ticket KAN-96 (lot 5, décisions du cadrage) : la page d'un chant dans chaque livret de la chorale.
+
+- **Back** : `GET /api/libretti` (trois rôles, dans l'ordre de création, chacun avec `songs_count`), `POST`, `PUT` et
+  `DELETE /api/libretti/{id}` (admin, `{name, color}` : nom unique sans casse ni accents, 422 « Ce livret existe déjà. » ;
+  une couleur, celle de la couverture). Un chant envoie `libretti: [{libretto_id, page}]` (page de 1 à 9999, une par
+  livret ; plusieurs chants peuvent partager une page) et reçoit `libretti: [{id, name, color, page}]` (liste, fiche,
+  ajout, modification). `GET /api/songs?libretto=` : ses chants seulement, triés par page. Un nombre seul dans la recherche
+  trouve les chants de cette page exacte (41 et non 141), dans le livret choisi sinon dans tous. Supprimer un livret retire
+  les pages, les chants restent.
+- **Types** : `Libretto`, `SongLibretto` (livret et page), `LibrettoInput` ; `libretti` dans `Song`, `SongListItem` et
+  `SongInput` ; `libretto` dans `SongsQuery`. Fonctions pures dans `features/songs/libretti.ts` (`getShownPage`,
+  `getLibrettoPageLabel`, libellés des comptes).
+- **Données** : `useLibretti` (`songKeys.libretti()`, sous `songKeys.all`), `useSaveLibretto`, `useDeleteLibretto` (ils
+  rechargent `songKeys.all` : répertoire, fiches et livrets ; la composition des messes ne montre pas les pages).
+- **Écran « Livrets »** (`/songs/libretti`, `paths.libretti`, `LibrettiPage`, admin) : ouvert par le bouton « Livrets » du
+  répertoire (`LibrettiLink`, icône seule sous `lg`). Sur le modèle de « Catégories » : une ligne par livret (couleur, nom,
+  « 5 chants », « Modifier », « Supprimer »), « Ajouter ». Fenêtre `LibrettoFormDialog` (« Nom », « Couleur de la
+  couverture », sélecteur natif ; bloquée pendant l'envoi). Suppression avec confirmation (`DeleteLibrettoDialog` : « 4 chants
+  ont une page dans ce livret : ils la perdront, sans quitter le répertoire. »).
+- **Formulaire d'un chant** (`SongLibrettiField`, dans `SongInfoCard`, après les catégories) : « Livrets et pages
+  (facultatif) », une ligne par livret (couleur, nom, « p. » et un champ de 4 chiffres) ; vide, le chant n'est pas dans ce
+  livret. La valeur du formulaire ne garde que les livrets où le chant a une page (`libretti: [{libretto_id, page}]`, la
+  page en texte) : une page effacée retire sa ligne, et les erreurs se lisent par rang, comme celles du back
+  (`libretti.0.page`, posées sous la ligne). Règle `songLibrettoSchema` (« Page de 1 à 9999. »). La référence de focus du
+  champ `libretti` est posée sur la première page refusée : « Enregistrer » y amène le focus. `SongLoader` n'ouvre pas le
+  formulaire si la réponse n'a pas `libretti` (le PUT est complet). Pas d'écran de saisie en série (décision du cadrage).
+- **Répertoire** : choix d'un livret au-dessus de la liste (`LibrettoSelect`, liste native « Livret : Tous les livrets »,
+  `dark:scheme-dark`, à côté de la recherche dès `lg`, dessous sous `lg` ; en attendant la fenêtre de filtres de KAN-102),
+  page remise à 1 et livret supprimé oublié (`useSongsFilters(categories, libretti)`). Page montrée (`getShownPage`,
+  décision du cadrage) : celle du livret choisi, sinon celle du premier livret du chant. Web : colonne « Livret » (« ● Livret
+  bleu · p. 41 ») à la place de la cote (restée sur la fiche) ; mobile : « ● p. 41 » à droite du titre (un lecteur d'écran
+  entend « Livret bleu, page 41 »). Recherche « Titre, auteur ou page ». L'en-tête passe à la ligne sous 390 px : trois
+  boutons d'admin (Catégories, Livrets, Ajouter) recouvraient le titre.
+- **Fiche** (`SongMeta`) : sous « Auteur · Cote 041 », toutes les pages (« ● Livret bleu, p. 41 ● Livret rouge, p. 12 »),
+  puis les catégories.
+- **Vérifié contre le vrai back** (branches `feature/kan-96-livrets`, base de dev migrée, compte admin ; livrets d'essai
+  supprimés ensuite, leurs pages avec eux) à 1440 px en clair et à 390 px en sombre : écran « Livrets » vide puis deux livrets,
+  doublon « livret BLEU » refusé sous le champ (focus), couleur choisie, suppression confirmée (« 4 chants ont une page… »,
+  chants gardés) ; formulaire (page 0 refusée sous la ligne avec le focus, sans requête ; PUT `[{1, 41}, {2, 12}]`) ;
+  fiche (pages sous l'auteur) ; répertoire (colonne « Livret », « Livret rouge » trié par page 1, 7, 12, 90 ; « 41 » trouve
+  les trois chants de la page 41 et pas la page 141 ; lignes mobiles « ● p. 41 », sans défilement horizontal). **Non
+  vérifié** : un lecteur d'écran réel, un vrai téléphone.
 
 ## Strophes d'un chant (KAN-97)
 
@@ -2083,3 +2131,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      « Catégories de chants »)
    - [x] KAN-97 : strophes à titre parlant (« Couplet 2 », « Refrain 2 », « Pont »), type « Autre » avec libellé proposé,
      glisser-déposer dans le formulaire, libellés au-dessus des strophes de la fiche (voir « Strophes d'un chant »)
+   - [x] KAN-96 : livrets (écran « Livrets »), page d'un chant dans chaque livret (formulaire, liste, fiche), choix d'un
+     livret trié par page, recherche d'une page (voir « Livrets »)

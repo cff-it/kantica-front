@@ -5,7 +5,10 @@ import { usePageInRange } from '@/hooks/use-page-in-range';
 import { AddSongLink } from '../components/add-song-link';
 import { CategoriesLink } from '../components/categories-link';
 import { CategoryFilter } from '../components/category-filter';
+import { LibrettiLink } from '../components/libretti-link';
+import { LibrettoSelect } from '../components/libretto-select';
 import { SongsResults } from '../components/songs-results';
+import { useLibretti } from '../hooks/use-libretti';
 import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
@@ -14,11 +17,14 @@ import { getSongsCountLabel } from '../utils';
 // Répertoire (KAN-18, US-04), maquettes 03-Repertoire-et-voix/01-Repertoire :
 // premier onglet et page d'accueil après la connexion, pour tous les rôles.
 // Pastilles de filtre par catégorie et bouton « Catégories » de l'admin
-// (KAN-95, anciens thèmes de KAN-23). Sans catégorie chargée (aucune, ou
-// erreur), les pastilles ne s'affichent pas : le répertoire reste consultable.
+// (KAN-95, anciens thèmes de KAN-23) ; choix d'un livret, liste triée par page,
+// et bouton « Livrets » de l'admin (KAN-96). Sans catégorie ni livret chargé
+// (aucun, ou erreur), leurs choix ne s'affichent pas : le répertoire reste
+// consultable.
 export function SongsListPage() {
   const categories = useSongCategories();
-  const filters = useSongsFilters(categories.data);
+  const libretti = useLibretti();
+  const filters = useSongsFilters(categories.data, libretti.data);
   const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
@@ -26,7 +32,9 @@ export function SongsListPage() {
 
   return (
     <>
-      <header className="flex items-end justify-between gap-4 pb-6">
+      {/* Trois boutons pour l'admin (Catégories, Livrets, Ajouter) : sur un
+          téléphone, ils passent sous le titre plutôt que de le recouvrir. */}
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-6">
         <div className="min-w-0 space-y-1">
           <h1 className="text-4xl">Répertoire</h1>
           {count === undefined ? null : (
@@ -36,21 +44,33 @@ export function SongsListPage() {
         <RoleGuard roles={['admin']}>
           <div className="flex shrink-0 gap-2">
             <CategoriesLink />
+            <LibrettiLink />
             <AddSongLink />
           </div>
         </RoleGuard>
       </header>
 
-      {/* Web : recherche à gauche, pastilles à droite sur la même ligne
-          (maquette web) ; mobile : pastilles sous la recherche. */}
+      {/* Web : recherche et livret à gauche, pastilles à droite sur la même
+          ligne (maquette web) ; mobile : livret et pastilles sous la
+          recherche. Un nombre seul trouve la page (KAN-96). */}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        <SearchField
-          value={filters.search}
-          onChange={filters.setSearch}
-          placeholder="Titre ou auteur"
-          label="Rechercher un titre ou un auteur"
-          className="lg:w-80 lg:shrink-0"
-        />
+        <div className="flex flex-col gap-3 lg:shrink-0 lg:flex-row lg:items-center lg:gap-4">
+          <SearchField
+            value={filters.search}
+            onChange={filters.setSearch}
+            placeholder="Titre, auteur ou page"
+            label="Rechercher un titre, un auteur ou une page"
+            className="lg:w-80"
+          />
+          {libretti.data && libretti.data.length > 0 ? (
+            <LibrettoSelect
+              libretti={libretti.data}
+              value={filters.libretto}
+              onChange={filters.setLibretto}
+              className="lg:w-64"
+            />
+          ) : null}
+        </div>
         {categories.data && categories.data.length > 0 ? (
           <CategoryFilter
             categories={categories.data}
@@ -64,6 +84,7 @@ export function SongsListPage() {
       <SongsResults
         query={songs}
         filtered={filters.filtered}
+        librettoId={filters.libretto}
         onPageChange={filters.setPage}
       />
     </>

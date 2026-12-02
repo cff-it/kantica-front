@@ -15,6 +15,8 @@ export const paths = {
   // Catégories (KAN-95, admin), ouvertes par « Catégories » du répertoire : le
   // segment fixe `categories` l'emporte sur `:id` de `song`.
   songCategories: '/songs/categories',
+  // Livrets (KAN-96, admin), ouverts par « Livrets » du répertoire.
+  libretti: '/songs/libretti',
   // Ancienne adresse de l'écran des thèmes (KAN-23) : renvoie aux catégories.
   songThemes: '/songs/themes',
   // Fiche d'un chant (KAN-25), ouverte depuis une ligne du répertoire.
