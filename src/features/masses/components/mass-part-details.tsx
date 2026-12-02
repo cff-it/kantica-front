@@ -6,9 +6,10 @@ import { getSongAuthorAndCategories } from '@/features/songs';
 import { cn } from '@/lib/utils';
 
 import { getPartLabel } from '../composition';
-import { getElementKindOption } from '../elements';
+import { getElementKindOption, isProjectableKind } from '../elements';
 import type { MassPart } from '../types';
 import { MassPartEditor } from './mass-part-editor';
+import { MassPartProjectToggle } from './mass-part-project-toggle';
 import { SectionOrderEditor } from './section-order-editor';
 
 type MassPartDetailsProps = {
@@ -31,7 +32,8 @@ type MassPartDetailsProps = {
 // sans chant, « Choisir un chant » ; « Retirer ce chant » (non maquetté, validé
 // au cadrage). Puis, pour tout élément, sa lecture du jour (KAN-109 : référence
 // et titre, lus de l'AELF), son libellé et son texte s'il en porte
-// (`MassPartEditor`), et « Retirer l'élément ».
+// (`MassPartEditor`), « Projeter » pour une annonce, une prière ou une antienne
+// (KAN-112), et « Retirer l'élément ».
 export function MassPartDetails({
   massUuid,
   part,
@@ -153,6 +155,9 @@ export function MassPartDetails({
           massUuid={massUuid}
           part={part}
         />
+        {isProjectableKind(part.kind) ? (
+          <MassPartProjectToggle massUuid={massUuid} part={part} />
+        ) : null}
         <Button
           type="button"
           variant="ghost"

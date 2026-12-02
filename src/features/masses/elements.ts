@@ -43,3 +43,9 @@ export function getElementKindOption(kind: MassElementKind): ElementKindOption {
 export function isSongKind(kind: MassElementKind): boolean {
   return kind === 'chant';
 }
+
+// Une annonce, une prière ou une antienne peut avoir ses diapositives, au choix
+// (« Projeter », KAN-112), comme `MassElementKind::isProjectable` du back.
+export function isProjectableKind(kind: MassElementKind): boolean {
+  return kind === 'annonce' || kind === 'priere' || kind === 'antienne';
+}
