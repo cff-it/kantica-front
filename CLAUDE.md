@@ -2077,14 +2077,18 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
   modifier la messe (décision du cadrage) : pas de `RoleGuard`, le back l'ouvre aux trois rôles. Pendant l'envoi,
   `aria-disabled` et un indicateur de chargement ; l'état de l'envoi est lu par sa clé (`massKeys.status`, `useIsMutating`),
   partagé par les deux boutons de la composition (mobile et web, revue de la PR). Le programme en
-  cache reçoit aussitôt statut et jeton, puis `massKeys.all` est rechargé. Notifications : « Programme prêt : il est lisible par
+  cache reçoit aussitôt statut et jeton, la composition son statut (son badge change avec la notification), puis
+  `massKeys.all` est rechargé en arrière-plan : la mutation ne l'attend pas, et un échec de ce rechargement n'affiche pas
+  l'échec d'un changement fait (revue de la PR). Notifications : « Programme prêt : il est lisible par
   son lien. », « Programme repassé en brouillon : son lien ne mène plus nulle part. », « Programme terminé : il reste lisible
   par son lien. » ; échecs 404, 403 et autres en notification.
 - **Partager** (`useShareProgram`) : partage ou copie le lien d'un programme prêt ou terminé, sans requête (la feuille de partage
   native d'iOS s'ouvre donc dès le premier partage, ce que la publication de KAN-11 empêchait). Pour un brouillon, le bouton
   est grisé (`aria-disabled`, il garde le focus), avec son explication en info-bulle et en description pour les lecteurs
   d'écran (`aria-describedby` vers un texte `sr-only`, l'info-bulle n'apparaissant pas au toucher, revue de la PR) ; un appui
-  ouvre « Ce programme est un brouillon. Marquez-le comme prêt pour partager son lien. ». Le programme est rechargé à chaque
+  ouvre « Ce programme est un brouillon. Marquez-le comme prêt pour partager son lien. ». Un programme prêt sans jeton (réponse
+  incomplète : le back en donne toujours un) affiche « Le lien de ce programme est indisponible. Rechargez la page. », et non le
+  message du brouillon (revue de la PR). Le programme est rechargé à chaque
   ouverture de l'écran et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`useMassProgram`,
   `refetchOnWindowFocus: 'always'`) : un statut changé ailleurs y est repris avant un nouveau partage ; seul un écran resté au
   premier plan pendant ce changement garde l'ancien lien (relire le programme au moment du partage casserait le partage natif
@@ -2097,8 +2101,11 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
   actif, « Repasser en brouillon » depuis le programme (« Partager » grisé avec son info-bulle, notification au clic), aucun
   défilement horizontal à 390 px. La messe d'essai est revenue en brouillon, son état d'avant. Après la revue : tableau de la
   liste sans défilement à 1024 px (678 px pour 678, statut sous le nom) et colonne « Statut » à 1440 px ; explication du bouton
-  grisé reliée par `aria-describedby`, barre mobile inchangée (44, 278 et 44 px). **Non vérifié** : un vrai partage natif sur
-  un téléphone, un lecteur d'écran réel.
+  grisé reliée par `aria-describedby`, barre mobile inchangée (44, 278 et 44 px). Après la deuxième revue, à 1440 px : lecture
+  de la composition retardée de 4 s dans la page, « Marquer comme prêt » passe le badge à « Prêt » avant son retour, et le
+  bouton (« Repasser en brouillon ») n'est plus en chargement pendant ce rechargement ; messe remise en brouillon ensuite.
+  **Non vérifié** : un vrai partage natif sur un téléphone, un lecteur d'écran réel, le message d'un programme prêt sans
+  jeton (le back en donne toujours un ; déduit du code).
 
 ## Programme public d'une messe
 

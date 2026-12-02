@@ -61,12 +61,22 @@ async function shareLink(url: string, title: string) {
 // notification dit de le marquer comme prêt.
 export function useShareProgram(program: MassProgram) {
   return async () => {
-    const token = program.status === 'draft' ? null : program.share_token;
-
-    if (!token) {
+    if (program.status === 'draft') {
       toast('Ce programme est un brouillon.', {
         description: 'Marquez-le comme prêt pour partager son lien.',
       });
+
+      return;
+    }
+
+    const token = program.share_token;
+
+    // Un programme prêt a toujours un lien (le back le crée) : sans jeton, la
+    // réponse est incomplète, pas un brouillon (revue de la PR).
+    if (!token) {
+      toast.error(
+        'Le lien de ce programme est indisponible. Rechargez la page.',
+      );
 
       return;
     }
