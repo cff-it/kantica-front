@@ -17,7 +17,7 @@ export function AddSongLink() {
       <Link to={paths.songNew}>
         <Plus aria-hidden className="size-5" />
         <span>
-          Ajouter<span className="max-lg:sr-only"> un cantique</span>
+          Ajouter<span className="max-lg:sr-only"> un chant</span>
         </span>
       </Link>
     </Button>

@@ -20,7 +20,7 @@ export function SongMeta({ author, reference, themes }: SongMetaProps) {
     <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted-foreground lg:mt-6">
       {author ? <span className="wrap-anywhere">{author}</span> : null}
       {author && reference ? <span aria-hidden>·</span> : null}
-      {reference ? <span>Réf. {reference}</span> : null}
+      {reference ? <span>Cote {reference}</span> : null}
       <ThemeBadges themes={themes} className="text-foreground" />
     </div>
   );

@@ -20,7 +20,7 @@ const FOCUS_RING =
 // En-tête de « Nouveau cantique » et de « Modifier le cantique » (maquettes
 // 03-Repertoire-et-voix, « Édition cantique »), à poser dans le `<form>`. Deux
 // mises en page, une seule bascule (`lg`) :
-// - mobile : barre « Annuler » et titre ; « Enregistrer le cantique » est dans
+// - mobile : barre « Annuler » et titre ; « Enregistrer le chant » est dans
 //   la barre fixe du bas (`SongSubmitBar`) ;
 // - web : fil « ‹ Retour », puis barre titre, « Annuler » et « Enregistrer le
 //   cantique » à droite.
@@ -72,7 +72,7 @@ export function SongFormHeader({
             Annuler
           </ActionButton>
           <ActionButton type="submit" loading={pending} className="w-auto">
-            Enregistrer le cantique
+            Enregistrer le chant
           </ActionButton>
         </div>
       </header>

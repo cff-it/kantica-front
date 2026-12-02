@@ -43,7 +43,7 @@ export function SongDetailToolbar({
         {canUpdate ? (
           <Link
             to={getSongEditPath(songId)}
-            aria-label="Modifier le cantique"
+            aria-label="Modifier le chant"
             className={ICON_LINK}
           >
             <Pencil aria-hidden className="size-5" />

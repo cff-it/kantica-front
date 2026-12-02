@@ -32,7 +32,7 @@ export function PublicProgram({ token, parts }: PublicProgramProps) {
         </p>
         {parts.length === 0 ? (
           <p className="px-4 py-6 text-muted-foreground lg:px-5.5">
-            Aucun cantique n'est encore prévu pour cette messe.
+            Aucun chant n'est encore prévu pour cette messe.
           </p>
         ) : (
           <ul className="divide-y">

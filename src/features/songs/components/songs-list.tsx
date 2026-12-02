@@ -104,7 +104,7 @@ function SongsTable({ songs }: SongsListProps) {
               Thème
             </th>
             <th scope="col" className="px-5 py-4">
-              Réf.
+              Cote
             </th>
             <th scope="col" className="w-14 px-5 py-4">
               <span className="sr-only">Fiche</span>

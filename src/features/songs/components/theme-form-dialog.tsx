@@ -88,7 +88,7 @@ function ThemeForm({ theme, onSaved, onClose }: ThemeFormProps) {
           {theme ? 'Modifier le thème' : 'Nouveau thème'}
         </DialogTitle>
         <DialogDescription className="text-base">
-          Le nom et la couleur s'affichent sur les cantiques et dans les filtres
+          Le nom et la couleur s'affichent sur les chants et dans les filtres
           du répertoire.
         </DialogDescription>
       </DialogHeader>

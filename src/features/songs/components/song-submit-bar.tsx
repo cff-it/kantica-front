@@ -4,7 +4,7 @@ type SongSubmitBarProps = {
   pending: boolean;
 };
 
-// Bouton « Enregistrer le cantique » fixé en bas de l'écran, sous `lg`
+// Bouton « Enregistrer le chant » fixé en bas de l'écran, sous `lg`
 // seulement (maquette mobile 04-Edition-cantique-admin) : au-dessus de la barre
 // d'onglets de `AppLayout` (sa hauteur est la variable `--tabbar-height` de
 // `index.css`). Dès `lg`, le bouton est dans l'en-tête. Le formulaire garde du
@@ -17,7 +17,7 @@ export function SongSubmitBar({ pending }: SongSubmitBarProps) {
         loading={pending}
         className="mx-auto flex max-w-xl"
       >
-        Enregistrer le cantique
+        Enregistrer le chant
       </ActionButton>
     </div>
   );

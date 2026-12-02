@@ -47,7 +47,7 @@ export function SongInfoCard() {
           </div>
           <div className="w-28 shrink-0 lg:w-auto">
             <FormField
-              label="Référence"
+              label="Cote"
               autoComplete="off"
               error={errors.reference?.message}
               {...register('reference')}

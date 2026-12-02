@@ -80,8 +80,8 @@ export function SongsResults({
     return (
       <p className="py-12 text-center text-muted-foreground">
         {filtered
-          ? 'Aucun cantique ne correspond à votre recherche.'
-          : 'Aucun cantique au répertoire pour le moment.'}
+          ? 'Aucun chant ne correspond à votre recherche.'
+          : 'Aucun chant au répertoire pour le moment.'}
       </p>
     );
   }

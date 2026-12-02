@@ -50,7 +50,7 @@ export function SlidePreview({ slide, caption, className }: SlidePreviewProps) {
         </div>
       ) : (
         <div className="flex aspect-video items-center justify-center rounded-2xl border-2 border-dashed px-6 text-center text-muted-foreground">
-          Aucune diapositive : la messe n'a encore aucun cantique à projeter.
+          Aucune diapositive : la messe n'a encore aucun chant à projeter.
         </div>
       )}
       <figcaption className="mt-2 text-base text-muted-foreground">

@@ -123,7 +123,7 @@ export function SongSectionsEditor() {
       : () => addButtonRef.current;
     remove(index);
     announce(
-      `Section ${index + 1} supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
+      `Strophe ${index + 1} supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
     );
   };
 
@@ -134,7 +134,7 @@ export function SongSectionsEditor() {
           id={titleId}
           className="text-3xl lg:font-sans lg:text-xs lg:font-bold lg:tracking-wider lg:text-muted-foreground lg:uppercase"
         >
-          Sections
+          Paroles
         </h2>
         <p className="text-base text-muted-foreground lg:text-sm">
           {getSectionCountLabel(fields.length)}
@@ -178,7 +178,7 @@ export function SongSectionsEditor() {
         </div>
       ) : (
         <p className="rounded-2xl border border-dashed p-6 text-center text-base text-muted-foreground">
-          Aucune section. Ajoutez un couplet ou un refrain.
+          Aucune strophe. Ajoutez un couplet ou un refrain.
         </p>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -186,22 +186,20 @@ export function SongSectionsEditor() {
           ref={addButtonRef}
           type="button"
           variant="outline"
-          aria-label="Ajouter un couplet"
           onClick={() => addSection('couplet')}
           className={ADD_BUTTON_CLASS}
         >
           <Plus aria-hidden className="size-5" />
-          Couplet
+          Ajouter un couplet
         </Button>
         <Button
           type="button"
           variant="outline"
-          aria-label="Ajouter un refrain"
           onClick={() => addSection('refrain')}
           className={ADD_BUTTON_CLASS}
         >
           <Plus aria-hidden className="size-5" />
-          Refrain
+          Ajouter un refrain
         </Button>
       </div>
       <p role="status" className="sr-only">

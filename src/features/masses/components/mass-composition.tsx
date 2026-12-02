@@ -200,7 +200,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
             getCompositionErrorMessage(
               error,
               'song_id',
-              'Impossible de choisir ce cantique. Réessayez.',
+              'Impossible de choisir ce chant. Réessayez.',
             ),
           );
 
@@ -220,7 +220,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
 
     remove.mutate(removePart.id, {
       onSuccess: () => {
-        toast.success(`Cantique retiré : ${getPartName(removePart, removeIndex)}.`);
+        toast.success(`Chant retiré : ${getPartName(removePart, removeIndex)}.`);
         setRemovePartId(null);
       },
       onError: (error) => {
@@ -228,7 +228,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
           getCompositionErrorMessage(
             error,
             'part',
-            'Impossible de retirer ce cantique. Réessayez.',
+            'Impossible de retirer ce chant. Réessayez.',
           ),
         );
 

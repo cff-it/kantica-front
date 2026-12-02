@@ -529,6 +529,24 @@ chargement du JS) est le nom seul.
 
 ---
 
+## Vocabulaire du répertoire
+
+Ticket KAN-94 (lot 5), décision de l'utilisateur du 1er décembre 2026 : sur tous les écrans, **« chant »** et non
+« cantique » (un Kyrie ou un psaume n'est pas un cantique), **« strophe »** et non « section », **« Paroles »** pour
+l'ensemble des strophes (titre du bloc du formulaire), **« cote »** et non « référence » ou « Réf. » (code SECLI ou autre,
+facultatif et unique). Les boutons du formulaire disent « Ajouter un couplet » et « Ajouter un refrain ».
+
+- Le code garde ses noms (`Song`, `SongSection`, `reference`, `sections`) et l'API ses routes et ses champs : seuls les
+  textes changent. Les messages du back (422) suivent le même vocabulaire (PR du back de KAN-94).
+- Écrans touchés : répertoire (compteur « N chants », bouton « Ajouter un chant », colonne « Cote »), fiche (« Auteur ·
+  Cote 041 », « Chant introuvable »), formulaire (« Nouveau chant », « Cote », « Paroles », « N strophes », « Enregistrer le
+  chant », toasts « Chant ajouté. » et « Chant modifié. »), choix d'un chant, composition (« Choisir un chant », « Changer de
+  chant », « Strophes à chanter, dans l'ordre », « Retirer ce chant »), programme (« Aucune strophe chantée : partie
+  ignorée »), programme public, nouvelle messe et duplication. Titres des onglets : « Ajouter un chant », « Modifier le
+  chant », « Fiche du chant ».
+- Les sections plus anciennes de ce fichier gardent l'ancien vocabulaire quand elles décrivent l'historique ; les libellés
+  cités ont été mis à jour.
+
 ## Liste des membres
 
 - `GET /api/members?search=&voice=&page=` (20 par page, `PER_PAGE` du back ; au-delà de la page 100 000, le back
@@ -844,10 +862,10 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   (`SongInfoCard`), puis `SongSectionsEditor`, enregistrés d'un seul appel (`POST /songs` ou `PUT /songs/{id}`,
   `SongInput`). Les champs et les cartes lisent le formulaire par `useSongForm()` (même principe que `useRecordForm`
   de `members`). Valeurs de départ : `getSongDefaults(song)` ; corps de l'envoi : `toSongInput(values, song.notes)`.
-  Mobile : barre « Annuler » et titre, bouton « Enregistrer le cantique » fixé au-dessus de la barre d'onglets
-  (`SongSubmitBar`, le formulaire garde `pb-20`). Web : fil d'Ariane, titre, « Annuler » et « Enregistrer le cantique »
+  Mobile : barre « Annuler » et titre, bouton « Enregistrer le chant » fixé au-dessus de la barre d'onglets
+  (`SongSubmitBar`, le formulaire garde `pb-20`). Web : fil d'Ariane, titre, « Annuler » et « Enregistrer le chant »
   dans la barre collée en haut, carte « Informations » à gauche et sections à droite.
-- **Après l'envoi** : ajout, toast « Cantique ajouté. » puis répertoire (rechargé) ; modification, toast « Cantique
+- **Après l'envoi** : ajout, toast « Chant ajouté. » puis répertoire (rechargé) ; modification, toast « Chant
   modifié. » puis la fiche `/songs/:id` (KAN-25). « Annuler » mène au même endroit. Lien d'entrée de la modification :
   le crayon de la fiche (« Modifier » en web), affiché pour l'admin (`can.update`, voir « Fiche d'un cantique »).
 - **Back** (`SongRequest`) : `{title, author, reference, notes, sections: [{id?, type, number?, text}]}`. Titre 255
@@ -906,7 +924,7 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   un brouillon enregistré dans le navigateur). À reprendre pour les autres longs formulaires (fiche membre, ajout d'un
   membre).
 - **Écarts avec les maquettes** : thèmes liturgiques en pastilles à cocher, plusieurs possibles, au lieu de la liste
-  déroulante à choix unique de la maquette (voir « Thèmes liturgiques ») ; le titre de l'ajout est « Nouveau cantique »
+  déroulante à choix unique de la maquette (voir « Thèmes liturgiques ») ; le titre de l'ajout est « Nouveau chant »
   (libellé du ticket).
 - **Champ invisible** : `section_id` (et non `id`, réservé par `useFieldArray`) voyage avec la section sans être
   affiché. Sans lui, le PUT recréerait chaque section. Le type `pont` du back n'est pas proposé par le sélecteur : une
@@ -920,7 +938,7 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   au numéro. Écart avec les maquettes : elles n'ont pas ce champ.
 - **Écarts des sections** : « Supprimer » (avec confirmation, `DeleteSectionDialog`) est sous le texte de
   chaque carte, car la maquette n'a pas de suppression et trois boutons de 44 px ne tiennent pas dans l'en-tête à
-  390 px. Flèche haut désactivée sur la première carte, flèche bas sur la dernière. État vide (« Aucune section »).
+  390 px. Flèche haut désactivée sur la première carte, flèche bas sur la dernière. État vide (« Aucune strophe »).
   « + Couplet » et « + Refrain » aussi en mobile (la maquette mobile est coupée avant).
 - **Accessibilité** : les cartes sont posées dans la liste triable commune (`SortableList`, KAN-93, voir « Listes
   triables »), **glisser-déposer coupé** (`dragDisabled`) jusqu'à la nouvelle carte d'une strophe (KAN-97) : les flèches,
@@ -951,7 +969,7 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   « Rester » et Échap gardent l'écran et la saisie, « Quitter sans enregistrer » mène au répertoire ; enregistrement
   (ajout et modification) sans confirmation, auteur enregistré et sections conservées. Titre modifié par l'API entre
   deux ouvertures (moins de 30 s) : le formulaire affiche le nouveau, un `GET` part à chaque ouverture. Hors ligne :
-  « Chargement » environ 3 s (deux nouveaux essais) puis « Impossible de charger le cantique » avec « Réessayer », qui
+  « Chargement » environ 3 s (deux nouveaux essais) puis « Impossible de charger le chant » avec « Réessayer », qui
   rouvre le formulaire une fois le réseau revenu. Réponse sans `sections` (champ retiré par un script dans la page) :
   erreur et « Réessayer », pas de formulaire. Enregistrement après la garde réarmée (modification) : sortie directe vers
   la fiche, sans feuille. 401 avec un formulaire modifié (jeton rendu invalide dans le navigateur puis
@@ -964,9 +982,9 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   tient sur une ligne jusqu'à 320 px (texte de 162 px dans un bouton de 272 px, 56 px de haut). Numéro de section :
   `0x10`, `1e2`, `1,5`, `-2`, `0` et `1000` refusés, `12` et `007` acceptés.
 - **Vérifié contre le vrai back** (KAN-13, `develop` du back avec la PR 24, base de dev, compte admin) à 1440 px en
-  sombre et à 390 px en clair : titre seul, sans section, message « Un cantique doit avoir au moins une section. »
+  sombre et à 390 px en clair : titre seul, sans section, message « Un chant doit avoir au moins une strophe. »
   sous l'en-tête « Sections » et aucune requête ; l'erreur disparaît à l'ajout d'une section ; référence `CFF-001`
-  déjà prise : 422 réel sous « Référence » (focus, `aria-invalid`, pas de toast, formulaire conservé) ; enregistrement
+  déjà prise : 422 réel sous « Cote » (focus, `aria-invalid`, pas de toast, formulaire conservé) ; enregistrement
   valide (201, toast, retour au répertoire) ; modification avec toutes les sections supprimées : refus côté client,
   aucun PUT ; vrai 422 du back sur `sections` (liste vide forcée dans le corps du PUT depuis la page) : le message du
   back s'affiche dans l'éditeur, sans toast en double. À 390 px, le message est à 333 px du haut, hors de la barre
@@ -1108,9 +1126,9 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
 - **Back** (KAN-18) : `GET /api/songs?search=&page=`, 20 cantiques par page triés par titre (sans casse ni accents),
   recherche dans le titre et l'auteur. Lignes au format de `SongListItemResource` (type `SongListItem` : `id`,
   `title`, `author`, `reference`, ce que la liste affiche ; le cantique complet sera lu par la fiche) ;
-  `meta.songs_count` (« 13 cantiques ») porte sur tout le répertoire, `meta.total` suit la recherche.
-- **En-tête** : « Répertoire », « N cantiques », et le bouton « + Ajouter » sous `lg`, « + Ajouter un cantique » dès `lg`
-  (un seul lien, nom accessible « Ajouter un cantique » : la fin du libellé est en `max-lg:sr-only`). Bouton **réservé à
+  `meta.songs_count` (« 13 chants ») porte sur tout le répertoire, `meta.total` suit la recherche.
+- **En-tête** : « Répertoire », « N chants », et le bouton « + Ajouter » sous `lg`, « + Ajouter un chant » dès `lg`
+  (un seul lien, nom accessible « Ajouter un chant » : la fin du libellé est en `max-lg:sr-only`). Bouton **réservé à
   l'admin** (`RoleGuard`, KAN-13) ; il mène à `/songs/new` (`paths.songNew`, sous `RequireRole` admin) : le formulaire
   d'un cantique (voir « Formulaire d'un cantique et sections »).
 - **Recherche** « Titre ou auteur » : `SearchField` de `components/common/` (aussi utilisé par les membres et la gestion
@@ -1122,14 +1140,14 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
 - **Page devenue trop grande** (relevé par la revue de KAN-18) : si des cantiques disparaissent pendant qu'on est en
   page 3, le back répond `data: []` avec `current_page > last_page`. `usePageInRange` (`hooks/`, générique) ramène
   alors la page à la dernière pendant le rendu de `SongsListPage`, et `SongsResults` affiche « Chargement du
-  répertoire… » le temps que cette page arrive, au lieu d'un faux « Aucun cantique ». Ce chargement ne s'affiche que
+  répertoire… » le temps que cette page arrive, au lieu d'un faux « Aucun chant ». Ce chargement ne s'affiche que
   dans le cas corrigé (`isPageOutOfRange` : dernière page d'au moins 1 et dépassée) ; toute autre liste vide, même
   incohérente, montre le message de liste vide : jamais de chargement sans fin (deuxième revue de KAN-18). Les listes
   des membres et des rôles l'utilisent aussi. Cas typique : des cantiques supprimés pendant qu'on lit la page 1, puis
   « Suivant » vers une page 2 qui n'existe plus. La page 1 réaffichée vient du cache :
   son compteur peut dater de 30 s au plus (`staleTime`), jusqu'à son prochain rechargement. **Vérifié contre le vrai
   back** (28 cantiques dont 15 temporaires, 10 supprimés par l'API avec le compte admin, puis « Suivant ») à 1440 px
-  en clair et 390 px en sombre : retour en page 1, ni « Aucun cantique » ni écran bloqué. Le rechargement au retour du
+  en clair et 390 px en sombre : retour en page 1, ni « Aucun chant » ni écran bloqué. Le rechargement au retour du
   réseau n'a pas pu être simulé dans le navigateur intégré.
 - **Deux mises en page**, une seule montée (`useMediaQuery`) : lignes sous `lg` (titre en Cormorant Garamond, auteur en
   dessous, chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès `lg` (Titre, Auteur, Réf.,
@@ -1179,14 +1197,14 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   au répertoire, « A− », « A+ », lune ou soleil, crayon) et contenu à 24 px des bords (`px-2` en plus de `AppLayout`) ;
   en web, fil « ‹ Répertoire », titre avec « A− », « A+ », « Mode sombre » ou « Mode clair » et « Modifier » à droite,
   paroles en colonne centrée de 720 px. Titre en Cormorant Garamond (34 px en mobile, 36 px en web), puis la ligne
-  « Auteur · Réf. 041 » (`SongMeta`, chaque partie omise si elle manque, la ligne entière si les deux manquent).
+  « Auteur · Cote 041 » (`SongMeta`, chaque partie omise si elle manque, la ligne entière si les deux manquent).
 - **Paroles** (`SongLyrics`) : les sections dans l'ordre, **telles que saisies : un refrain saisi une fois n'est pas
   répété** après chaque couplet (décision du cadrage, 30 novembre 2026 ; la maquette de la fiche le répète alors que la
   maquette d'édition n'en saisit qu'un). Refrain : bloc `bg-chorus`, étiquette « REFRAIN » (13 px), paroles en
   demi-gras. Couplet : pastille ronde de 32 px (36 px en web) portant `display_number`, posée sur la ligne de base du
   premier vers (`items-baseline`, à toutes les tailles) ; un lecteur d'écran entend « Couplet 2 » (`sr-only`). Pont
   (type que seul le back connaît) : comme un couplet, sans pastille. Retours à la ligne conservés
-  (`whitespace-pre-line`), mot trop long coupé. Sans section : « Aucune parole saisie pour ce cantique. »
+  (`whitespace-pre-line`), mot trop long coupé. Sans section : « Aucune parole saisie pour ce chant. »
   **Libellés sous 16 px, voulus** : l'étiquette « REFRAIN » (13 px, capitales espacées) et le numéro de la pastille
   (14 px) sont des repères relevés sur la maquette, comme les en-têtes de colonnes du répertoire ; la règle des 16 px
   vise le texte courant, et les paroles ne descendent jamais sous 16 px.
@@ -1255,7 +1273,7 @@ maquettes : les thèmes sont **administrables** par l'admin (ajout et modificati
   sur plusieurs lignes au-delà de cinq ou six thèmes. Un thème choisi ramène en page 1 (`useSongsFilters`, même motif que les
   membres) ; le filtre n'est pas gardé dans l'URL. Sans thème chargé, pas de pastilles. Lignes mobiles « Auteur · ● Noël ·
   ● Marial » (`SongRowDetails`), colonne « Thème » en web (`ThemeBadges`, « - » sans thème).
-- **Fiche** : `SongMeta` ajoute un badge par thème (`ThemeBadges`) après « Auteur · Réf. 041 ».
+- **Fiche** : `SongMeta` ajoute un badge par thème (`ThemeBadges`) après « Auteur · Cote 041 ».
 - **Vérifié contre le vrai back** (branches `feature/kan-23-theme-liturgique`, base de dev migrée, cantiques de démonstration
   avec leur thème) : répertoire à 1440 px en clair et en sombre et à 390 px (pastilles, colonne Thème, lignes, bouton
   « Thèmes », pas de défilement horizontal), filtre « Noël » (4 cantiques, compteur inchangé), écran « Thèmes » à 1440 et
@@ -1307,7 +1325,7 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   accessible « Dupliquer {nom} ») à droite de chaque carte en mobile (bouton posé à côté du lien de la carte, jamais dedans) et
   après « Composer » en web. Elle ouvre « Dupliquer la messe » (`DuplicateMassDialog`, `DuplicateMassForm`) : feuille en bas avec
   sa poignée sous `lg`, fenêtre centrée de 560 px dès `lg`, comme « Nouvelle messe ». Rappel de la source : encadré avec l'icône
-  en mobile (« À partir de **nom** (29 nov.). Les cantiques et l'ordre des sections sont repris. »), description en web (« À
+  en mobile (« À partir de **nom** (29 nov.). Les chants et l'ordre des strophes sont repris. »), description en web (« À
   partir de « nom » : … »). Champs communs avec « Nouvelle messe » (`MassFields` : date, nom, cycle recoché d'après la date
   tant qu'il n'a pas été choisi à la main), cycle en boutons d'une ligne « Année A » sous `lg` (`CyclePicker compact`), tuiles
   dès `lg`. **Valeurs proposées** (`getDuplicateDefaults`, décision du cadrage) : le dimanche qui suit la messe source, ou le
@@ -1363,16 +1381,16 @@ ensemble (décision du cadrage, 30 novembre 2026).
   dès `lg`). « Prévisualiser le programme » (KAN-5) : à droite du nom dès `lg` (`PreviewProgramButton`), fixé en bas de
   l'écran sous `lg`, au-dessus de la barre d'onglets (`PreviewProgramBar`, la bande grise garde `pb-24`).
 - **Web** : les parties à gauche (cartes : pastille numérotée bleue, ou en pointillés pour une partie vide ; nom de la partie en
-  capitales ; titre du cantique ; résumé ou « Aucun cantique choisi »), la partie choisie à droite, la première à l'ouverture
-  (`MassPartDetails` en panneau : « 1 · ENTRÉE », titre en 28 px, « Auteur · Thème », « Changer de cantique », sections).
+  capitales ; titre du cantique ; résumé ou « Aucun chant choisi »), la partie choisie à droite, la première à l'ouverture
+  (`MassPartDetails` en panneau : « 1 · ENTRÉE », titre en 28 px, « Auteur · Thème », « Changer de chant », sections).
   **Mobile** : cartes en accordéon sur bande grise (une seule dépliée, encadrée en bleu, la première partie composée dépliée à
-  l'ouverture) ; une partie vide ouvre directement le choix du cantique. Une partie vide en web propose « Choisir un cantique ».
+  l'ouverture) ; une partie vide ouvre directement le choix du cantique. Une partie vide en web propose « Choisir un chant ».
 - **Choix d'un cantique** (`SongPickerDialog` de `features/songs`, aucune maquette, décision du cadrage) : feuille en bas sur
   mobile, fenêtre centrée dès `md` ; « Titre ou auteur », pastilles des thèmes et liste du répertoire (mêmes hooks que l'onglet
   Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi », et l'appuyer ferme la fenêtre sans rien envoyer. « Auteur · Thèmes » vient de
   `getSongAuthorAndThemes`, exportée par `features/songs` (une seule copie pour la fenêtre et le panneau, revue de la PR). Choisir enregistre aussitôt (toast « « Titre » :
   Entrée. »), la fenêtre se ferme et la partie s'affiche.
-- **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, poignée de
+- **Ordre de chant** (`SectionOrderEditor`, « Strophes à chanter, dans l'ordre ») : une ligne par élément, poignée de
   glisser-déposer (KAN-93, liste triable commune `SortableList` : voir « Listes triables »), case à cocher (chantée ou non),
   « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches haut et
   bas. Chaque ligne a une clé stable pour le glisser-déposer (`getOrderItemKeys` : « 12-0 », « 12-1 » pour un refrain répété) ;
@@ -1408,7 +1426,7 @@ ensemble (décision du cadrage, 30 novembre 2026).
   messe en 36 px, titre du cantique en 28 px, lignes de 72 px, cases de 28 px ; mobile, titre en 28 px, cartes à 160 px, titre du
   cantique en 20 px, lignes de 68 px. Petits libellés (nom de la partie 12 px, résumé 14 px) comme les repères des maquettes.
 - **Écarts avec les maquettes** : barre d'onglets gardée en mobile ; « Antienne »
-  n'existe pas (le résumé suit les sections) ; « Refrain entre les couplets », « Retirer ce cantique » et le choix d'un cantique
+  n'existe pas (le résumé suit les sections) ; « Refrain entre les couplets », « Retirer ce chant » et le choix d'un cantique
   ajoutés (décisions du cadrage).
 - **Vérifié contre le vrai back** (branches `feature/kan-7-composer-messe`, base de dev, compte admin, messe et sections de
   démonstration créées puis retirées) à 1440 px et 390 px, en clair et en sombre : choix d'un cantique par la recherche
@@ -1447,7 +1465,7 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   maquette, règle des 16 px : revue de la PR).
 - **Liste** (`ProgramParts`) : numéro en Cormorant Garamond bleu, nom de la partie en capitales, titre du cantique, résumé (à
   droite en web, dessous en mobile). Partie ignorée (`getIgnoredPartLabel`) : fond `warning`, « Aucun cantique : partie
-  ignorée » (maquette web) ou « Aucune section chantée : partie ignorée » (cantique sans section cochée), en 16 px. Le résumé
+  ignorée » (maquette web) ou « Aucune strophe chantée : partie ignorée » (cantique sans section cochée), en 16 px. Le résumé
   (« R · C1 · R · C2 ») reste en 14 px, comme sur les cartes de la composition (KAN-7) : un repère court, pas du texte
   courant. Un lecteur d'écran entend le numéro avant le nom.
 - **Générer le PPTX** (`GeneratePptxButton`, `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
@@ -1955,3 +1973,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
 7. Lot 5 (répertoire v2)
    - [x] KAN-93 : liste triable commune (glisser-déposer, flèches, annonces), sur l'ordre de chant d'une messe (voir « Listes
      triables »)
+   - [x] KAN-94 : vocabulaire « chant », « strophe », « Paroles », « cote » sur tous les écrans (voir « Vocabulaire du
+     répertoire »)

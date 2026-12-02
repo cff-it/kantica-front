@@ -63,8 +63,8 @@ export function SongForm({ song }: SongFormProps) {
 
     toast.error(
       isForbiddenError(error)
-        ? 'Seul un admin peut enregistrer un cantique.'
-        : 'Impossible d\'enregistrer le cantique. Réessayez.',
+        ? 'Seul un admin peut enregistrer un chant.'
+        : 'Impossible d\'enregistrer le chant. Réessayez.',
     );
   };
 
@@ -78,7 +78,7 @@ export function SongForm({ song }: SongFormProps) {
         { id: song.id, input },
         {
           onSuccess: () => {
-            toast.success('Cantique modifié.');
+            toast.success('Chant modifié.');
             leaveWithoutConfirmation(() => void navigate(exitPath));
           },
           onError,
@@ -90,7 +90,7 @@ export function SongForm({ song }: SongFormProps) {
 
     createSong.mutate(input, {
       onSuccess: () => {
-        toast.success('Cantique ajouté.');
+        toast.success('Chant ajouté.');
         leaveWithoutConfirmation(() => void navigate(exitPath));
       },
       onError,
@@ -106,7 +106,7 @@ export function SongForm({ song }: SongFormProps) {
           className="flex flex-col gap-5 pb-20 lg:pb-0"
         >
           <SongFormHeader
-            title={song ? 'Modifier le cantique' : 'Nouveau cantique'}
+            title={song ? 'Modifier le chant' : 'Nouveau chant'}
             backTo={exitPath}
             backLabel={song ? song.title : 'Répertoire'}
             pending={pending}

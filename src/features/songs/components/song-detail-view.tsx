@@ -59,7 +59,7 @@ export function SongDetailView({ song }: SongDetailViewProps) {
               >
                 <Link
                   to={getSongEditPath(song.id)}
-                  aria-label="Modifier le cantique"
+                  aria-label="Modifier le chant"
                 >
                   <Pencil aria-hidden className="size-5" />
                   Modifier

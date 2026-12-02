@@ -48,7 +48,7 @@ export function SongLoader({ id, children }: SongLoaderProps) {
   if (query.isFetching || query.isPending) {
     return (
       <p role="status" className="py-12 text-center text-muted-foreground">
-        Chargement du cantique…
+        Chargement du chant…
       </p>
     );
   }
@@ -70,7 +70,7 @@ export function SongLoader({ id, children }: SongLoaderProps) {
       role="alert"
       className="flex flex-col items-center gap-4 py-12 text-center"
     >
-      <p className="text-destructive">Impossible de charger le cantique.</p>
+      <p className="text-destructive">Impossible de charger le chant.</p>
       <Button
         variant="outline"
         className="h-12 rounded-xl px-5 text-base font-semibold"

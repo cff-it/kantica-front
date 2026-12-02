@@ -7,9 +7,9 @@ import { paths } from '@/lib/paths';
 export function SongNotFound() {
   return (
     <div className="flex flex-col items-center gap-4 py-12 text-center">
-      <h1 className="text-3xl">Cantique introuvable</h1>
+      <h1 className="text-3xl">Chant introuvable</h1>
       <p className="text-muted-foreground">
-        Ce cantique n'existe pas ou n'existe plus.
+        Ce chant n'existe pas ou n'existe plus.
       </p>
       <Button
         asChild

@@ -96,8 +96,8 @@ function SongPickerResults({
         ) : list.length === 0 ? (
           <p className="py-8 text-center text-muted-foreground">
             {filters.filtered
-              ? 'Aucun cantique ne correspond à votre recherche.'
-              : 'Aucun cantique au répertoire pour le moment.'}
+              ? 'Aucun chant ne correspond à votre recherche.'
+              : 'Aucun chant au répertoire pour le moment.'}
           </p>
         ) : (
           <>
@@ -174,7 +174,7 @@ export function SongPickerDialog({
       <SheetDialogContent className="flex h-[85dvh] flex-col gap-4 md:h-[min(42rem,90dvh)] md:max-w-2xl">
         <DialogHeader className="gap-1 text-left md:pr-12">
           <DialogTitle className="text-2xl font-semibold md:text-3xl">
-            Choisir un cantique
+            Choisir un chant
           </DialogTitle>
           <DialogDescription className="text-base text-muted-foreground">
             {description}
