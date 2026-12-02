@@ -17,8 +17,9 @@ import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
-import { getMatchedAliasLabel, getSongAuthorAndCategories } from '../utils';
+import { getSongAuthorAndCategories } from '../utils';
 import { CategoryFilter } from './category-filter';
+import { SongSearchMatch } from './song-search-match';
 
 type SongPickerDialogProps = {
   open: boolean;
@@ -62,8 +63,8 @@ function SongPickerResults({
       <SearchField
         value={filters.search}
         onChange={filters.setSearch}
-        placeholder="Titre ou auteur"
-        label="Rechercher un titre ou un auteur"
+        placeholder="Rechercher un chant"
+        label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
       />
       {categories.data && categories.data.length > 0 ? (
         <CategoryFilter
@@ -125,11 +126,7 @@ function SongPickerResults({
                         <span className="block font-heading text-xl leading-tight font-semibold wrap-anywhere">
                           {song.title}
                         </span>
-                        {song.matched_alias ? (
-                          <span className="block wrap-anywhere text-muted-foreground italic">
-                            {getMatchedAliasLabel(song.matched_alias)}
-                          </span>
-                        ) : null}
+                        <SongSearchMatch song={song} />
                         {details ? (
                           <span className="block text-muted-foreground wrap-anywhere">
                             {details}

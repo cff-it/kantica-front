@@ -6,11 +6,11 @@ import { getSongPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 import { getLibrettoPageLabel, getShownPage } from '../libretti';
-import { getMatchedAliasLabel } from '../utils';
 import type { SongCategory, SongLibretto, SongListItem } from '../types';
 import { CategoryBadges } from './category-badges';
 import { CategoryDot } from './category-dot';
 import { SongQuickButtons } from './song-quick-buttons';
+import { SongSearchMatch } from './song-search-match';
 
 // Valeur affichée quand l'auteur ou la page ne sont pas renseignés.
 const EMPTY_VALUE = '-';
@@ -101,11 +101,7 @@ function SongsRows({ songs, librettoId }: SongsListProps) {
               >
                 {song.title}
               </Link>
-              {song.matched_alias ? (
-                <p className="wrap-anywhere text-muted-foreground italic">
-                  {getMatchedAliasLabel(song.matched_alias)}
-                </p>
-              ) : null}
+              <SongSearchMatch song={song} />
               <SongRowDetails
                 author={song.author}
                 categories={song.categories ?? []}
@@ -175,11 +171,7 @@ function SongsTable({ songs, librettoId }: SongsListProps) {
                   >
                     {song.title}
                   </Link>
-                  {song.matched_alias ? (
-                    <span className="block wrap-anywhere text-muted-foreground italic">
-                      {getMatchedAliasLabel(song.matched_alias)}
-                    </span>
-                  ) : null}
+                  <SongSearchMatch song={song} />
                 </td>
                 <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
                 <td className="px-5 py-3">

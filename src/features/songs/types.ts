@@ -23,7 +23,29 @@ export type SongListItem = {
   // partition visible (« Partition », jamais une masquée) ; null sans l'un ou
   // l'autre.
   first_link?: { url: string; type: SongLinkType } | null;
+  // Recherche (KAN-101) : où le chant a été trouvé ; null sans recherche.
+  match?: SongSearchMatch | null;
   first_score?: { id: number; name: string; url: string } | null;
+};
+
+// Champ où la recherche a trouvé un chant (KAN-101).
+export type SongMatchField =
+  | 'title'
+  | 'alias'
+  | 'page'
+  | 'author'
+  | 'reference'
+  | 'category'
+  | 'libretto'
+  | 'mass_setting'
+  | 'lyrics';
+
+// Ce qui a fait trouver un chant (`match` de `SongListItemResource`, KAN-101) :
+// les champs où les mots ont été trouvés, et l'extrait des paroles quand il a
+// fallu les chercher.
+export type SongSearchMatch = {
+  found_in: SongMatchField[];
+  excerpt: string | null;
 };
 
 // Type d'un lien (KAN-100), déduit de son adresse par le back.

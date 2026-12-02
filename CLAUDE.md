@@ -54,7 +54,7 @@ src/
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
 │   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), liens et partitions
-│   │                         # (KAN-100), choix d'un chant
+│   │                         # (KAN-100), recherche dans tout le chant (KAN-101), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -1139,7 +1139,8 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   (un seul lien, nom accessible « Ajouter un chant » : la fin du libellé est en `max-lg:sr-only`). Bouton **réservé à
   l'admin** (`RoleGuard`, KAN-13) ; il mène à `/songs/new` (`paths.songNew`, sous `RequireRole` admin) : le formulaire
   d'un cantique (voir « Formulaire d'un cantique et sections »).
-- **Recherche** « Titre, auteur ou page » (KAN-96 : un nombre seul trouve aussi la page, voir « Livrets ») : `SearchField` de `components/common/` (aussi utilisé par les membres et la gestion
+- **Recherche** « Rechercher un chant » (KAN-101 : tout ce qui décrit le chant, voir « Recherche du répertoire » ; KAN-96 :
+  un nombre trouve aussi la page, voir « Livrets ») : `SearchField` de `components/common/` (aussi utilisé par les membres et la gestion
   des rôles), retardée. Chaque nouvelle recherche ramène à la page 1, même quand elle revient à une valeur déjà vue
   (« a » en page 3, effacée, puis « a » de nouveau) : `useSongsFilters` garde la recherche pour laquelle la page a été
   choisie et remet la page à 1 pendant le rendu quand elle change (motif React « ajuster un état quand une valeur
@@ -1248,6 +1249,30 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Recherche du répertoire (KAN-101)
+
+Ticket KAN-101 (lot 5, décisions du cadrage) : la recherche porte sur tout ce qui décrit un chant.
+
+- **Back** : `GET /api/songs?search=` cherche en SQL, sans casse ni accents, tous les mots (les 10 premiers) dans le titre, les
+  noms usuels, l'auteur, la cote, la page et le livret, les catégories, la messe chantée et les paroles ; un nombre trouve la
+  page exacte. Ordre : titre, nom usuel ou page d'abord, puis les autres informations, puis les paroles. Chaque ligne porte
+  `match` (null sans recherche) : `found_in` (les champs trouvés : `title`, `alias`, `page`, `author`, `reference`,
+  `category`, `libretto`, `mass_setting`, `lyrics`) et `excerpt`, l'extrait des paroles quand il a fallu les chercher
+  (12 mots autour du mot trouvé, « … » aux coupures).
+- **Types** : `SongMatchField`, `SongSearchMatch` ; `match?` dans `SongListItem` (optionnel : un back plus ancien ne casse rien).
+- **Champ** : « Rechercher un chant », dans le répertoire et dans le choix d'un chant d'une messe (même route, même
+  recherche) ; nom accessible « Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée
+  ou paroles ».
+- **Sous le titre** (`SongSearchMatch`, lignes mobiles, tableau web, choix d'un chant) : le nom usuel trouvé (KAN-98), puis
+  l'extrait des paroles en italique entre guillemets (« Paroles : » pour les lecteurs d'écran), puis l'information trouvée
+  qui n'est pas déjà sur la ligne (`getSearchHint` : « Cote 012 », le nom des livrets, « Messe chantée : Messe des anges
+  (Solesmes) ») ; titre, page, auteur et catégories se voient déjà.
+- **Vérifié contre le vrai back** (branches `feature/kan-101-recherche`, base de dev migrée, aucune donnée modifiée) : à
+  1440 px en clair, « venite » (extrait « venite, venite in Bethlehem. » sous « Adeste fideles »), « 012 » (« Cote 012 »),
+  « wade » et « noel » (rien à ajouter : auteur et catégorie déjà visibles) ; à 390 px en sombre, la ligne avec son extrait,
+  sans défilement horizontal ; le choix d'un chant d'une messe avec le même extrait, fermé sans rien choisir. **Non
+  vérifié** : un lecteur d'écran réel.
 
 ## Vidéo et partitions (KAN-100)
 
@@ -2294,3 +2319,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      voir « Messes chantées »)
    - [x] KAN-100 : liens et partitions d'un chant (blocs « Liens » et « Partitions » du formulaire, dépôt, masquage et
      retrait, bloc de la fiche, boutons « Écouter » et « Partition » du répertoire ; voir « Vidéo et partitions »)
+   - [x] KAN-101 : recherche dans tout ce qui décrit un chant, extrait des paroles et information trouvée sous le titre,
+     dans le répertoire et le choix d'un chant (voir « Recherche du répertoire »)
