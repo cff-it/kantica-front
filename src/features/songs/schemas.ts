@@ -95,6 +95,11 @@ export function isValidLibrettoPage(page: string): boolean {
   return librettoPageSchema.safeParse(page).success;
 }
 
+// Noms usuels d'un chant (KAN-98, décision du cadrage) : 10 au plus, 255
+// caractères chacun, comme `SongRequest`.
+export const ALIASES_MAX = 10;
+export const ALIAS_MAX_LENGTH = 255;
+
 // SongRequest : titre obligatoire (255 caractères au plus), auteur (255) et
 // référence (50) facultatifs, puis au moins une section. Un champ facultatif
 // vide reste une chaîne vide dans le formulaire et part en `null` (voir
@@ -113,6 +118,15 @@ export const songFormSchema = z.object({
     .string()
     .trim()
     .max(50, 'Cote trop longue (50 caractères au plus).'),
+  // Noms usuels (KAN-98) : le champ à étiquettes n'en ajoute que des valables
+  // (non vides, 255 caractères, sans doublon, 10 au plus) ; la borne reste
+  // ici en filet.
+  aliases: z
+    .array(z.string())
+    .max(
+      ALIASES_MAX,
+      `Un chant ne peut pas avoir plus de ${ALIASES_MAX} noms usuels.`,
+    ),
   category_ids: z.array(z.number()),
   libretti: z.array(songLibrettoSchema),
   sections: songSectionsSchema,

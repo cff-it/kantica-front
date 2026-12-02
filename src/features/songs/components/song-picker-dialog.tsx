@@ -17,7 +17,7 @@ import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
-import { getSongAuthorAndCategories } from '../utils';
+import { getMatchedAliasLabel, getSongAuthorAndCategories } from '../utils';
 import { CategoryFilter } from './category-filter';
 
 type SongPickerDialogProps = {
@@ -125,6 +125,11 @@ function SongPickerResults({
                         <span className="block font-heading text-xl leading-tight font-semibold wrap-anywhere">
                           {song.title}
                         </span>
+                        {song.matched_alias ? (
+                          <span className="block wrap-anywhere text-muted-foreground italic">
+                            {getMatchedAliasLabel(song.matched_alias)}
+                          </span>
+                        ) : null}
                         {details ? (
                           <span className="block text-muted-foreground wrap-anywhere">
                             {details}

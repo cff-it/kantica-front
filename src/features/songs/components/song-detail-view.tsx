@@ -69,6 +69,12 @@ export function SongDetailView({ song }: SongDetailViewProps) {
           </div>
         </div>
 
+        {/* Noms usuels (KAN-98) : sous le titre, les autres noms du chant. */}
+        {song.aliases && song.aliases.length > 0 ? (
+          <p className="mt-1.5 text-lg wrap-anywhere text-muted-foreground lg:mt-2">
+            {`Aussi appelé : ${song.aliases.join(' · ')}`}
+          </p>
+        ) : null}
         <SongMeta
           author={song.author}
           reference={song.reference}

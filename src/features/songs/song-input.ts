@@ -10,6 +10,7 @@ export function getSongDefaults(song?: Song): SongFormInput {
     title: song?.title ?? '',
     author: song?.author ?? '',
     reference: song?.reference ?? '',
+    aliases: song?.aliases ?? [],
     category_ids: song?.categories?.map((category) => category.id) ?? [],
     libretti:
       song?.libretti?.map((libretto) => ({
@@ -32,6 +33,7 @@ export function toSongInput(
     author: values.author === '' ? null : values.author,
     reference: values.reference === '' ? null : values.reference,
     notes,
+    aliases: values.aliases,
     category_ids: values.category_ids,
     libretti: values.libretti.map(({ libretto_id, page }) => ({
       libretto_id,
