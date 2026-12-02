@@ -19,4 +19,4 @@ export {
   type ProfileInput,
   type RegisterInput,
 } from './schemas';
-export { getVoiceToKeep } from './utils';
+export { getVoiceToKeep, isActiveUser } from './utils';

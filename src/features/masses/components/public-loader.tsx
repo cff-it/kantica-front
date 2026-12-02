@@ -5,15 +5,19 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { isNotFoundError } from '@/lib/api-errors';
 
+import { isMassNotPublishedError } from '../reading';
+import { PublicNotFound, PublicNotPublished } from './public-not-found';
+
 type PublicLoaderProps<T> = {
   query: UseQueryResult<T>;
   loadingLabel: string;
   children: (data: T) => ReactNode;
 };
 
-// Chargement d'une page publique (KAN-11) : chargement, lien inactif (404 :
-// messe privée, partage arrêté ou jeton inconnu, sans distinction), trop de
-// demandes (429, limite du back) et autres erreurs avec « Réessayer ».
+// Chargement d'une page lue sans connexion (KAN-11) : chargement, brouillon
+// (404 avec le code « pas encore publié », KAN-105), programme introuvable
+// (autre 404 : UUID ou ancien lien inconnus), trop de demandes (429, limite du
+// back) et autres erreurs avec « Réessayer ».
 export function PublicLoader<T>({ query, loadingLabel, children }: PublicLoaderProps<T>) {
   if (query.data) {
     return children(query.data);
@@ -27,16 +31,12 @@ export function PublicLoader<T>({ query, loadingLabel, children }: PublicLoaderP
     );
   }
 
+  if (isMassNotPublishedError(query.error)) {
+    return <PublicNotPublished />;
+  }
+
   if (isNotFoundError(query.error)) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <h1 className="text-3xl">Programme introuvable</h1>
-        <p className="max-w-md text-muted-foreground">
-          Ce lien n'est plus actif : le partage du programme a peut-être été
-          arrêté.
-        </p>
-      </div>
-    );
+    return <PublicNotFound />;
   }
 
   const tooMany = isAxiosError(query.error) && query.error.response?.status === 429;

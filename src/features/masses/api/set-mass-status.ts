@@ -1,15 +1,15 @@
 import { apiClient } from '@/lib/api-client';
 
-import type { MassShare, SettableMassStatus } from '../types';
+import type { MassStatusChange, SettableMassStatus } from '../types';
 
 // Statut du programme d'une messe (KAN-110) : brouillon ou prêt. La réponse
-// porte le statut affiché et le jeton du lien (`null` pour un brouillon).
+// porte le statut affiché.
 export async function setMassStatus(
-  id: number,
+  uuid: string,
   status: SettableMassStatus,
-): Promise<MassShare> {
-  const { data } = await apiClient.put<{ data: MassShare }>(
-    `/masses/${id}/status`,
+): Promise<MassStatusChange> {
+  const { data } = await apiClient.put<{ data: MassStatusChange }>(
+    `/masses/${uuid}/status`,
     { status },
   );
 

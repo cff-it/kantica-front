@@ -1,23 +1,26 @@
 import type { MassesQuery } from './types';
 
+// Une messe est désignée par son UUID (KAN-105), comme dans ses adresses.
 export const massKeys = {
   all: ['masses'] as const,
   lists: () => [...massKeys.all, 'list'] as const,
   list: (params: MassesQuery) => [...massKeys.lists(), params] as const,
   // Messe composée (KAN-7).
-  detail: (id: number) => [...massKeys.all, 'detail', id] as const,
+  detail: (uuid: string) => [...massKeys.all, 'detail', uuid] as const,
   // Mutations de la composition d'une messe (KAN-7, KAN-17 : cantique choisi,
   // retiré, ordre de chant) : `isMutating` dit si une réponse plus récente est
   // attendue (voir `composition-mutation.ts`).
-  composition: (id: number) => [...massKeys.all, 'composition', id] as const,
-  // Changement de statut du programme (KAN-110) : les deux boutons de la
-  // composition (mobile et web) partagent l'état de l'envoi.
-  status: (id: number) => [...massKeys.all, 'status', id] as const,
-  // Programme d'une messe (KAN-5) : parties numérotées et diapositives du PPTX.
-  program: (id: number) => [...massKeys.all, 'program', id] as const,
-  // Programme public (KAN-11), par le jeton du lien de partage.
-  publicProgram: (token: string) =>
-    [...massKeys.all, 'public', token] as const,
-  publicLyrics: (token: string, partId: number) =>
-    [...massKeys.publicProgram(token), 'parts', partId] as const,
+  composition: (uuid: string) =>
+    [...massKeys.all, 'composition', uuid] as const,
+  // Changement de statut du programme (KAN-110) : les boutons de l'écran
+  // (mobile et web) partagent l'état de l'envoi.
+  status: (uuid: string) => [...massKeys.all, 'status', uuid] as const,
+  // Programme d'une messe (KAN-5) : parties et diapositives du PPTX.
+  program: (uuid: string) => [...massKeys.all, 'program', uuid] as const,
+  // Programme lu sans connexion (KAN-11), par l'UUID de la messe (KAN-105).
+  publicProgram: (uuid: string) => [...massKeys.all, 'public', uuid] as const,
+  publicLyrics: (uuid: string, partId: number) =>
+    [...massKeys.publicProgram(uuid), 'parts', partId] as const,
+  // Ancien lien de partage (KAN-11) : l'UUID de sa messe.
+  legacyLink: (token: string) => [...massKeys.all, 'legacy', token] as const,
 };

@@ -24,7 +24,7 @@ import { useSetMassSectionOrder } from '../hooks/use-set-mass-section-order';
 import type { MassPart } from '../types';
 
 type SectionOrderEditorProps = {
-  massId: number;
+  massUuid: string;
   part: MassPart;
   // Identifiant du titre visible « Sections à chanter, dans l'ordre ».
   labelledBy: string;
@@ -41,11 +41,11 @@ type Row = EditorItem & { key: string };
 // « Refrain entre les couplets » le place avant chaque couplet, puis le retire
 // (décision du cadrage). Chaque changement envoie la liste complète.
 export function SectionOrderEditor({
-  massId,
+  massUuid,
   part,
   labelledBy,
 }: SectionOrderEditorProps) {
-  const setOrder = useSetMassSectionOrder(massId);
+  const setOrder = useSetMassSectionOrder(massUuid);
   const items = getEditorItems(part);
   // Clés posées par le dernier déplacement : chaque ligne garde la sienne, même
   // un refrain répété passé au-dessus de son jumeau (les clés calculées d'après

@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { SongLyrics, type SongSection } from '@/features/songs';
-import { getPublicMassPath } from '@/lib/paths';
+import { getMassPath } from '@/lib/paths';
 
 import type { PublicLyricsSection, PublicMassLyrics } from '../types';
 import { PublicBrand } from './public-mass-header';
@@ -25,20 +25,28 @@ function toSongSections(sections: PublicLyricsSection[]): SongSection[] {
 }
 
 type PublicLyricsProps = {
-  token: string;
+  // UUID de la messe (KAN-105) : retour au programme.
+  uuid: string;
   lyrics: PublicMassLyrics;
+  // Marque de la chorale en tête : pour la page publique ; un membre connecté
+  // lit les paroles dans l'application, qui la montre déjà.
+  brand?: boolean;
 };
 
-// Paroles d'un cantique du programme public (KAN-11, lien « Paroles ») : pas
-// de maquette dédiée ; l'affichage est celui de la fiche du cantique
-// (`SongLyrics`), avec les sections chantées dans l'ordre de la messe.
-export function PublicLyrics({ token, lyrics }: PublicLyricsProps) {
+// Paroles d'un chant du programme (KAN-11, lien « Paroles ») : pas de maquette
+// dédiée ; l'affichage est celui de la fiche du chant (`SongLyrics`), avec les
+// strophes chantées dans l'ordre de la messe.
+export function PublicLyrics({ uuid, lyrics, brand = true }: PublicLyricsProps) {
   return (
     <article>
-      <PublicBrand />
+      {brand ? <PublicBrand /> : null}
       <Link
-        to={getPublicMassPath(token)}
-        className="-ml-2 mt-6 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:mt-9"
+        to={getMassPath(uuid)}
+        className={
+          brand
+            ? '-ml-2 mt-6 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:mt-9'
+            : '-mt-3 -ml-2 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:-mt-3.5'
+        }
       >
         <ChevronLeft aria-hidden className="size-5" />
         Programme

@@ -59,8 +59,9 @@ src/
 │   │                         # (KAN-100), recherche dans tout le chant (KAN-101), filtres dans une fenêtre
 │   │                         # (KAN-102), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
-│   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
-│   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
+│   ├── masses/               # Messes : liste et création (KAN-21), lecture du programme avec ou sans connexion
+│   │                         # (KAN-105, KAN-11), modification : composition (KAN-7, KAN-17), aperçu et PPTX
+│   │                         # (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26),
 │                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -1882,8 +1883,10 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   en chargement : fermée, la fenêtre perdait la réponse (messe créée sans toast ni composition), et deux appuis rapides
   créaient deux messes (revue de la PR). Vérifié avec une requête ralentie de 3 s : Échap ignoré, trois Entrée pour un seul
   envoi, puis toast et composition ; la garde est levée après une erreur de validation ou une 422.
-- **Composition** : `/masses/:id` (`paths.mass`, `getMassPath`), voir « Composition d'une messe » ; « Créer et composer »,
-  « Composer » et les cartes y mènent.
+- **Depuis KAN-105** (voir « Lecture et modification d'une messe ») : une carte, ou le nom d'une ligne du tableau, ouvre le
+  programme en lecture (`/masses/:uuid`) ; « Modifier » (ancien « Composer ») ouvre la modification (`/masses/:uuid/edit`),
+  comme « Créer et modifier » (ancien « Créer et composer ») et « Dupliquer et modifier ». Les adresses portent l'UUID de la
+  messe. Les passages ci-dessus et ci-dessous qui citent `/masses/:id` ou « Composer » décrivent l'avant.
 - **Dupliquer une messe** (KAN-24, US-21, maquettes `05-Duplication-messe`) : icône de copie (`DuplicateMassButton`, 44 px, nom
   accessible « Dupliquer {nom} ») à droite de chaque carte en mobile (bouton posé à côté du lien de la carte, jamais dedans) et
   après « Composer » en web. Elle ouvre « Dupliquer la messe » (`DuplicateMassDialog`, `DuplicateMassForm`) : feuille en bas avec
@@ -1924,9 +1927,91 @@ Route `/masses` (`paths.masses`, `MassesListPage` de `features/masses`), pour to
   inchangée (cycle recoché d'après la date, tuiles) ; tableau sans défilement à 1024 px. **Non vérifié** : la 404 et la 403 à
   l'écran (couvertes par les tests du back), un lecteur d'écran réel.
 
+## Lecture et modification d'une messe (KAN-105)
+
+Ticket KAN-105 (lot 6, décisions du 1er décembre 2026 et du cadrage du lot du 2 décembre 2026) : une messe a deux pages, la
+lecture du programme, ouverte avec ou sans connexion, et la modification. Les adresses portent l'**UUID** de la messe.
+
+- **Adresses** (`lib/paths.ts`) :
+  - `/masses/:uuid` (`paths.mass`, `getMassPath`) : programme en lecture, et lien partagé ;
+  - `/masses/:uuid/edit` (`paths.massEdit`, `getMassEditPath(uuid, view)`) : modification ;
+  - `/masses/:uuid/parts/:partId` (`paths.massLyrics`, `getMassLyricsPath`) : paroles d'un chant du programme ;
+  - `/masses/:uuid/program` (ancien écran « Programme ») renvoie à `/masses/:uuid/edit?view=preview`
+    (`MassProgramRedirectPage`) ;
+  - `/public/masses/:token` et `/public/masses/:token/parts/:partId` (anciens liens de partage de KAN-11) : `LegacyMassLinkPage`
+    demande l'UUID au back (`GET /api/public/masses/{jeton}`, `useLegacyMassLink`) puis remplace l'adresse par la nouvelle ;
+    jeton inconnu : « Programme introuvable ».
+  Une adresse qui n'est pas un UUID (`parseMassUuid` de `reading.ts`, ancien numéro `/masses/42` compris) donne « Messe
+  introuvable » ou « Programme introuvable », sans appel au back.
+- **Données** : toutes les routes `/api/masses/{mass}` prennent l'UUID (PR du back de KAN-105). Types : `uuid` dans `Mass` et
+  `MassProgram` (plus de `share_token`) ; `MassStatusChange` (`id`, `uuid`, `status`, ancien `MassShare`) ; `PublicMassLink`.
+  Fonctions d'API, hooks et clés de cache (`massKeys`) prennent l'UUID (`massUuid`) ; la duplication envoie `sourceUuid`.
+- **Mise en page** (`app/layouts/reading-layout.tsx`, `ReadingLayout`, sans guard) : un compte actif lit la messe dans
+  l'application (barre d'onglets ou latérale, onglet Messes actif) ; un visiteur ou un compte en attente, dans `PublicLayout`.
+  Les pages font le même choix (`useIsMember`), par la même règle (`isActiveUser` de `features/auth`, revue de la PR). Un
+  compte connecté qu'on n'a pas pu lire (`GET /api/me` en échec, réseau ou serveur) n'est traité ni en visiteur (un brouillon
+  lui serait « pas encore publié ») ni en membre : « Impossible de charger votre compte. » et « Réessayer »
+  (`FullScreenError` de `guards.tsx`, revue de la PR).
+- **Lecture, connecté** (`MassReading`) : retour « Messes », date complète, nom, badges (statut, temps, cycle), « Animation : »
+  (s'il y a des animateurs), « Modifier » (bouton plein) et « Partager le programme », puis « Programme des chants »
+  (`PublicProgram`, les parties chantées tirées de la composition par `getProgramSongs` : un chant et au moins une strophe
+  cochée, comme le back pour le public). Un brouillon s'y lit, avec le rappel « Brouillon : seuls les membres connectés voient ce
+  programme. Marquez-le comme prêt, dans « Modifier », pour le partager. ». Colonne de 760 px (`max-w-190`), comme la page
+  publique.
+- **Lecture, sans connexion** : la page publique de KAN-11 (marque, date, nom, temps, cycle, « Programme des chants », pied),
+  par `GET /api/public/masses/{uuid}`. Brouillon : 404 avec le code `MASS_NOT_PUBLISHED` (`isMassNotPublishedError`), affiché
+  « Ce programme n'est pas encore publié » (« La chorale le prépare : il se lira à cette adresse dès qu'il sera prêt. ») ;
+  autre 404 : « Programme introuvable » (« Ce lien ne mène à aucun programme : vérifiez l'adresse reçue. »). `PublicLoader`
+  fait ce tri ; `PublicNotFound` et `PublicNotPublished` sont dans `public-not-found.tsx`.
+- **Paroles** (`MassLyricsPage`) : sans connexion, la route publique (refusée pour un brouillon) ; connecté, les strophes
+  cochées tirées de la composition dans l'ordre de chant (`getPartLyrics`, comme le back), brouillon compris, sans la marque
+  (`PublicLyrics brand={false}`). Partie absente du programme : « Chant introuvable » avec « Retour au programme »
+  (`ProgramSongNotFound`).
+- **Modification** (`MassEditPage`, `MassEdit`, titre de l'onglet « Modifier la messe ») : en-tête `MassEditHeader` (repris de
+  l'ancien en-tête de la composition) : retour « Programme » vers la lecture (chevron seul sous `lg`), « N / 7 parties
+  prêtes » et l'icône de partage en haut à droite sous `lg`, nom, date, badges, animation (`MassAnimators`, modifiable par la
+  secrétaire et l'admin), puis « Marquer comme prêt » / « Repasser en brouillon », et dès `lg` « Partager le programme » et
+  « Générer le PPTX ». Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
+  et « Aperçu » (`MassProgramPreview` : aperçu de la 1re diapositive et liste des parties ; sous `lg`, « Générer le PPTX » fixé en
+  bas). La vue est dans l'adresse (`?view=preview`) ; changer de vue remplace l'entrée de l'historique et ne touche qu'à ce
+  paramètre (revue de la PR). « Prévisualiser le programme » et sa barre fixée en bas de la composition ont disparu.
+- **Pictogrammes** : `PartIcon` (une note, `Music` de lucide) remplace la pastille numérotée (`PartNumber`, retiré) dans les
+  cartes des parties et dans la liste de l'aperçu : pleine quand la partie a un chant, en pointillés sinon. Les numéros
+  disparaissent aussi du détail d'une partie (« ENTRÉE » au lieu de « 1 · ENTRÉE ») et du choix d'un chant. La structure des
+  messes (KAN-107) donnera un pictogramme par type d'élément.
+- **Partage** (`useShareProgram`) : le lien est l'adresse de la lecture (`/masses/{uuid}`), connue sans requête ; brouillon :
+  bouton grisé et notification, comme avant (KAN-110). Le statut lu vient de la composition (`useMass`), rechargée à chaque
+  ouverture et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`refetchOnMount` et `refetchOnWindowFocus` à
+  `'always'`, comme le programme avant) : un statut changé ailleurs est repris avant un nouveau partage (revue de la PR). Pas
+  pendant un envoi de la composition (`isMutating` sur `massKeys.composition`) : la réponse d'une lecture partie avant lui
+  écraserait sa mise à jour optimiste, et c'est la réponse de l'envoi qui fait foi (revue de la PR).
+- **Liste** : voir « Messes » (carte et nom vers la lecture, « Modifier » vers la modification ; le lien du nom couvre la ligne
+  du tableau, les boutons sont posés au-dessus, comme dans le répertoire).
+- **Pages non indexées** : `<meta name="robots" content="noindex, nofollow">` dans `index.html`, pour tout le site (interne).
+- Retirés : `MassCompositionPage`, `MassProgramPage`, `PublicMassPage`, `PublicMassLyricsPage`, `MassCompositionHeader`,
+  `MassProgramMobileHeader` et `MassProgramWebHeader`, `PreviewProgramButton` et `PreviewProgramBar`, `parseMassId`,
+  `getMassProgramPath`, `getPublicMassPath`, `getPublicMassLyricsPath`.
+- **Vérifié contre le vrai back** (branches `feature/kan-105-lecture-modification`, base de dev migrée, compte admin ; jeton mis
+  de côté le temps des essais sans connexion, puis rendu) :
+  - connecté, à 1440 px en sombre et en clair : lecture d'un brouillon (rappel, partage grisé, deux chants au programme) et d'un
+    programme terminé (animation, partage qui copie `http://localhost:5173/masses/{uuid}`) ; paroles d'un brouillon ; modification
+    (actions, vues, pictogrammes pleins et en pointillés) ; aperçu ; `/masses/{uuid}/program` vers `…/edit?view=preview` ;
+    liste (nom vers la lecture, « Modifier » et la copie au-dessus du lien, aucun défilement) ; `/masses/84` : « Messe
+    introuvable » ; « Créer et modifier » ouvre la modification de la nouvelle messe (messe d'essai supprimée ensuite) ;
+  - connecté, à 390 px en sombre : lecture, modification (icône de partage en haut, vues), aperçu avec « Générer le PPTX » fixé
+    en bas, aucun défilement horizontal ;
+  - sans connexion, à 390 px en sombre et à 1440 px en clair : programme public d'un programme terminé (marque, ni statut, ni
+    animation, ni « Modifier », pas de barre d'onglets) ; brouillon : « Ce programme n'est pas encore publié » ; UUID inconnu et
+    `/masses/84` : « Programme introuvable » ; ancien lien et ancien lien des paroles vers les nouvelles adresses ; jeton
+    inconnu : « Programme introuvable » ; `/masses/{uuid}/edit` vers la connexion ; `noindex` présent.
+
+  **Non vérifié** : un vrai partage natif sur un téléphone, un lecteur d'écran réel, un compte en attente (même règle qu'un
+  visiteur, déduit du code).
+
 ## Composition d'une messe
 
-Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. Maquettes `05-Messes-et-PPTX/{mobile,web}/
+Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la
+modification, `/masses/:uuid/edit` (voir « Lecture et modification d'une messe »), sous son en-tête `MassEditHeader`. Maquettes `05-Messes-et-PPTX/{mobile,web}/
 03-Composition-messe`. Tickets KAN-7 (US-17, cantique de chaque partie) et KAN-17 (US-18, ordre de chant des sections), livrés
 ensemble (décision du cadrage, 30 novembre 2026).
 
@@ -2005,7 +2090,9 @@ ensemble (décision du cadrage, 30 novembre 2026).
 ## Programme d'une messe et PPTX
 
 Route `/masses/:id/program` (`paths.massProgram`, `getMassProgramPath`, `MassProgramPage`), pour tous les rôles, ouverte par
-« Prévisualiser le programme » de la composition. Maquettes `05-Messes-et-PPTX/{mobile,web}/04-Previsualisation-PPTX`. Tickets
+« Prévisualiser le programme » de la composition. **Depuis KAN-105** : vue « Aperçu » de la modification
+(`/masses/:uuid/edit?view=preview`, `MassProgramPreview`), les actions dans l'en-tête de la modification ; l'ancienne adresse y
+renvoie (voir « Lecture et modification d'une messe »). Maquettes `05-Messes-et-PPTX/{mobile,web}/04-Previsualisation-PPTX`. Tickets
 KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du cadrage, 30 novembre 2026).
 
 - **Back** : `GET /api/masses/{id}/program` (type `MassProgram`, calqué sur `MassProgramResource`) : la messe, `parts`
@@ -2046,7 +2133,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   (`navigator.share`, pointeur tactile) ou est copié (toast « Lien du programme copié. ») ; copie refusée : toast « Lien du
   programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Un brouillon n'a pas de lien : voir « Statuts du
   programme ». Historique : KAN-11 publiait la messe au premier partage (`POST /api/masses/{id}/publish`, retiré par KAN-110),
-  ce qui faisait perdre à iOS le geste exigé par sa feuille de partage native.
+  ce qui faisait perdre à iOS le geste exigé par sa feuille de partage native. **Depuis KAN-105**, le lien partagé est
+  l'adresse de la messe, `/masses/{uuid}`, et le bouton est dans l'en-tête de la modification et dans la lecture.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale).
@@ -2060,6 +2148,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 ## Statuts du programme (KAN-110)
 
 Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme d'une messe est **Brouillon, Prêt ou Terminé**.
+**Depuis KAN-105** : plus de jeton (`share_token`) ; le programme porte `uuid`, et la réponse du changement de statut est
+`MassStatusChange` (`id`, `uuid`, `status`). Le changement de statut est dans l'en-tête de la modification.
 
 - **Back** : `status` (`MassStatus` : `draft`, `ready`, `done`) dans `MassResource` (liste, composition) et dans le programme
   (`MassProgram`, avec `share_token`, `null` pour un brouillon) ; `PUT /api/masses/{id}/status` avec `{status: "draft" |
@@ -2108,6 +2198,10 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
   jeton (le back en donne toujours un ; déduit du code).
 
 ## Programme public d'une messe
+
+> **Depuis KAN-105** : le programme public se lit à l'adresse de la messe (`/masses/:uuid`, par UUID), et les anciens liens
+> `/public/masses/:token` y renvoient (voir « Lecture et modification d'une messe »). La suite décrit KAN-11 tel qu'il a été
+> livré.
 
 Routes `/public/masses/:token` (`paths.publicMass`, `getPublicMassPath`, `PublicMassPage`) et `/public/masses/:token/parts/:partId`
 (`paths.publicMassLyrics`, `PublicMassLyricsPage`), **sans connexion** : hors des guards, dans `PublicLayout` (ni barre d'onglets
@@ -2607,3 +2701,6 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
 8. Lot 6 (messes v2)
    - [x] KAN-110 : statuts du programme Brouillon, Prêt, Terminé (badge, changement de statut, partage d'un programme prêt ;
      voir « Statuts du programme »)
+   - [x] KAN-105 : adresses par UUID, programme en lecture avec ou sans connexion, modification avec l'aperçu fusionné,
+     « Modifier », pictogrammes à la place des numéros, anciens liens redirigés, pages non indexées (voir « Lecture et
+     modification d'une messe »)

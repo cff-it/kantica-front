@@ -24,7 +24,7 @@ import type { MassAnimator } from '../types';
 type MassAnimatorsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  massId: number;
+  massUuid: string;
   // Animateurs enregistrés : cochés à l'ouverture.
   animators: MassAnimator[];
 };
@@ -42,10 +42,10 @@ type MassAnimatorsDialogProps = {
 export function MassAnimatorsDialog({
   open,
   onOpenChange,
-  massId,
+  massUuid,
   animators,
 }: MassAnimatorsDialogProps) {
-  const save = useSetMassAnimators(massId);
+  const save = useSetMassAnimators(massUuid);
 
   const changeOpen = (next: boolean) => {
     if (!next && save.isPending) {

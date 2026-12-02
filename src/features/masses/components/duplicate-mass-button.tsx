@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 type DuplicateMassButtonProps = {
   name: string;
   onClick: () => void;
-  // Contour carré à côté de « Composer » (web) ou icône seule sur la carte
+  // Contour carré à côté de « Modifier » (web) ou icône seule sur la carte
   // (mobile), comme sur les maquettes 01-Liste-messes.
   variant: 'outline' | 'ghost';
   className?: string;

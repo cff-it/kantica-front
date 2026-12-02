@@ -31,6 +31,8 @@ export type SettableMassStatus = Exclude<MassStatus, 'done'>;
 // conditionnelles) ne servent pas encore : la composition est KAN-7.
 export type Mass = {
   id: number;
+  // Adresse de la messe (KAN-105) : `/masses/{uuid}` côté front comme côté API.
+  uuid: string;
   date: string;
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
@@ -60,10 +62,10 @@ export type MassInput = {
   prayer_cycle: LiturgicalCycle;
 };
 
-// Duplication (KAN-24) : la messe source va dans l'adresse, les champs de la
-// copie dans le corps (mêmes règles que la création).
+// Duplication (KAN-24) : la messe source va dans l'adresse (son UUID), les
+// champs de la copie dans le corps (mêmes règles que la création).
 export type DuplicateMassVariables = {
-  sourceId: number;
+  sourceUuid: string;
   input: MassInput;
 };
 
@@ -145,32 +147,41 @@ export type MassProgramSlide = {
   font_size: number;
 };
 
-// Programme d'une messe (`GET /api/masses/{id}/program`, KAN-5) : les parties,
-// puis les diapositives dans l'ordre de projection, les mêmes que le PPTX.
+// Programme d'une messe (`GET /api/masses/{uuid}/program`, KAN-5) : les
+// parties, puis les diapositives dans l'ordre de projection, les mêmes que le
+// PPTX.
 export type MassProgram = {
   id: number;
+  // Adresse de la messe, qui est aussi le lien du programme (KAN-105).
+  uuid: string;
   date: string;
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
   // Statut du programme (KAN-110).
   status: MassStatus;
-  // Jeton du lien public (KAN-11), `null` pour un brouillon.
-  share_token: string | null;
   parts: MassProgramPart[];
   slides: MassProgramSlide[];
 };
 
-// Réponse du changement de statut (`MassShareResource`, KAN-110) : le statut
-// affiché et le jeton du lien, `null` pour un brouillon.
-export type MassShare = {
+// Réponse du changement de statut (`MassStatusResource`, KAN-110) : le statut
+// affiché.
+export type MassStatusChange = {
   id: number;
+  uuid: string;
   status: MassStatus;
-  share_token: string | null;
 };
 
-// Programme public (`PublicMassResource`, KAN-11) : rien d'autre que ce que la
-// maquette 06-Programme-public affiche ; les parties chantées seulement.
+// Ce que le partage d'un programme lit (KAN-110, KAN-105) : la composition et
+// le programme le portent tous deux.
+export type ShareableProgram = Pick<
+  MassProgram,
+  'uuid' | 'status' | 'liturgical_name'
+>;
+
+// Programme lu sans connexion (`PublicMassResource`, KAN-11, par l'UUID de la
+// messe depuis KAN-105) : rien d'autre que ce que la maquette 06-Programme-
+// public affiche ; les parties chantées seulement.
 export type PublicMassPart = {
   id: number;
   name: string;
@@ -207,6 +218,12 @@ export type PublicMassLyrics = {
     author: string | null;
   };
   sections: PublicLyricsSection[];
+};
+
+// Ancien lien de partage (KAN-11) : l'UUID de sa messe (`PublicMassLinkResource`,
+// KAN-105).
+export type PublicMassLink = {
+  uuid: string;
 };
 
 // PPTX téléchargé (KAN-19) : le fichier et le nom proposé par le back

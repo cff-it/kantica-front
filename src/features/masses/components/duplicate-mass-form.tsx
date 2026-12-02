@@ -28,7 +28,7 @@ type DuplicateMassFormProps = {
   // ferme pas et « Annuler » est désactivé (comme « Nouvelle messe »).
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
-  // Appelé après la duplication : la fenêtre se ferme et la composition de la
+  // Appelé après la duplication : la fenêtre se ferme et la modification de la
   // copie s'ouvre (« Dupliquer et modifier »).
   onDuplicated: (copy: Mass) => void;
   // La source n'existe plus (404) : la fenêtre se ferme.
@@ -61,10 +61,10 @@ export function DuplicateMassForm({
   const submit = form.handleSubmit(
     (values) => {
       duplicateMass.mutate(
-        { sourceId: source.id, input: values },
+        { sourceUuid: source.uuid, input: values },
         {
           // Le toast est posé par `useDuplicateMass`, même si la liste a été
-          // quittée ; la fenêtre, elle, n'a plus qu'à ouvrir la composition.
+          // quittée ; la fenêtre, elle, n'a plus qu'à ouvrir la modification.
           onSuccess: onDuplicated,
           onError: (error) => {
             onBusyChange(false);

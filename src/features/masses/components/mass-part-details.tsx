@@ -8,7 +8,7 @@ import type { MassPart } from '../types';
 import { SectionOrderEditor } from './section-order-editor';
 
 type MassPartDetailsProps = {
-  massId: number;
+  massUuid: string;
   part: MassPart;
   index: number;
   // Panneau de droite (web) ou carte dépliée (mobile).
@@ -17,14 +17,14 @@ type MassPartDetailsProps = {
   onRemove: () => void;
 };
 
-// Détail d'une partie (maquettes 03-Composition-messe). Web : numéro et nom de
-// la partie, titre du cantique, « Auteur · Thème », « Changer de chant »,
+// Détail d'une partie (maquettes 03-Composition-messe). Web : nom de la partie
+// (sans numéro depuis KAN-105), titre du chant, « Auteur · Thème », « Changer de chant »,
 // puis les sections. Mobile, dans la carte dépliée : « Sections à chanter, dans
 // l'ordre » et « Changer », puis les sections. Une partie vide propose
 // « Choisir un chant ». « Retirer ce chant » (non maquetté, validé au
 // cadrage) termine le détail.
 export function MassPartDetails({
-  massId,
+  massUuid,
   part,
   index,
   variant,
@@ -40,7 +40,7 @@ export function MassPartDetails({
     return (
       <div className="space-y-4">
         <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-          {index + 1} · {partName}
+          {partName}
         </p>
         <p className="text-muted-foreground italic">Aucun chant choisi</p>
         <Button
@@ -62,7 +62,7 @@ export function MassPartDetails({
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
             <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-              {index + 1} · {partName}
+              {partName}
             </p>
             <h2 className="text-[28px] leading-tight wrap-anywhere">
               {song.title}
@@ -98,7 +98,7 @@ export function MassPartDetails({
             </Button>
           )}
         </div>
-        <SectionOrderEditor massId={massId} part={part} labelledBy={headingId} />
+        <SectionOrderEditor massUuid={massUuid} part={part} labelledBy={headingId} />
       </div>
       <Button
         type="button"

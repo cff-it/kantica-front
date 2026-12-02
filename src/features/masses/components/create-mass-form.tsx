@@ -26,7 +26,7 @@ type CreateMassFormProps = {
   // ferme pas et ses boutons « Annuler » sont désactivés.
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
-  // Appelé après la création : la fenêtre se ferme et la composition s'ouvre.
+  // Appelé après la création : la fenêtre se ferme et la modification s'ouvre.
   onCreated: (mass: Mass) => void;
 };
 
@@ -35,8 +35,8 @@ type CreateMassFormProps = {
 // nom liturgique et cycle, coché d'après la date. Monté à l'ouverture de la
 // fenêtre : il repart toujours des valeurs par défaut.
 //
-// Mobile : écran plein, « Annuler » en haut à gauche, « Créer et composer » en
-// bas. Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
+// Mobile : écran plein, « Annuler » en haut à gauche, « Créer et modifier » en
+// bas (« Créer et composer » avant KAN-105, comme « Dupliquer et modifier »). Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
 export function CreateMassForm({
   busy,
   onBusyChange,
@@ -148,7 +148,7 @@ export function CreateMassForm({
           loading={busy || saving}
           className="lg:h-11 lg:w-auto lg:px-5"
         >
-          Créer et composer
+          Créer et modifier
         </ActionButton>
       </div>
     </form>

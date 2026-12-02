@@ -7,11 +7,11 @@ import type { MassComposition } from '../types';
 // messe composée. Le back répond 403 pour un autre rôle, 404 pour une messe
 // supprimée et 422 pour un membre inconnu.
 export async function setMassAnimators(
-  massId: number,
+  massUuid: string,
   memberIds: number[],
 ): Promise<MassComposition> {
   const { data } = await apiClient.put<{ data: MassComposition }>(
-    `/masses/${massId}/animators`,
+    `/masses/${massUuid}/animators`,
     { member_ids: memberIds },
   );
 

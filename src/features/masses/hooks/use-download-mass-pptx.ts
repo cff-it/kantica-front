@@ -6,9 +6,9 @@ import { downloadBlob } from '@/lib/download-file';
 import { downloadMassPptx } from '../api/download-mass-pptx';
 import { getPptxErrorMessage } from '../program';
 
-export function useDownloadMassPptx(massId: number) {
+export function useDownloadMassPptx(massUuid: string) {
   return useMutation({
-    mutationFn: () => downloadMassPptx(massId),
+    mutationFn: () => downloadMassPptx(massUuid),
     // Hors ligne, la génération est tentée quand même : son échec s'affiche
     // tout de suite au lieu d'un bouton qui tourne sans fin.
     networkMode: 'always',

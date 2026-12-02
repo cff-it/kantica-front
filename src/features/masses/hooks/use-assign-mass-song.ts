@@ -8,15 +8,15 @@ import {
   reloadAfterCompositionError,
 } from './composition-mutation';
 
-export function useAssignMassSong(massId: number) {
+export function useAssignMassSong(massUuid: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    ...getCompositionMutationOptions(massId),
+    ...getCompositionMutationOptions(massUuid),
     mutationFn: (variables: AssignMassSongVariables) =>
-      assignMassSong(massId, variables),
-    onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
+      assignMassSong(massUuid, variables),
+    onSuccess: (mass) => applyCompositionResponse(queryClient, massUuid, mass),
     // La messe affichée peut être périmée (partie supprimée, 404) : rechargée.
-    onError: () => reloadAfterCompositionError(queryClient, massId),
+    onError: () => reloadAfterCompositionError(queryClient, massUuid),
   });
 }

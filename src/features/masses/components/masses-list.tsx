@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
-import { getMassPath } from '@/lib/paths';
+import { getMassEditPath, getMassPath } from '@/lib/paths';
 
 import type { Mass } from '../types';
 import { getPartsLabel } from '../utils';
@@ -33,15 +33,17 @@ type MassesLayoutProps = MassesListProps & {
 // Mise en page mobile (sous `lg`, maquette mobile 01-Liste-messes) : une carte
 // par messe, bloc date à gauche, nom en Cormorant Garamond (chiffres alignés,
 // `lining-nums` : « 33e » et non les chiffres elzéviriens de la police, comme
-// sur les maquettes), badges du statut du programme (KAN-110), du temps et du cycle. Toute la carte ouvre la composition de la messe ; l'icône de
-// duplication (KAN-24), à droite, est un bouton posé sur la carte, à côté du lien et non dedans.
+// sur les maquettes), badges du statut du programme (KAN-110), du temps et du
+// cycle. Toute la carte ouvre le programme en lecture (KAN-105) ; l'icône de
+// duplication (KAN-24), à droite, est un bouton posé sur la carte, à côté du
+// lien et non dedans.
 function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
   return (
     <ul className="grid gap-3">
       {masses.map((mass) => (
         <li key={mass.id} className="relative">
           <Link
-            to={getMassPath(mass.id)}
+            to={getMassPath(mass.uuid)}
             className="flex gap-4 rounded-2xl border bg-card p-3.5 pr-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <MassDateBlock date={mass.date} className="self-stretch" />
@@ -66,14 +68,18 @@ function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
 
 // Mise en page web (dès `lg`, maquette web 01-Liste-messes) : colonnes Date,
 // Nom liturgique, Statut (KAN-110 ; entre 1024 et 1280 px, le badge passe sous le
-// nom, pour que le tableau tienne sans défilement), Temps, Cycle et Chants, puis « Composer », qui ouvre la
-// composition, et l'icône de duplication (KAN-24). Dès `xl`, les colonnes
+// nom, pour que le tableau tienne sans défilement), Temps, Cycle et Chants, puis
+// « Modifier » (KAN-105, « Composer » avant), qui ouvre la modification, et
+// l'icône de duplication (KAN-24). Le nom ouvre le programme en lecture, et son
+// lien couvre la ligne (`after:absolute after:inset-0`, la ligne est
+// `relative`) ; les boutons sont posés au-dessus (`relative z-10`), comme dans
+// le répertoire. Dès `xl`, les colonnes
 // prennent les largeurs de la maquette (relevées à 1440 px) ; en dessous, les
 // marges se resserrent et le nom passe à la ligne entre les mots, pour que le
 // tableau tienne à côté de la barre latérale dès 1024 px.
 function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
   return (
-    <div className="overflow-x-auto rounded-2xl border bg-card">
+    <div className="relative overflow-x-auto rounded-2xl border bg-card">
       <table className="w-full text-left text-base">
         <thead>
           <tr className="border-b text-xs font-bold tracking-wider text-muted-foreground uppercase">
@@ -105,12 +111,20 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
             const name = mass.liturgical_name ?? UNNAMED_MASS;
 
             return (
-              <tr key={mass.id}>
+              <tr
+                key={mass.id}
+                className="relative transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
+              >
                 <td className="py-3 pr-3 pl-4 xl:pr-5">
                   <MassDateBlock date={mass.date} />
                 </td>
                 <td className="px-3 py-3 font-heading text-[21px] leading-tight font-semibold wrap-break-word lining-nums xl:px-5">
-                  {name}
+                  <Link
+                    to={getMassPath(mass.uuid)}
+                    className="outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+                  >
+                    {name}
+                  </Link>
                   <MassStatusBadge
                     status={mass.status}
                     className="mt-1.5 flex w-fit font-sans xl:hidden"
@@ -138,17 +152,17 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
                       )}
                 </td>
                 <td className="px-3 py-3 xl:px-5">
-                  <div className="flex items-center gap-2">
+                  <div className="relative z-10 flex items-center gap-2">
                     <Button
                       asChild
                       variant="outline"
                       className="h-11 rounded-xl px-3 text-base font-semibold text-link xl:px-4"
                     >
                       <Link
-                        to={getMassPath(mass.id)}
-                        aria-label={`Composer ${name}`}
+                        to={getMassEditPath(mass.uuid)}
+                        aria-label={`Modifier ${name}`}
                       >
-                        Composer
+                        Modifier
                       </Link>
                     </Button>
                     <DuplicateMassButton

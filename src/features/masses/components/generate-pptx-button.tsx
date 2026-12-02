@@ -8,7 +8,7 @@ import { useDownloadMassPptx } from '../hooks/use-download-mass-pptx';
 import { massKeys } from '../keys';
 
 type GeneratePptxButtonProps = {
-  massId: number;
+  massUuid: string;
   className?: string;
 };
 
@@ -17,10 +17,10 @@ type GeneratePptxButtonProps = {
 // succès ou l'échec s'affiche en toast (`useDownloadMassPptx`). Il attend
 // aussi la fin des envois de la composition encore en route (choix, ordre de
 // chant) : le fichier serait sinon généré sans eux (revue de la PR).
-export function GeneratePptxButton({ massId, className }: GeneratePptxButtonProps) {
-  const download = useDownloadMassPptx(massId);
+export function GeneratePptxButton({ massUuid, className }: GeneratePptxButtonProps) {
+  const download = useDownloadMassPptx(massUuid);
   const saving =
-    useIsMutating({ mutationKey: massKeys.composition(massId) }) > 0;
+    useIsMutating({ mutationKey: massKeys.composition(massUuid) }) > 0;
   const busy = download.isPending || saving;
 
   const generate = () => {

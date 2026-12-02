@@ -1,5 +1,5 @@
 import type { MassPart } from '../types';
-import { PartNumber } from './part-number';
+import { PartIcon } from './part-icon';
 
 type MassPartHeadingProps = {
   part: MassPart;
@@ -18,13 +18,13 @@ function getSummaryLabel(part: MassPart): string {
     : 'Aucune strophe chantée';
 }
 
-// Contenu de la carte d'une partie (maquettes 03-Composition-messe) : pastille
-// numérotée, nom de la partie en capitales, titre du cantique et résumé, ou
-// « Aucun chant choisi ».
+// Contenu de la carte d'une partie (maquettes 03-Composition-messe) :
+// pictogramme du type de l'élément (KAN-105, à la place du numéro), nom de la
+// partie en capitales, titre du chant et résumé, ou « Aucun chant choisi ».
 export function MassPartHeading({ part, index }: MassPartHeadingProps) {
   return (
     <>
-      <PartNumber number={index + 1} filled={part.song !== null} />
+      <PartIcon filled={part.song !== null} />
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="block text-xs font-bold tracking-wider text-muted-foreground uppercase">
           {part.type?.name ?? `Partie ${index + 1}`}

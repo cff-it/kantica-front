@@ -7,13 +7,13 @@ import {
   reloadAfterCompositionError,
 } from './composition-mutation';
 
-export function useRemoveMassSong(massId: number) {
+export function useRemoveMassSong(massUuid: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    ...getCompositionMutationOptions(massId),
-    mutationFn: (partId: number) => removeMassSong(massId, partId),
-    onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
-    onError: () => reloadAfterCompositionError(queryClient, massId),
+    ...getCompositionMutationOptions(massUuid),
+    mutationFn: (partId: number) => removeMassSong(massUuid, partId),
+    onSuccess: (mass) => applyCompositionResponse(queryClient, massUuid, mass),
+    onError: () => reloadAfterCompositionError(queryClient, massUuid),
   });
 }

@@ -8,15 +8,15 @@ import type { MassProgram } from '../types';
 import { MassNotFound } from './mass-not-found';
 
 type MassProgramLoaderProps = {
-  id: number;
+  uuid: string;
   children: (program: MassProgram) => ReactNode;
 };
 
 // Chargement du programme d'une messe (KAN-5), comme celui de la composition :
 // chargement, messe introuvable (404, même après affichage : messe supprimée
 // entre-temps), refus (403) et autres erreurs avec « Réessayer ».
-export function MassProgramLoader({ id, children }: MassProgramLoaderProps) {
-  const program = useMassProgram(id);
+export function MassProgramLoader({ uuid, children }: MassProgramLoaderProps) {
+  const program = useMassProgram(uuid);
 
   if (program.isError && isNotFoundError(program.error)) {
     return <MassNotFound />;
