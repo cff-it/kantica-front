@@ -401,7 +401,10 @@ chemin n'est écrit en dur ailleurs.
   tableau ou lignes empilées), pas une mise à l'échelle. Une seule bascule, `lg` (1024 px), pour tout
   l'écran : ne pas mélanger `md:` et `lg:` pour une même mise en page. Un écran se vérifie à 390 px
   (émulation d'appareil : le redimensionnement de fenêtre ne descend pas sous 500 px) et à 1440 px.
-- Zones tactiles de 44 px minimum, texte courant de 16 px minimum.
+- Zones tactiles de 44 px minimum, texte courant de 16 px minimum. **Exception établie** : les aides et les messages d'erreur sous un
+  champ sont en `text-sm` (14 px), comme dans `FormField` et tous les champs des formulaires ; les repères en capitales
+  (« REFRAIN », en-têtes de colonnes) suivent les maquettes. Passer ces aides et erreurs en 16 px se ferait pour tous les
+  formulaires à la fois (point soulevé par les revues de KAN-100).
 - Thèmes clair et sombre via les variables CSS de shadcn, conformes à la charte graphique Kantica.
 - Les écrans suivent les maquettes du projet (`Kantica-maquettes/`) : ne pas inventer d'écran ni de champ absent des maquettes et des specs.
 - Le vocabulaire liturgique est celui du projet : livret, antienne, prière après la communion, cycle A/B/C.
