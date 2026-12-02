@@ -44,13 +44,14 @@ export function useFetchMassReadings(massUuid: string) {
 
 // Nom du jour selon l'AELF (KAN-109), proposé par « Nouvelle messe » : lu pour
 // une date complète seulement. Un échec (AELF muette) ne fait rien : le nom
-// reste à saisir.
+// reste à saisir. Un nom est gardé 24 h ; une réponse sans nom (jour publié
+// trop tôt par l'AELF) est redemandée à la prochaine ouverture (revue de la PR).
 export function useLiturgicalDay(date: string, isSundayMass: boolean) {
   return useQuery({
     queryKey: massKeys.liturgicalDay(date, isSundayMass),
     queryFn: () => getLiturgicalDay(date, isSundayMass),
     enabled: /^\d{4}-\d{2}-\d{2}$/.test(date),
-    staleTime: 24 * 60 * 60 * 1000,
+    staleTime: (query) => (query.state.data?.name ? 24 * 60 * 60 * 1000 : 0),
     retry: false,
   });
 }
