@@ -1,3 +1,5 @@
+import { getPartLabel, getTextExcerpt } from '../composition';
+import { getElementKindOption } from '../elements';
 import type { MassPart } from '../types';
 import { PartIcon } from './part-icon';
 
@@ -18,16 +20,21 @@ function getSummaryLabel(part: MassPart): string {
     : 'Aucune strophe chantée';
 }
 
-// Contenu de la carte d'une partie (maquettes 03-Composition-messe) :
-// pictogramme du type de l'élément (KAN-105, à la place du numéro), nom de la
-// partie en capitales, titre du chant et résumé, ou « Aucun chant choisi ».
+// Contenu de la carte d'un élément (maquettes 03-Composition-messe) :
+// pictogramme de son type (KAN-105, KAN-107 : à la place du numéro), libellé
+// en capitales, puis, pour un élément qui accepte un chant, le titre du chant
+// et son résumé, ou « Aucun chant choisi » ; pour un autre élément (lecture,
+// prière, annonce…), son type et le début de son texte, ou « aucun texte
+// saisi ».
 export function MassPartHeading({ part, index }: MassPartHeadingProps) {
+  const kind = getElementKindOption(part.kind).label;
+
   return (
     <>
-      <PartIcon filled={part.song !== null} />
+      <PartIcon kind={part.kind} filled={part.song !== null || Boolean(part.text)} />
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="block text-xs font-bold tracking-wider text-muted-foreground uppercase">
-          {part.type?.name ?? `Partie ${index + 1}`}
+          {getPartLabel(part, index)}
         </span>
         {part.song ? (
           <>
@@ -38,9 +45,18 @@ export function MassPartHeading({ part, index }: MassPartHeadingProps) {
               {getSummaryLabel(part)}
             </span>
           </>
-        ) : (
+        ) : part.allows_song ? (
           <span className="block text-muted-foreground italic">
             Aucun chant choisi
+          </span>
+        ) : (
+          <span className="block text-muted-foreground">
+            {kind} ·{' '}
+            {part.text ? (
+              getTextExcerpt(part.text)
+            ) : (
+              <span className="italic">aucun texte saisi</span>
+            )}
           </span>
         )}
       </span>

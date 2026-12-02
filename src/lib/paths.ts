@@ -27,6 +27,9 @@ export const paths = {
   // Modification d'un chant (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
+  // « Réglages des messes » (KAN-107, admin et secrétaire) : la structure des
+  // messes. Le segment fixe `settings` l'emporte sur `:uuid` de `mass`.
+  massesConfig: '/masses/settings',
   // Programme d'une messe en lecture (KAN-105), avec ou sans connexion : ouvert
   // par une ligne de la liste des messes, c'est aussi le lien partagé. `:uuid`
   // est l'UUID de la messe (son numéro ne sert plus dans aucune adresse).

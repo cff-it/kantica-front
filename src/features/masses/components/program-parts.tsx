@@ -46,7 +46,9 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
                 ignored && 'bg-warning/70',
               )}
             >
-              <PartIcon filled={part.song !== null} />
+              {/* Le programme ne liste encore que les éléments qui acceptent un
+                  chant (KAN-107) : note de musique pour tous. */}
+              <PartIcon kind="chant" filled={part.song !== null} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                   {part.name}

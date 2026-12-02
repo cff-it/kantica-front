@@ -77,16 +77,32 @@ export type MassOrderItem = {
   selected: boolean;
 };
 
-// Calqué sur MassPartResource (composition, KAN-7 et KAN-17) : le type de la
-// partie, son cantique (`SongResource`, avec ses sections dans l'ordre du
-// répertoire et ses thèmes ; null pour une partie vide), l'ordre de chant et
-// son résumé (« R · C1 · R · C2 », null pour une partie vide).
+// Type d'un élément de la messe (enum MassElementKind du back, KAN-107) : un
+// chant reçoit un chant du répertoire ; les autres portent un texte.
+export type MassElementKind =
+  | 'chant'
+  | 'lecture'
+  | 'priere'
+  | 'annonce'
+  | 'antienne'
+  | 'autre';
+
+// Calqué sur MassPartResource (composition, KAN-7 et KAN-17 ; élément de la
+// messe depuis KAN-107) : sa place, son libellé copié de la structure (« Chant
+// d'entrée », « 1re lecture »), son type, la catégorie de l'ordinaire d'un
+// chant, ce qu'il accepte (un chant, un texte) et son texte ; puis son chant
+// (`SongResource`, avec ses strophes dans l'ordre du répertoire et ses
+// catégories ; null sans chant), l'ordre de chant et son résumé (« R · C1 · R ·
+// C2 », null sans chant).
 export type MassPart = {
   id: number;
-  type?: {
-    id: number;
-    name: string;
-  };
+  position: number;
+  label: string;
+  kind: MassElementKind;
+  category_id: number | null;
+  allows_song: boolean;
+  allows_text: boolean;
+  text: string | null;
   song: Song | null;
   order: MassOrderItem[];
   summary: string | null;
@@ -107,6 +123,29 @@ export type MassAnimator = {
 export type MassComposition = Mass & {
   parts: MassPart[];
   animators?: MassAnimator[];
+};
+
+// Élément ajouté à une messe (`AddMassPartRequest`, KAN-107) : repris de la
+// structure ou nouveau, toujours copié dans la messe ; il prend la dernière
+// place.
+export type AddMassPartInput = {
+  label: string;
+  kind: MassElementKind;
+  category_id: number | null;
+  allows_song: boolean;
+  allows_text: boolean;
+};
+
+// Libellé et texte d'un élément (`UpdateMassPartRequest`, KAN-107) : l'un ou
+// l'autre ou les deux ; un texte vide le retire.
+export type UpdateMassPartInput = {
+  label?: string;
+  text?: string | null;
+};
+
+export type UpdateMassPartVariables = {
+  partId: number;
+  input: UpdateMassPartInput;
 };
 
 // Variables des mutations de composition : la partie va dans l'adresse.
@@ -218,6 +257,35 @@ export type PublicMassLyrics = {
     author: string | null;
   };
   sections: PublicLyricsSection[];
+};
+
+// Élément de la structure des messes de la chorale (`MassStructureElementResource`,
+// KAN-107) : une nouvelle messe en recopie les éléments. Un chant accepte
+// toujours un chant (`allows_song`), un autre élément toujours un texte
+// (`allows_text`) ; la catégorie de l'ordinaire guide les suggestions de chants.
+export type MassStructureElement = {
+  id: number;
+  label: string;
+  kind: MassElementKind;
+  category: {
+    id: number;
+    name: string;
+  } | null;
+  sunday_only: boolean;
+  allows_song: boolean;
+  allows_text: boolean;
+};
+
+// Corps du `PUT /api/mass-structure` : la liste complète, dans l'ordre ; un
+// élément sans `id` est créé, un élément absent est retiré de la structure.
+export type MassStructureElementInput = {
+  id: number | null;
+  label: string;
+  kind: MassElementKind;
+  category_id: number | null;
+  sunday_only: boolean;
+  allows_song: boolean;
+  allows_text: boolean;
 };
 
 // Ancien lien de partage (KAN-11) : l'UUID de sa messe (`PublicMassLinkResource`,

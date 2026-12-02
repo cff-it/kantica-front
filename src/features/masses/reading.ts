@@ -47,11 +47,11 @@ function isSung(part: MassPart): boolean {
   return part.song !== null && part.order.some((item) => item.selected);
 }
 
-// Nom d'une partie : celui de son type, sinon son rang dans la messe (le rang
-// réel, avant tout filtre : le programme et les paroles disent la même chose,
-// revue de la PR).
+// Nom d'une partie : son libellé (KAN-107 : « Chant d'entrée »), sinon son
+// rang dans la messe (le rang réel, avant tout filtre : le programme et les
+// paroles disent la même chose, revue de la PR de KAN-105).
 function getPartName(parts: MassPart[], part: MassPart): string {
-  return part.type?.name ?? `Partie ${parts.indexOf(part) + 1}`;
+  return part.label || `Partie ${parts.indexOf(part) + 1}`;
 }
 
 // « Programme des chants » d'une messe lue par un membre connecté : les mêmes

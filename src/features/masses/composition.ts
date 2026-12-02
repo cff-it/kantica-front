@@ -51,9 +51,30 @@ export function formatMassShortDate(value: string): string {
 // « 6 / 7 parties prêtes » : une partie est prête dès qu'elle a un cantique
 // (décision du cadrage).
 export function getReadyPartsLabel(parts: MassPart[]): string {
-  const ready = parts.filter((part) => part.song !== null).length;
+  const songs = parts.filter((part) => part.allows_song);
+  const ready = songs.filter((part) => part.song !== null).length;
 
-  return `${ready} / ${parts.length} ${parts.length > 1 ? 'parties prêtes' : 'partie prête'}`;
+  return getSongsCountLabel(ready, songs.length);
+}
+
+// Libellé d'un élément (KAN-107, copié de la structure : « Chant d'entrée »),
+// sinon son rang dans la messe.
+export function getPartLabel(part: MassPart, index: number): string {
+  return part.label || `Partie ${index + 1}`;
+}
+
+// Début du texte d'un élément non chanté, sur une ligne : aperçu de sa carte.
+export function getTextExcerpt(text: string, length = 80): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+
+  return line.length > length ? `${line.slice(0, length - 1).trimEnd()}…` : line;
+}
+
+// « 5 / 18 chants » : les éléments qui ont un chant, sur ceux qui en acceptent
+// un (KAN-107 : une lecture ou une annonce n'en a jamais). En-tête de la
+// modification et colonne « Chants » de la liste des messes.
+export function getSongsCountLabel(ready: number, total: number): string {
+  return `${ready} / ${total} ${total > 1 ? 'chants' : 'chant'}`;
 }
 
 // Libellé d'une strophe dans l'ordre de chant : « Refrain », « Refrain 2 »,
@@ -194,4 +215,30 @@ export function toggleChorusBetweenVerses(
   }
 
   return result;
+}
+
+// Saisie de l'éditeur d'un élément (KAN-107) : libellé et texte tels que tapés,
+// gardés tant qu'ils ne sont pas enregistrés (`MassPartDraftsProvider`).
+export type MassPartDraft = { label: string; text: string };
+
+// La saisie diffère de ce qui est enregistré, blancs autour ignorés (le back les
+// retire) ; le texte ne compte que pour un élément qui en porte un.
+export function isPartDraftChanged(part: MassPart, draft: MassPartDraft): boolean {
+  return (
+    draft.label.trim() !== part.label ||
+    (part.allows_text && draft.text.trim() !== (part.text ?? ''))
+  );
+}
+
+// Valeurs de départ de l'éditeur : la saisie gardée si elle diffère encore de
+// ce qui est enregistré ; sinon (enregistrée entre-temps), les valeurs du back.
+export function getPartEditorValues(
+  part: MassPart,
+  draft: MassPartDraft | undefined,
+): MassPartDraft {
+  if (draft && isPartDraftChanged(part, draft)) {
+    return draft;
+  }
+
+  return { label: part.label, text: part.text ?? '' };
 }

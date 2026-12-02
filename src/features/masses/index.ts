@@ -6,4 +6,6 @@ export { MassEditPage } from './pages/mass-edit-page';
 export { MassLyricsPage } from './pages/mass-lyrics-page';
 export { MassPage } from './pages/mass-page';
 export { MassProgramRedirectPage } from './pages/mass-program-redirect-page';
+// « Réglages des messes » (KAN-107) : la structure des messes.
+export { MassesConfigPage } from './pages/masses-config-page';
 export { MassesListPage } from './pages/masses-list-page';
