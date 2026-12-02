@@ -6,6 +6,7 @@ import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 
 import { duplicateMass } from '../api/duplicate-mass';
 import { massKeys } from '../keys';
+import { getCreatedReadingsWarning } from '../readings';
 
 // Message d'un échec de la duplication qui ne concerne pas un champ : 404, la
 // messe source a disparu ; 403, droit retiré ; sinon, un nouvel essai.
@@ -33,8 +34,16 @@ export function useDuplicateMass() {
     // est quittée pendant l'envoi (les rappels de `mutate` ne sont plus appelés
     // une fois le composant démonté ; revue de la PR). Une 422 reste au
     // formulaire, sous le champ.
-    onSuccess: () => {
+    // La copie prend les lectures de sa date (KAN-109) : un avertissement si
+    // l'AELF n'a pas répondu.
+    onSuccess: ({ readings }) => {
       toast.success('Messe dupliquée.');
+
+      const warning = getCreatedReadingsWarning(readings);
+
+      if (warning) {
+        toast.warning(warning);
+      }
     },
     onError: (error) => {
       if (isAxiosError(error) && error.response?.status === 422) {

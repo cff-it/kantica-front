@@ -75,7 +75,7 @@ export function DuplicateMassForm({
         {
           // Le toast est posé par `useDuplicateMass`, même si la liste a été
           // quittée ; la fenêtre, elle, n'a plus qu'à ouvrir la modification.
-          onSuccess: onDuplicated,
+          onSuccess: ({ mass }) => onDuplicated(mass),
           onError: (error) => {
             onBusyChange(false);
             applyServerErrors(error, form.setError);

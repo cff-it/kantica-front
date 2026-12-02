@@ -50,10 +50,13 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
   const changed = isPartDraftChanged(part, { label, text });
 
   // La saisie qui diffère de ce qui est enregistré est gardée ; enregistrée ou
-  // revenue à l'identique, elle est oubliée.
+  // revenue à l'identique, elle est oubliée. Relancé à chaque nouvelle version
+  // de l'élément : un éditeur qui n'a pas été remonté (valeurs enregistrées
+  // inchangées) garde sa saisie même si elle a été oubliée entre-temps
+  // (récupération des lectures, KAN-109).
   useEffect(() => {
     drafts.set(part.id, changed ? { label, text } : null);
-  }, [drafts, part.id, changed, label, text]);
+  }, [drafts, part, changed, label, text]);
 
   const save = () => {
     if (labelError || update.isPending) {

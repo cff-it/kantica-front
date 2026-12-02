@@ -28,9 +28,10 @@ import { MassStructureElementCard } from './mass-structure-element-card';
 
 const LABEL = 'input[data-element-label]';
 
-// Erreurs du back que l'écran montre sous un champ : la liste (`elements`) et
-// le libellé d'un élément (`elements.N.label`).
-const SHOWN_FIELD = /^elements(\.\d+\.label)?$/;
+// Erreurs du back que l'écran montre sous un champ : la liste (`elements`), le
+// libellé d'un élément (`elements.N.label`) et sa lecture du jour
+// (`elements.N.reading`, KAN-109 : une lecture reçue par deux éléments).
+const SHOWN_FIELD = /^elements(\.\d+\.(label|reading))?$/;
 
 type MassStructureFormProps = {
   structure: MassStructureElement[];

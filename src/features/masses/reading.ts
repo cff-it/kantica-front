@@ -47,6 +47,12 @@ function isSung(part: MassPart): boolean {
   return part.song !== null && part.order.some((item) => item.selected);
 }
 
+// Lecture du jour récupérée de l'AELF (KAN-109) : une référence ou un titre,
+// comme le back pour le programme public (`ShowPublicMassAction`).
+function hasReading(part: MassPart): boolean {
+  return part.reference !== null || part.title !== null;
+}
+
 // Nom d'une partie : son libellé (KAN-107 : « Chant d'entrée »), sinon son
 // rang dans la messe (le rang réel, avant tout filtre : le programme et les
 // paroles disent la même chose, revue de la PR de KAN-105).
@@ -54,14 +60,20 @@ function getPartName(parts: MassPart[], part: MassPart): string {
   return part.label || `Partie ${parts.indexOf(part) + 1}`;
 }
 
-// « Programme des chants » d'une messe lue par un membre connecté : les mêmes
-// lignes que le programme public, tirées de la composition.
-export function getProgramSongs(parts: MassPart[]): PublicMassPart[] {
-  return parts.filter(isSung).map((part) => ({
-    id: part.id,
-    name: getPartName(parts, part),
-    title: part.song?.title ?? '',
-  }));
+// Programme d'une messe lue par un membre connecté : les mêmes lignes que le
+// programme public (chants projetés et lectures du jour, KAN-109), tirées de la
+// composition, avec en plus le texte des lectures.
+export function getProgramParts(parts: MassPart[]): PublicMassPart[] {
+  return parts
+    .filter((part) => isSung(part) || hasReading(part))
+    .map((part) => ({
+      id: part.id,
+      name: getPartName(parts, part),
+      title: isSung(part) ? (part.song?.title ?? null) : null,
+      reference: hasReading(part) ? part.reference : null,
+      reading_title: hasReading(part) ? part.title : null,
+      text: hasReading(part) ? part.text : null,
+    }));
 }
 
 // Paroles d'un chant pour un membre connecté, tirées de la composition (un

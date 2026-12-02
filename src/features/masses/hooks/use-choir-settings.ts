@@ -18,7 +18,8 @@ export function useChoirSettings({ fresh = false }: { fresh?: boolean } = {}) {
   });
 }
 
-// Heure habituelle des messes (« Réglages des messes », admin et secrétaire).
+// Heure habituelle des messes et calendrier des lectures (KAN-109) (« Réglages
+// des messes », admin et secrétaire).
 // La réponse remplace le cache : « Nouvelle messe » propose aussitôt la
 // nouvelle heure. Les erreurs 422 sont posées sous le champ par l'écran ; les
 // autres ouvrent un toast.
@@ -28,8 +29,15 @@ export function useUpdateChoirSettings() {
   return useMutation({
     mutationFn: updateChoirSettings,
     networkMode: 'always',
-    onSuccess: (settings) => {
+    onSuccess: (settings, input) => {
       queryClient.setQueryData(massKeys.choirSettings(), settings);
+
+      if (input.aelf_zone !== undefined) {
+        toast.success('Calendrier des lectures enregistré.');
+
+        return;
+      }
+
       toast.success(
         settings.mass_time === null
           ? 'Heure habituelle retirée.'

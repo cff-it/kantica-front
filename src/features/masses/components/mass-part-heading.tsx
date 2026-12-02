@@ -25,9 +25,11 @@ function getSummaryLabel(part: MassPart): string {
 // en capitales, puis, pour un élément qui accepte un chant, le titre du chant
 // et son résumé, ou « Aucun chant choisi » ; pour un autre élément (lecture,
 // prière, annonce…), son type et le début de son texte, ou « aucun texte
-// saisi ».
+// saisi ». Une lecture du jour récupérée (KAN-109) montre sa référence, et le
+// début de son titre plutôt que celui de son texte.
 export function MassPartHeading({ part, index }: MassPartHeadingProps) {
   const kind = getElementKindOption(part.kind).label;
+  const excerpt = part.title ?? part.text;
 
   return (
     <>
@@ -52,13 +54,18 @@ export function MassPartHeading({ part, index }: MassPartHeadingProps) {
         ) : (
           <span className="block text-muted-foreground">
             {kind} ·{' '}
-            {part.text ? (
-              getTextExcerpt(part.text)
+            {excerpt ? (
+              getTextExcerpt(excerpt)
             ) : (
               <span className="italic">aucun texte saisi</span>
             )}
           </span>
         )}
+        {part.reference ? (
+          <span className="block text-sm font-semibold text-muted-foreground lining-nums">
+            {part.reference}
+          </span>
+        ) : null}
       </span>
     </>
   );

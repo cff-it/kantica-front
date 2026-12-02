@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { getFullName } from '@/lib/names';
 import { getMassEditPath, paths } from '@/lib/paths';
 
-import { getProgramSongs } from '../reading';
+import { getProgramParts } from '../reading';
 import type { MassComposition } from '../types';
 import { formatMassDateTime } from '../utils';
 import { MassBadges } from './mass-badges';
@@ -63,7 +63,7 @@ export function MassReading({ mass }: { mass: MassComposition }) {
           </p>
         ) : null}
       </header>
-      <PublicProgram uuid={mass.uuid} parts={getProgramSongs(mass.parts)} />
+      <PublicProgram uuid={mass.uuid} parts={getProgramParts(mass.parts)} />
     </article>
   );
 }

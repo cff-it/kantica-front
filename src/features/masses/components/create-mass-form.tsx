@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type FormEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useRef, type FormEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
@@ -11,11 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useDebounce } from '@/hooks/use-debounce';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { isForbiddenError } from '@/lib/api-errors';
 import { applyServerErrors } from '@/lib/form-errors';
 
 import { useCreateMass } from '../hooks/use-create-mass';
+import { useLiturgicalDay } from '../hooks/use-mass-readings';
+import { getCreatedReadingsWarning } from '../readings';
 import { massSchema, type MassFormInput } from '../schemas';
 import type { Mass } from '../types';
 import { getMassDefaults, toMassInput } from '../utils';
@@ -43,6 +46,12 @@ type CreateMassFormProps = {
 // et cycle, coché d'après la date. Monté à l'ouverture de la fenêtre : il
 // repart toujours des valeurs par défaut.
 //
+// Nom liturgique (KAN-109) : l'AELF propose celui du jour choisi (le dimanche
+// pour une messe dominicale du samedi) ; il remplit le champ tant qu'il est
+// vide ou porte la proposition précédente : un nom tapé à la main est gardé.
+// L'AELF muette ne change rien. Après la création, un avertissement dit si les
+// lectures du jour n'ont pas pu être récupérées.
+//
 // Mobile : écran plein, « Annuler » en haut à gauche, « Créer et modifier » en
 // bas (« Créer et composer » avant KAN-105, comme « Dupliquer et modifier »). Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
 export function CreateMassForm({
@@ -64,6 +73,29 @@ export function CreateMassForm({
   // ouvrirait le clavier, qui cacherait la date, le cycle et le bouton (revue
   // de la PR). Sans lui, Radix place le focus sur le premier bouton.
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
+  const date = useWatch({ control: form.control, name: 'date' });
+  const isSundayMass = useWatch({ control: form.control, name: 'is_sunday_mass' });
+  const name = useWatch({ control: form.control, name: 'liturgical_name' });
+  const day = useLiturgicalDay(useDebounce(date, 400), isSundayMass);
+  const suggestion = day.data?.name ?? null;
+  const previousSuggestion = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!suggestion) {
+      return;
+    }
+
+    const current = form.getValues('liturgical_name');
+
+    if (current.trim() === '' || current === previousSuggestion.current) {
+      form.setValue('liturgical_name', suggestion, {
+        shouldDirty: true,
+        shouldValidate: form.formState.isSubmitted,
+      });
+    }
+
+    previousSuggestion.current = suggestion;
+  }, [suggestion, form]);
 
   const submit = form.handleSubmit(
     (values) => {
@@ -73,8 +105,15 @@ export function CreateMassForm({
         !usualTimeKnown && !form.getFieldState('time').isDirty;
 
       createMass.mutate(toMassInput(values, keepDefaultTime), {
-        onSuccess: (mass) => {
+        onSuccess: ({ mass, readings }) => {
           toast.success('Messe créée.');
+
+          const warning = getCreatedReadingsWarning(readings);
+
+          if (warning) {
+            toast.warning(warning);
+          }
+
           onCreated(mass);
         },
         onError: (error) => {
@@ -141,6 +180,11 @@ export function CreateMassForm({
           disabled={saving}
           autoFocusName={isWeb}
           sundayHint={sundayHint}
+          nameHint={
+            suggestion !== null && name === suggestion
+              ? "Nom proposé par l'AELF pour ce jour."
+              : null
+          }
           className="mt-5 lg:mt-4"
         />
         {errors.root?.server ? (
