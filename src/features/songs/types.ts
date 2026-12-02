@@ -23,9 +23,9 @@ export type SongListItem = {
   // partition visible (« Partition », jamais une masquée) ; null sans l'un ou
   // l'autre.
   first_link?: { url: string; type: SongLinkType } | null;
+  first_score?: { id: number; name: string; url: string } | null;
   // Recherche (KAN-101) : où le chant a été trouvé ; null sans recherche.
   match?: SongSearchMatch | null;
-  first_score?: { id: number; name: string; url: string } | null;
 };
 
 // Champ où la recherche a trouvé un chant (KAN-101).
