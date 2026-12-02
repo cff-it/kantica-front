@@ -1,18 +1,17 @@
-import type { LiturgicalTheme } from '../types';
-import { ThemeBadges } from './theme-badges';
+import type { SongCategory } from '../types';
+import { CategoryBadges } from './category-badges';
 
 type SongMetaProps = {
   author: string | null;
   reference: string | null;
-  themes: LiturgicalTheme[];
+  categories: SongCategory[];
 };
 
-// Ligne sous le titre de la fiche : « Traditionnel · Réf. 041 » puis les badges
-// des thèmes liturgiques (KAN-23, « Noël » sur la maquette ; plusieurs
-// possibles). Chaque partie est omise si elle manque, la ligne entière si tout
+// Ligne sous le titre de la fiche : « Traditionnel · Cote 041 » puis les badges
+// des catégories (KAN-95, rangées par famille ; plusieurs possibles). Chaque partie est omise si elle manque, la ligne entière si tout
 // manque. Les badges passent à la ligne sur un petit écran.
-export function SongMeta({ author, reference, themes }: SongMetaProps) {
-  if (!author && !reference && themes.length === 0) {
+export function SongMeta({ author, reference, categories }: SongMetaProps) {
+  if (!author && !reference && categories.length === 0) {
     return null;
   }
 
@@ -21,7 +20,7 @@ export function SongMeta({ author, reference, themes }: SongMetaProps) {
       {author ? <span className="wrap-anywhere">{author}</span> : null}
       {author && reference ? <span aria-hidden>·</span> : null}
       {reference ? <span>Cote {reference}</span> : null}
-      <ThemeBadges themes={themes} className="text-foreground" />
+      <CategoryBadges categories={categories} className="text-foreground" />
     </div>
   );
 }

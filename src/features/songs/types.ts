@@ -1,7 +1,7 @@
 import type { Paginated } from '@/types';
 
 // SongListItemResource : une ligne du répertoire (`GET /api/songs`), ce que la
-// liste affiche. Le cantique complet (notes, sections, droits) est servi par
+// liste affiche. Le chant complet (notes, strophes, droits) est servi par
 // SongDetailResource, pour la fiche (KAN-25) : voir `SongDetail`.
 export type SongListItem = {
   id: number;
@@ -10,28 +10,41 @@ export type SongListItem = {
   reference: string | null;
   // Relation conditionnelle côté back (`whenLoaded`) : toujours chargée par la
   // liste.
-  themes?: LiturgicalTheme[];
+  categories?: SongCategory[];
 };
 
-// Calqué sur `LiturgicalThemeResource` (`/api/liturgical-themes` et `themes`
-// d'un cantique, KAN-23) : thème administré par l'admin, nom unique et couleur
-// libre (`#rrggbb`, en minuscules).
-export type LiturgicalTheme = {
+// Famille d'une catégorie (`SongCategoryFamily` du back, KAN-95) : temps
+// liturgique (liste fixe), ordinaire de la liturgie et thème (administrables).
+export type SongCategoryFamily = 'season' | 'ordinary' | 'theme';
+
+// Familles où l'admin ajoute, modifie et supprime des catégories.
+export type EditableSongCategoryFamily = Exclude<SongCategoryFamily, 'season'>;
+
+// Calqué sur `SongCategoryResource` (`/api/song-categories` et `categories`
+// d'un chant, KAN-95) : nom unique dans sa famille, couleur `#rrggbb` (en
+// minuscules), `code` du temps liturgique (`advent`, `christmas`, `lent`,
+// `easter`, `ordinary`) ou null. `songs_count` n'est renvoyé que par la liste
+// des catégories.
+export type SongCategory = {
   id: number;
   name: string;
   color: string;
+  family: SongCategoryFamily;
+  code: string | null;
+  songs_count?: number;
 };
 
-// Corps du POST et du PUT d'un thème (`LiturgicalThemeRequest`).
-export type LiturgicalThemeInput = {
+// Corps du POST et du PUT d'une catégorie (`SongCategoryRequest`).
+export type SongCategoryInput = {
   name: string;
   color: string;
+  family: EditableSongCategoryFamily;
 };
 
-// Variables de la mutation de modification d'un thème.
-export type UpdateLiturgicalThemeVariables = {
+// Variables de la mutation de modification d'une catégorie.
+export type UpdateSongCategoryVariables = {
   id: number;
-  input: LiturgicalThemeInput;
+  input: SongCategoryInput;
 };
 
 // Clé ajoutée à `meta` par SongController::index : nombre de cantiques de tout
@@ -43,11 +56,11 @@ export type SongsMeta = {
 
 export type SongsPage = Paginated<SongListItem, SongsMeta>;
 
-// Paramètres acceptés par ListSongsRequest. `theme` : identifiant d'un thème
-// liturgique, les cantiques qui l'ont parmi d'autres (KAN-23).
+// Paramètres acceptés par ListSongsRequest. `category` : identifiant d'une
+// catégorie, les chants qui l'ont parmi d'autres (KAN-95).
 export type SongsQuery = {
   search?: string;
-  theme?: number;
+  category?: number;
   page?: number;
 };
 
@@ -81,8 +94,9 @@ export type Song = {
   author: string | null;
   reference: string | null;
   notes: string | null;
-  // Thèmes liturgiques (KAN-23), dans l'ordre de la liste des thèmes.
-  themes?: LiturgicalTheme[];
+  // Catégories (KAN-95), dans l'ordre de l'écran « Catégories » : temps
+  // liturgiques, ordinaire de la liturgie, thèmes.
+  categories?: SongCategory[];
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
@@ -106,9 +120,9 @@ export type SongInput = {
   author: string | null;
   reference: string | null;
   notes: string | null;
-  // Thèmes liturgiques (KAN-23) : la liste remplace les précédents, vide pour
-  // n'en garder aucun.
-  theme_ids: number[];
+  // Catégories (KAN-95) : la liste remplace les précédentes, vide pour n'en
+  // garder aucune.
+  category_ids: number[];
   sections: SongSectionPayload[];
 };
 

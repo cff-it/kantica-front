@@ -2,15 +2,15 @@ import type { SongFormInput } from './schemas';
 import { getSectionsDefaults, toSectionsPayload } from './sections';
 import type { Song, SongInput } from './types';
 
-// Valeurs de départ du formulaire : champs vides pour un nouveau cantique, ceux
-// du cantique enregistré pour une modification. Les champs facultatifs absents
+// Valeurs de départ du formulaire : champs vides pour un nouveau chant, ceux
+// du chant enregistré pour une modification. Les champs facultatifs absents
 // (`null`) deviennent des chaînes vides, que React Hook Form attend.
 export function getSongDefaults(song?: Song): SongFormInput {
   return {
     title: song?.title ?? '',
     author: song?.author ?? '',
     reference: song?.reference ?? '',
-    theme_ids: song?.themes?.map((theme) => theme.id) ?? [],
+    category_ids: song?.categories?.map((category) => category.id) ?? [],
     sections: getSectionsDefaults(song?.sections),
   };
 }
@@ -27,7 +27,7 @@ export function toSongInput(
     author: values.author === '' ? null : values.author,
     reference: values.reference === '' ? null : values.reference,
     notes,
-    theme_ids: values.theme_ids,
+    category_ids: values.category_ids,
     sections: toSectionsPayload(values.sections),
   };
 }
