@@ -33,6 +33,9 @@ type CategoryFormProps = {
   // Catégorie à modifier (ordinaire ou thème) ; absente pour un ajout.
   category?: SongCategory;
   defaultFamily: EditableSongCategoryFamily;
+  // Enregistrement, porté par la fenêtre : elle ne se ferme pas tant qu'il est
+  // en cours (voir `CategoryFormDialog`).
+  save: ReturnType<typeof useSaveSongCategory>;
   onSaved?: (category: SongCategory) => void;
   onClose: () => void;
 };
@@ -40,13 +43,13 @@ type CategoryFormProps = {
 function CategoryForm({
   category,
   defaultFamily,
+  save,
   onSaved,
   onClose,
 }: CategoryFormProps) {
   const colorId = useId();
   const familyId = useId();
   const colorErrorId = `${colorId}-error`;
-  const save = useSaveSongCategory();
   const form = useForm<SongCategoryFormInput>({
     resolver: zodResolver(songCategorySchema),
     defaultValues: {
@@ -186,6 +189,7 @@ function CategoryForm({
           <ActionButton
             type="button"
             variant="ghost"
+            disabled={save.isPending}
             className="text-muted-foreground sm:w-auto"
           >
             Annuler
@@ -217,6 +221,10 @@ type CategoryFormDialogProps = {
 // feuilles (`SheetDialogContent`). Ouverte par l'écran « Catégories » et par
 // « Nouvelle catégorie » du formulaire d'un chant. Le formulaire est démonté à
 // la fermeture : il repart des valeurs de la catégorie à chaque ouverture.
+// Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté, croix et
+// « Annuler » désactivés), comme « Nouvelle messe » : démonté, le formulaire
+// perdrait la réponse, donc la notification, la coche de la catégorie créée
+// dans le formulaire du chant ou l'erreur 422 (revue de la PR).
 export function CategoryFormDialog({
   open,
   onOpenChange,
@@ -224,12 +232,22 @@ export function CategoryFormDialog({
   defaultFamily = 'theme',
   onSaved,
 }: CategoryFormDialogProps) {
+  const save = useSaveSongCategory();
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <SheetDialogContent>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !save.isPending) {
+          onOpenChange(next);
+        }
+      }}
+    >
+      <SheetDialogContent closeDisabled={save.isPending}>
         <CategoryForm
           category={category}
           defaultFamily={defaultFamily}
+          save={save}
           onSaved={onSaved}
           onClose={() => onOpenChange(false)}
         />

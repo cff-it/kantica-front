@@ -1265,7 +1265,9 @@ administrable). Un chant peut en avoir plusieurs, dans plusieurs familles.
   Famille (`SegmentedControl` : Ordinaire de la liturgie, Thème ; changer reclasse la catégorie avec ses chants), Couleur
   (sélecteur natif). Le doublon dans la famille se juge côté back (422 sous le champ). Un refus sur la catégorie elle-même
   (`category`, un temps) part en toast (`getCategoryRefusal`). Le formulaire de la fenêtre arrête la propagation de son
-  envoi (portail dans l'arbre React du formulaire du chant).
+  envoi (portail dans l'arbre React du formulaire du chant). Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté,
+  croix et « Annuler » désactivés ; la mutation est portée par la fenêtre) : démonté, le formulaire perdrait la réponse, donc
+  la notification ou la coche de la catégorie créée (revue de la PR, vérifié avec une requête ralentie de 3 s).
 - **Suppression** (`DeleteCategoryDialog`, décision du cadrage) : « Supprimer « Marial » ? » puis « 7 chants portent cette
   catégorie : ils la perdront, sans quitter le répertoire. » (« Aucun chant ne porte cette catégorie. » sinon). Pendant
   l'envoi, la fenêtre ne se ferme pas (`closeDisabled`). Toasts : « Catégorie supprimée. », temps refusé (422), 404, 403.
