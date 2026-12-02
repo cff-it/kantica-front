@@ -8,15 +8,26 @@ import type { MassStructureElement, MassStructureElementInput } from './types';
 // Structure des messes (KAN-107, « Réglages des messes ») : valeurs du
 // formulaire et corps du `PUT`. Fonctions pures, sans état React.
 
+// Valeurs du formulaire tirées de la structure enregistrée. `categories` :
+// celles que le menu propose (l'ordinaire de la liturgie). Une
+// catégorie qui n'y est plus (reclassée dans une autre famille entre-temps)
+// n'est pas reprise : le menu afficherait « Aucune » et l'enregistrement la
+// renverrait au back, qui la refuserait (revue de la PR).
 export function toStructureFormValues(
   elements: MassStructureElement[],
+  categories: { id: number }[],
 ): MassStructureFormInput {
+  const known = new Set(categories.map((category) => category.id));
+
   return {
     elements: elements.map((element) => ({
       element_id: element.id,
       label: element.label,
       kind: element.kind,
-      category_id: element.category ? String(element.category.id) : '',
+      category_id:
+        element.category && known.has(element.category.id)
+          ? String(element.category.id)
+          : '',
       sunday_only: element.sunday_only,
       allows_song: element.allows_song,
       allows_text: element.allows_text,

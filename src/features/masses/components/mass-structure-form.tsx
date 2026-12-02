@@ -58,7 +58,7 @@ export function MassStructureForm({ structure, categories }: MassStructureFormPr
   const save = useUpdateMassStructure();
   const form = useForm<MassStructureFormInput>({
     resolver: zodResolver(massStructureSchema),
-    defaultValues: toStructureFormValues(structure),
+    defaultValues: toStructureFormValues(structure, categories),
   });
   const {
     control,
@@ -124,7 +124,7 @@ export function MassStructureForm({ structure, categories }: MassStructureFormPr
     save.mutate(toStructureInput(values), {
       // La structure enregistrée devient l'état de départ : les nouveaux
       // éléments ont maintenant leur identifiant.
-      onSuccess: (saved) => form.reset(toStructureFormValues(saved)),
+      onSuccess: (saved) => form.reset(toStructureFormValues(saved, categories)),
       onError: (error) => {
         if (!isAxiosError(error) || error.response?.status !== 422) {
           return;

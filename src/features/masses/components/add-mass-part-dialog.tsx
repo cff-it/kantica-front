@@ -15,7 +15,11 @@ import {
 } from '@/components/ui/dialog';
 
 import { getCompositionErrorMessage } from '../composition';
-import { MASS_ELEMENT_KIND_OPTIONS, getElementKindOption } from '../elements';
+import {
+  MASS_ELEMENT_KIND_OPTIONS,
+  getElementKindOption,
+  isSongKind,
+} from '../elements';
 import { useAddMassPart } from '../hooks/use-mass-parts';
 import { useMassStructure } from '../hooks/use-mass-structure';
 import type { AddMassPartInput, MassElementKind } from '../types';
@@ -87,8 +91,11 @@ export function AddMassPartDialog({
           label: label.trim(),
           kind,
           category_id: null,
-          allows_song: false,
-          allows_text: false,
+          // Ce qu'accepte un nouvel élément suit son type, comme dans la
+          // structure (`toStructureInput` ; le back l'y ramène aussi) : un chant
+          // reçoit un chant, un autre élément un texte (revue de la PR).
+          allows_song: isSongKind(kind),
+          allows_text: !isSongKind(kind),
         };
 
     const known = new Set(partIds);

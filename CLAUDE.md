@@ -2032,7 +2032,8 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   pour un élément non chanté, « Peut aussi être récité (texte) » pour un chant ; « Retirer ». « Ajouter un élément » (50 au
   plus) et « Enregistrer la structure » (collé au-dessus de la barre d'onglets sous `lg`). Garde des saisies non enregistrées.
   Le formulaire ne s'ouvre que sur une structure relue à l'ouverture (`MassStructureLoader`, `useMassStructure` avec
-  `fresh`, soit `refetchOnMount: 'always'`, puis `isFetchedAfterMount`) : l'envoi est complet. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
+  `fresh`, soit `refetchOnMount: 'always'`, puis `isFetchedAfterMount`) : l'envoi est complet. Une catégorie absente du menu (reclassée hors de l'ordinaire entre-temps) n'est pas reprise dans le formulaire
+  (`toStructureFormValues`), que le back refuserait sinon. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
   casse ni accents comme le back) ; une 422 sur un libellé est posée sous le champ, une autre (élément retiré entre-temps) part
   en notification. Corps du `PUT` : `toStructureInput` (ce qu'accepte un élément ramené à son type, catégorie envoyée
   seulement s'il accepte un chant).
@@ -2049,7 +2050,7 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   l'élément » (confirmation, `RemoveMassPartDialog` : il part avec son chant et son texte, la structure ne change pas). Sous
   `lg`, toucher un élément vide l'ouvre (le choix du chant est dans le détail), au lieu d'ouvrir directement le choix.
   « Ajouter un élément » sous la liste (`AddMassPartDialog`) : un élément de la structure ou un nouvel élément (libellé et
-  type), ajouté en dernier, puis montré. La boîte, montée avec la composition, ne lit la structure qu'à son ouverture
+  type, ce qu'il accepte suivant son type comme dans la structure), ajouté en dernier, puis montré. La boîte, montée avec la composition, ne lit la structure qu'à son ouverture
   (`useMassStructure({ enabled: open })`, revue de la PR) : ouvrir une messe ne la demande pas ; un échec affiche « Impossible
   de charger la structure. » et « Réessayer ». L'élément montré après l'ajout est celui que la réponse donne en plus des
   éléments connus (`partIds`, avec notre libellé), et non le dernier de la liste. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
