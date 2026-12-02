@@ -399,6 +399,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
       />
       <AddMassPartDialog
         massUuid={mass.uuid}
+        partIds={mass.parts.map((part) => part.id)}
         open={adding}
         onOpenChange={setAdding}
         onAdded={(partId) => {

@@ -30,6 +30,10 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
   const labelChanged = label.trim() !== part.label;
   const textChanged = part.allows_text && trimmedText !== (part.text ?? '');
   const labelError = label.trim() === '' ? 'Le libellé est obligatoire.' : undefined;
+  // Un libellé vide est signalé sous son champ : le bouton reste grisé (revue
+  // de la PR). Pendant un envoi, les champs sont en lecture seule : la réponse
+  // remonte l'éditeur et effacerait une saisie faite entre-temps.
+  const canSave = (labelChanged || textChanged) && !labelError;
 
   const save = () => {
     if (labelError || update.isPending) {
@@ -69,6 +73,7 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
         value={label}
         maxLength={100}
         error={labelError}
+        readOnly={update.isPending}
         onChange={(event) => setLabel(event.target.value)}
       />
       {part.allows_text ? (
@@ -78,6 +83,7 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
           value={text}
           rows={6}
           maxLength={20000}
+          readOnly={update.isPending}
           hint={
             <p className="text-sm text-muted-foreground">
               Prière, annonce, lecture… tel qu'il sera lu.
@@ -89,9 +95,9 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
       <Button
         type="button"
         variant="outline"
-        aria-disabled={!(labelChanged || textChanged) || update.isPending || undefined}
+        aria-disabled={!canSave || update.isPending || undefined}
         onClick={() => {
-          if (labelChanged || textChanged) {
+          if (canSave) {
             save();
           }
         }}

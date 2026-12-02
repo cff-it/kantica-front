@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { ActionButton } from '@/components/common/action-button';
 import { FormField } from '@/components/common/form-field';
 import { SheetDialogContent } from '@/components/common/sheet-dialog';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogClose,
@@ -24,9 +25,13 @@ const NEW = 'new';
 
 type AddMassPartDialogProps = {
   massUuid: string;
+  // Identifiants des éléments déjà dans la messe : l'élément ajouté est celui
+  // que la réponse donne en plus, et non le dernier de la liste (une autre
+  // personne a pu ajouter ou déplacer un élément entre-temps, revue de la PR).
+  partIds: number[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Élément ajouté (le dernier de la messe) : l'écran le montre.
+  // Élément ajouté : l'écran le montre.
   onAdded: (partId: number) => void;
 };
 
@@ -37,6 +42,7 @@ type AddMassPartDialogProps = {
 // `md`. Ne se ferme pas pendant l'envoi.
 export function AddMassPartDialog({
   massUuid,
+  partIds,
   open,
   onOpenChange,
   onAdded,
@@ -85,9 +91,15 @@ export function AddMassPartDialog({
           allows_text: false,
         };
 
+    const known = new Set(partIds);
+
     add.mutate(input, {
       onSuccess: (mass) => {
-        const added = mass.parts[mass.parts.length - 1];
+        // Les éléments nouveaux de la réponse : le nôtre porte notre libellé
+        // (un autre ajouté au même moment aussi, rarement : l'un vaut l'autre).
+        const created = mass.parts.filter((part) => !known.has(part.id));
+        const added =
+          created.find((part) => part.label === input.label) ?? created.at(-1);
 
         toast.success(`« ${input.label} » ajouté en fin de messe.`);
         onOpenChange(false);
@@ -178,10 +190,31 @@ export function AddMassPartDialog({
                 </span>
               </label>
             ))}
-            {structure.isPending ? (
+            {structure.isPending ||
+            (structure.isError && !structure.data && structure.isFetching) ? (
               <p role="status" className="px-2 py-2 text-muted-foreground">
                 Chargement de la structure…
               </p>
+            ) : structure.isError && !structure.data ? (
+              // Lue à l'ouverture seulement : sans « Réessayer », un échec
+              // laisserait « Nouvel élément » seul jusqu'à la fermeture (revue
+              // de la PR).
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-2"
+              >
+                <p className="text-destructive">
+                  Impossible de charger la structure.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 rounded-xl px-5 text-base font-semibold"
+                  onClick={() => void structure.refetch()}
+                >
+                  Réessayer
+                </Button>
+              </div>
             ) : null}
           </fieldset>
           {choice === NEW ? (

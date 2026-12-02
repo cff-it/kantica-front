@@ -2042,12 +2042,15 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   panneau de droite dès `lg`) sur le détail de l'élément (`MassPartDetails`) : pour un élément qui accepte un chant, le chant et
   l'ordre de ses strophes, ou « Choisir un chant » ; puis, pour tout élément, son libellé et son texte s'il en porte
   (`MassPartEditor` : « Enregistrer l'élément » n'envoie que ce qui a changé, libellé et texte sans les blancs autour, comme le
-  back les range ; un texte vidé, ou fait de seuls blancs, est retiré) et « Retirer
+  back les range ; un texte vidé, ou fait de seuls blancs, est retiré ; bouton grisé tant que le libellé est vide, champs en
+  lecture seule pendant l'envoi, la réponse remontant l'éditeur) et « Retirer
   l'élément » (confirmation, `RemoveMassPartDialog` : il part avec son chant et son texte, la structure ne change pas). Sous
   `lg`, toucher un élément vide l'ouvre (le choix du chant est dans le détail), au lieu d'ouvrir directement le choix.
   « Ajouter un élément » sous la liste (`AddMassPartDialog`) : un élément de la structure ou un nouvel élément (libellé et
   type), ajouté en dernier, puis montré. La boîte, montée avec la composition, ne lit la structure qu'à son ouverture
-  (`useMassStructure({ enabled: open })`, revue de la PR) : ouvrir une messe ne la demande pas. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
+  (`useMassStructure({ enabled: open })`, revue de la PR) : ouvrir une messe ne la demande pas ; un échec affiche « Impossible
+  de charger la structure. » et « Réessayer ». L'élément montré après l'ajout est celui que la réponse donne en plus des
+  éléments connus (`partIds`, avec notre libellé), et non le dernier de la liste. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
   ou « aucun texte saisi ». « N / M chants » (`getReadyPartsLabel`, `getSongsCountLabel`) compte les éléments qui acceptent un
   chant, dans l'en-tête de la modification comme dans la colonne « Chants » de la liste (le back compte de même). Hooks
   `useAddMassPart`, `useUpdateMassPart`, `useRemoveMassPart`, `useSetMassPartOrder` (`use-mass-parts.ts`), dans la même file que
