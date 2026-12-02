@@ -76,12 +76,21 @@ export function useSetMassPartOrder(massUuid: string) {
           return mass;
         }
 
+        // Un élément du cache absent de la liste envoyée (ajouté entre-temps,
+        // depuis un autre appareil ou par un ajout encore en file) reste en fin
+        // de liste au lieu de disparaître de l'écran ; le back refusera la
+        // liste incomplète et la messe sera rechargée (revue de la PR).
         const byId = new Map(mass.parts.map((part) => [part.id, part]));
-        const parts = partIds.flatMap((id, index) => {
+        const sent = new Set(partIds);
+        const ordered = partIds.flatMap((id) => {
           const part = byId.get(id);
 
-          return part ? [{ ...part, position: index + 1 }] : [];
+          return part ? [part] : [];
         });
+        const parts = [
+          ...ordered,
+          ...mass.parts.filter((part) => !sent.has(part.id)),
+        ].map((part, index) => ({ ...part, position: index + 1 }));
 
         return { ...mass, parts };
       });
