@@ -71,6 +71,26 @@ export function saveLyricsStep(step: number): void {
   listeners.forEach((listener) => listener());
 }
 
+// Oublie le cran choisi dans ce navigateur : retour à la taille de la maquette
+// (cran 0), sans choix. Sert quand un autre compte se connecte sur ce
+// navigateur (KAN-103).
+export function clearLyricsStep(): void {
+  const changed = readChosenLyricsStep() !== null;
+
+  memoryStep = 0;
+  memoryChosen = false;
+
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Stockage indisponible : la copie en mémoire suffit.
+  }
+
+  if (changed) {
+    listeners.forEach((listener) => listener());
+  }
+}
+
 // Abonnement aux changements de cran (`useSyncExternalStore`).
 export function subscribeLyricsStep(listener: () => void): () => void {
   listeners.add(listener);

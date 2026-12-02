@@ -23,14 +23,12 @@ export function ProfileSection({
   // Identifiant unique sans espaces : `aria-labelledby` découpe sa valeur sur
   // les espaces (« Vie de la chorale » ne doit pas servir d'identifiant).
   const id = useId();
-  const descriptionId = useId();
 
+  // La phrase suit le titre dans le document : un lecteur d'écran la lit dans
+  // l'ordre. Pas d'`aria-describedby` sur la section, que les lecteurs
+  // d'écran annoncent mal (revue de la PR).
   return (
-    <section
-      aria-labelledby={id}
-      aria-describedby={description ? descriptionId : undefined}
-      className="space-y-3 lg:space-y-0"
-    >
+    <section aria-labelledby={id} className="space-y-3 lg:space-y-0">
       <h2
         id={id}
         className={cn(
@@ -41,10 +39,7 @@ export function ProfileSection({
         {title}
       </h2>
       {description ? (
-        <p
-          id={descriptionId}
-          className="px-2 text-muted-foreground lg:border-x lg:bg-card lg:px-6 lg:pb-4"
-        >
+        <p className="px-2 text-muted-foreground lg:border-x lg:bg-card lg:px-6 lg:pb-4">
           {description}
         </p>
       ) : null}

@@ -1299,6 +1299,12 @@ les cartes du Profil.
   compte, jamais au cache. Un envoi en échec ne repart donc pas en boucle (le cache relu remettrait sinon l'ancienne
   valeur), et le rendu intermédiaire qui précède l'application d'une valeur du compte ne la renvoie pas. Un changement
   d'apparence de l'appareil, en mode « système », n'est pas envoyé.
+- **Appareil partagé** (revue de la PR) : le navigateur retient le compte à qui appartiennent ses choix (clé
+  `kantica-preferences-owner`, `preferences-owner.ts`), rangé à la première lecture de chaque connexion. Quand un autre
+  compte se connecte, ses valeurs s'appliquent ; celles qu'il n'a pas ne sont pas prises dans le navigateur mais oubliées
+  (thème « système », `clearLyricsStep`) : les choix de la personne précédente ne partent jamais à son compte, même au
+  rechargement suivant. Sans clé (avant KAN-103), les choix du navigateur sont repris par le premier compte connecté. Rien
+  ne se synchronise tant que le compte connecté n'est pas lu.
 - **Répertoire** (`SongsList`, `useSongListColumns`) : la liste attend les préférences (« Chargement du répertoire… »)
   plutôt que de changer de colonnes sous les yeux ; auteur et catégories si elles n'ont pas pu être lues. Mobile : sous le
   titre, les informations choisies dans l'ordre des colonnes (« John Francis Wade · ● Noël · Messe des anges · Cote 041 ·
@@ -1317,7 +1323,9 @@ les cartes du Profil.
   - à 1440 px en clair et en sombre : première visite avec un thème et un cran choisis dans le navigateur (deux PATCH ;
     en base, ces deux clés seulement) ; première visite sans rien de choisi (aucun PATCH, le compte reste à null, y compris
     quand l'apparence émulée de l'appareil change), puis « A+ » et l'interrupteur (un PATCH chacun) ; valeurs du compte
-    sur un navigateur sans rien de choisi, comme un nouvel appareil (thème et cran appliqués, aucun PATCH) ; valeurs
+    sur un navigateur sans rien de choisi, comme un nouvel appareil (thème et cran appliqués, aucun PATCH) ; choix d'un
+    autre compte dans le navigateur (propriétaire changé dans la page) avec un compte vide : aucun PATCH, thème remis à
+    « système », cran oublié, propriétaire mis à jour ; mêmes choix appartenant au compte : repris (deux PATCH) ; valeurs
     changées par l'API comme depuis un autre appareil puis rechargement (thème clair et cran +2 appliqués, aucun PATCH) ; quatre cases cochées dans la même tâche (toutes enregistrées, avant la correction trois clics
     en perdaient un) ; échec forcé d'un PATCH (requête détournée dans la page) : une notification, case revenue à la valeur
     du compte, un seul envoi ; échec du thème : un seul envoi, aucune boucle ; « A+ » jusqu'à la borne (`aria-disabled`) ;

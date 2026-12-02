@@ -1,12 +1,18 @@
 import { useTheme } from 'next-themes';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
+import { useCurrentUser } from '@/features/auth';
 import {
+  clearLyricsStep,
   readChosenLyricsStep,
   saveLyricsStep,
   subscribeLyricsStep,
 } from '@/lib/lyrics-size';
 
+import {
+  mayAdoptLocalPreferences,
+  savePreferencesOwner,
+} from '../preferences-owner';
 import { usePreferences } from './use-preferences';
 import { useSyncedPreference } from './use-synced-preference';
 import { useUpdatePreferences } from './use-update-preferences';
@@ -20,9 +26,13 @@ type Theme = 'light' | 'dark';
 // nouvelle connexion). Ensuite, chaque choix fait dans ce navigateur (barre
 // latérale, Profil, fiche d'un chant, « Préférences ») part au compte. Le
 // thème « système » (rien de choisi) n'est jamais envoyé : un changement de
-// l'appareil ne passe pas pour un choix.
+// l'appareil ne passe pas pour un choix. Les choix laissés par un autre compte
+// (appareil partagé) ne sont pas repris mais oubliés : le navigateur retient le
+// compte à qui ils appartiennent (`preferences-owner.ts`).
 export function usePreferencesSync() {
   const { data } = usePreferences();
+  const { data: user } = useCurrentUser();
+  const userId = user?.id;
   const { mutate } = useUpdatePreferences();
   const { theme: chosenTheme, setTheme } = useTheme();
   const lyricsStep = useSyncExternalStore(
@@ -40,12 +50,38 @@ export function usePreferencesSync() {
     (value: number) => mutate({ lyrics_size: value }),
     [mutate],
   );
+  const resetTheme = useCallback(() => setTheme('system'), [setTheme]);
 
-  useSyncedPreference(data?.theme, theme, setTheme, sendTheme);
-  useSyncedPreference(
-    data?.lyrics_size,
-    lyricsStep,
-    saveLyricsStep,
-    sendLyricsStep,
+  // Lu à la première lecture des préférences, avant que le compte connecté ne
+  // soit retenu comme propriétaire (effet suivant, même passage). Rien ne se
+  // synchronise tant que ce compte n'est pas connu : un choix du navigateur
+  // serait sinon oublié à tort.
+  const mayAdoptLocal = useCallback(
+    () => userId !== undefined && mayAdoptLocalPreferences(userId),
+    [userId],
   );
+  const loaded = data !== undefined && userId !== undefined;
+
+  useSyncedPreference({
+    account: loaded ? data.theme : undefined,
+    local: theme,
+    apply: setTheme,
+    send: sendTheme,
+    reset: resetTheme,
+    mayAdoptLocal,
+  });
+  useSyncedPreference({
+    account: loaded ? data.lyrics_size : undefined,
+    local: lyricsStep,
+    apply: saveLyricsStep,
+    send: sendLyricsStep,
+    reset: clearLyricsStep,
+    mayAdoptLocal,
+  });
+
+  useEffect(() => {
+    if (loaded) {
+      savePreferencesOwner(userId);
+    }
+  }, [loaded, userId]);
 }
