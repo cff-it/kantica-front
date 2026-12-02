@@ -17,15 +17,18 @@ type MassPartEditorProps = {
 // Libellé et texte d'un élément de la messe (KAN-107) : le libellé de tout
 // élément, et le texte d'un élément qui en porte (prière, annonce, lecture… ;
 // un chant récité comme le Credo). « Enregistrer » n'envoie que ce qui a
-// changé ; un texte vidé est retiré. À monter avec une clé qui change avec les
-// valeurs enregistrées (`MassPartDetails`) : les champs repartent de la
-// réponse du back.
+// changé ; un texte vidé (ou fait de seuls espaces et retours à la ligne) est
+// retiré. Libellé et texte sont comparés et envoyés sans les blancs autour,
+// comme le back les range (revue de la PR). À monter avec une clé qui change
+// avec les valeurs enregistrées (`MassPartDetails`) : les champs repartent de
+// la réponse du back.
 export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
   const update = useUpdateMassPart(massUuid);
   const [label, setLabel] = useState(part.label);
   const [text, setText] = useState(part.text ?? '');
+  const trimmedText = text.trim();
   const labelChanged = label.trim() !== part.label;
-  const textChanged = part.allows_text && text !== (part.text ?? '');
+  const textChanged = part.allows_text && trimmedText !== (part.text ?? '');
   const labelError = label.trim() === '' ? 'Le libellé est obligatoire.' : undefined;
 
   const save = () => {
@@ -40,7 +43,7 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
     }
 
     if (textChanged) {
-      input.text = text;
+      input.text = trimmedText === '' ? null : trimmedText;
     }
 
     update.mutate(

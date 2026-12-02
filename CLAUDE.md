@@ -2031,8 +2031,8 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   `features/songs`, seulement pour un élément qui accepte un chant) ; « Dimanche seulement » ; « Avec un chant (refrain) »
   pour un élément non chanté, « Peut aussi être récité (texte) » pour un chant ; « Retirer ». « Ajouter un élément » (50 au
   plus) et « Enregistrer la structure » (collé au-dessus de la barre d'onglets sous `lg`). Garde des saisies non enregistrées.
-  Le formulaire ne s'ouvre que sur une structure relue à l'ouverture (`MassStructureLoader`, `refetchOnMount: 'always'`,
-  `isFetchedAfterMount`) : l'envoi est complet. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
+  Le formulaire ne s'ouvre que sur une structure relue à l'ouverture (`MassStructureLoader`, `useMassStructure` avec
+  `fresh`, soit `refetchOnMount: 'always'`, puis `isFetchedAfterMount`) : l'envoi est complet. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
   casse ni accents comme le back) ; une 422 sur un libellé est posée sous le champ, une autre (élément retiré entre-temps) part
   en notification. Corps du `PUT` : `toStructureInput` (ce qu'accepte un élément ramené à son type, catégorie envoyée
   seulement s'il accepte un chant).
@@ -2041,11 +2041,13 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   (`useSetMassPartOrder`, mise à jour optimiste, retour en arrière sur un échec). Chaque carte s'ouvre (accordéon sous `lg`,
   panneau de droite dès `lg`) sur le détail de l'élément (`MassPartDetails`) : pour un élément qui accepte un chant, le chant et
   l'ordre de ses strophes, ou « Choisir un chant » ; puis, pour tout élément, son libellé et son texte s'il en porte
-  (`MassPartEditor` : « Enregistrer l'élément » n'envoie que ce qui a changé, un texte vidé est retiré) et « Retirer
+  (`MassPartEditor` : « Enregistrer l'élément » n'envoie que ce qui a changé, libellé et texte sans les blancs autour, comme le
+  back les range ; un texte vidé, ou fait de seuls blancs, est retiré) et « Retirer
   l'élément » (confirmation, `RemoveMassPartDialog` : il part avec son chant et son texte, la structure ne change pas). Sous
   `lg`, toucher un élément vide l'ouvre (le choix du chant est dans le détail), au lieu d'ouvrir directement le choix.
   « Ajouter un élément » sous la liste (`AddMassPartDialog`) : un élément de la structure ou un nouvel élément (libellé et
-  type), ajouté en dernier, puis montré. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
+  type), ajouté en dernier, puis montré. La boîte, montée avec la composition, ne lit la structure qu'à son ouverture
+  (`useMassStructure({ enabled: open })`, revue de la PR) : ouvrir une messe ne la demande pas. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
   ou « aucun texte saisi ». « N / M chants » (`getReadyPartsLabel`, `getSongsCountLabel`) compte les éléments qui acceptent un
   chant, dans l'en-tête de la modification comme dans la colonne « Chants » de la liste (le back compte de même). Hooks
   `useAddMassPart`, `useUpdateMassPart`, `useRemoveMassPart`, `useSetMassPartOrder` (`use-mass-parts.ts`), dans la même file que

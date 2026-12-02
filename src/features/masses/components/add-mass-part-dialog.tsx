@@ -41,7 +41,7 @@ export function AddMassPartDialog({
   onOpenChange,
   onAdded,
 }: AddMassPartDialogProps) {
-  const structure = useMassStructure();
+  const structure = useMassStructure({ enabled: open });
   const add = useAddMassPart(massUuid);
   const ids = useId();
   const [choice, setChoice] = useState<string>(NEW);

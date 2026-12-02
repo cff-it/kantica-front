@@ -17,7 +17,7 @@ type MassStructureLoaderProps = {
 // l'envoi est complet. Une fois ouvert, il n'est plus démonté par un
 // rechargement.
 export function MassStructureLoader({ children }: MassStructureLoaderProps) {
-  const structure = useMassStructure();
+  const structure = useMassStructure({ fresh: true });
   const categories = useSongCategories();
   const failed = structure.isError || categories.isError;
 
