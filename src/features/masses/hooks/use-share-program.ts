@@ -1,12 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { copyText } from '@/lib/clipboard';
 import { getPublicMassPath } from '@/lib/paths';
 
-import { publishMass } from '../api/publish-mass';
-import { massKeys } from '../keys';
 import type { MassProgram } from '../types';
 
 // Sur un téléphone, la feuille de partage du système (messagerie, mail…) ; sur
@@ -16,18 +12,6 @@ function canShareNatively(): boolean {
     typeof navigator.share === 'function' &&
     window.matchMedia('(pointer: coarse)').matches
   );
-}
-
-function getShareErrorMessage(error: unknown): string {
-  if (isNotFoundError(error)) {
-    return "Cette messe n'existe plus.";
-  }
-
-  if (isForbiddenError(error)) {
-    return "Vous n'avez pas le droit de partager ce programme.";
-  }
-
-  return 'Impossible de partager le programme. Réessayez.';
 }
 
 async function copyLink(url: string) {
@@ -69,43 +53,21 @@ async function shareLink(url: string, title: string) {
   await copyLink(url);
 }
 
-// Partage du programme (KAN-11) : la messe est publiée (lien public, le même à
-// chaque partage), puis le lien part dans la feuille de partage du téléphone,
-// ou est copié. Quand la messe est déjà partagée (`share_token` du programme,
-// rechargé à chaque ouverture de l'écran et au retour sur la fenêtre), aucune
-// requête : le partage part du geste lui-même, ce qu'exige iOS. Toasts posés
-// ici : ils s'affichent même si l'écran est quitté pendant la requête.
+// Partage du programme (KAN-11) : depuis KAN-110, le lien d'un programme prêt
+// ou terminé part dans la feuille de partage du téléphone, ou est copié. Le
+// jeton (`share_token` du programme, rechargé à chaque ouverture de l'écran et
+// au retour sur la fenêtre) est déjà là : aucune requête, le partage part du
+// geste lui-même, ce qu'exige iOS. Un brouillon n'a pas de lien : une
+// notification dit de le marquer comme prêt.
 export function useShareProgram(program: MassProgram) {
-  const queryClient = useQueryClient();
-  const publish = useMutation({
-    mutationFn: () => publishMass(program.id),
-    networkMode: 'always',
-    onSuccess: (share) => {
-      queryClient.setQueryData<MassProgram>(
-        massKeys.program(program.id),
-        (current) => current && { ...current, share_token: share.share_token },
-      );
-    },
-  });
-
-  const share = async () => {
-    if (publish.isPending) {
-      return;
-    }
-
-    let token = program.share_token;
+  return async () => {
+    const token = program.status === 'draft' ? null : program.share_token;
 
     if (!token) {
-      try {
-        token = (await publish.mutateAsync()).share_token;
-      } catch (error) {
-        toast.error(getShareErrorMessage(error));
+      toast('Ce programme est un brouillon.', {
+        description: 'Marquez-le comme prêt pour partager son lien.',
+      });
 
-        return;
-      }
-    }
-
-    if (!token) {
       return;
     }
 
@@ -113,6 +75,4 @@ export function useShareProgram(program: MassProgram) {
 
     await shareLink(url, `Programme · ${program.liturgical_name ?? 'Messe'}`);
   };
-
-  return { share, pending: publish.isPending };
 }

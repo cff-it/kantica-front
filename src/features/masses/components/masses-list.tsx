@@ -12,6 +12,7 @@ import { DuplicateMassButton } from './duplicate-mass-button';
 import { DuplicateMassDialog } from './duplicate-mass-dialog';
 import { MassBadges } from './mass-badges';
 import { MassDateBlock } from './mass-date-block';
+import { MassStatusBadge } from './mass-status-badge';
 import { SeasonBadge } from './season-badge';
 
 // Valeur affichée quand une colonne n'a rien (messe créée avant KAN-21).
@@ -32,7 +33,7 @@ type MassesLayoutProps = MassesListProps & {
 // Mise en page mobile (sous `lg`, maquette mobile 01-Liste-messes) : une carte
 // par messe, bloc date à gauche, nom en Cormorant Garamond (chiffres alignés,
 // `lining-nums` : « 33e » et non les chiffres elzéviriens de la police, comme
-// sur les maquettes), badges du temps et du cycle. Toute la carte ouvre la composition de la messe ; l'icône de
+// sur les maquettes), badges du statut du programme (KAN-110), du temps et du cycle. Toute la carte ouvre la composition de la messe ; l'icône de
 // duplication (KAN-24), à droite, est un bouton posé sur la carte, à côté du lien et non dedans.
 function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
   return (
@@ -64,7 +65,7 @@ function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
 }
 
 // Mise en page web (dès `lg`, maquette web 01-Liste-messes) : colonnes Date,
-// Nom liturgique, Temps, Cycle et Chants, puis « Composer », qui ouvre la
+// Nom liturgique, Statut (KAN-110), Temps, Cycle et Chants, puis « Composer », qui ouvre la
 // composition, et l'icône de duplication (KAN-24). Dès `xl`, les colonnes
 // prennent les largeurs de la maquette (relevées à 1440 px) ; en dessous, les
 // marges se resserrent et le nom passe à la ligne entre les mots, pour que le
@@ -80,6 +81,9 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
             </th>
             <th scope="col" className="min-w-32 px-3 py-3.5 xl:px-5">
               Nom liturgique
+            </th>
+            <th scope="col" className="px-3 py-3.5 xl:px-5">
+              Statut
             </th>
             <th scope="col" className="px-3 py-3.5 xl:w-47 xl:px-5">
               Temps
@@ -106,6 +110,9 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
                 </td>
                 <td className="px-3 py-3 font-heading text-[21px] leading-tight font-semibold wrap-break-word lining-nums xl:px-5">
                   {name}
+                </td>
+                <td className="px-3 py-3 xl:px-5">
+                  <MassStatusBadge status={mass.status} />
                 </td>
                 <td className="px-3 py-3 xl:px-5">
                   <SeasonBadge season={mass.liturgical_season} />

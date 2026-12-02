@@ -1,4 +1,4 @@
-import { LoaderCircle, Share } from 'lucide-react';
+import { Share } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
@@ -13,15 +13,16 @@ type ShareProgramButtonProps = {
   variant: 'web' | 'mobile';
 };
 
-// Partage du programme (KAN-11) : publie la messe puis partage ou copie son
-// lien public (`useShareProgram`). Le bouton tourne pendant la publication.
+// Partage du programme (KAN-11, KAN-110) : partage ou copie le lien public d'un
+// programme prêt ou terminé (`useShareProgram`). Pour un brouillon, le bouton
+// est grisé (`aria-disabled` : il garde le focus du clavier) et un appui dit de
+// marquer le programme comme prêt.
 export function ShareProgramButton({ program, variant }: ShareProgramButtonProps) {
-  const { share, pending } = useShareProgram(program);
-  const icon = pending ? (
-    <LoaderCircle aria-hidden className="size-5 animate-spin" />
-  ) : (
-    <Share aria-hidden className={variant === 'web' ? 'size-5' : 'size-6'} />
-  );
+  const share = useShareProgram(program);
+  const draft = program.status === 'draft';
+  const hint = draft
+    ? 'Brouillon : marquez le programme comme prêt pour le partager'
+    : undefined;
 
   if (variant === 'mobile') {
     return (
@@ -30,12 +31,12 @@ export function ShareProgramButton({ program, variant }: ShareProgramButtonProps
         variant="ghost"
         size="icon"
         aria-label="Partager le programme"
-        aria-busy={pending || undefined}
-        disabled={pending}
+        aria-disabled={draft || undefined}
+        title={hint}
         onClick={() => void share()}
-        className="size-11 rounded-full"
+        className="size-11 rounded-full aria-disabled:opacity-50"
       >
-        {icon}
+        <Share aria-hidden className="size-6" />
       </Button>
     );
   }
@@ -44,12 +45,12 @@ export function ShareProgramButton({ program, variant }: ShareProgramButtonProps
     <Button
       type="button"
       variant="outline"
-      aria-busy={pending || undefined}
-      disabled={pending}
+      aria-disabled={draft || undefined}
+      title={hint}
       onClick={() => void share()}
-      className="h-11 gap-2 rounded-xl px-5 text-base font-semibold text-link"
+      className="h-11 gap-2 rounded-xl px-5 text-base font-semibold text-link aria-disabled:opacity-50"
     >
-      {icon}
+      <Share aria-hidden className="size-5" />
       Partager le programme
     </Button>
   );

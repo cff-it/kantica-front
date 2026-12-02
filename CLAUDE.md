@@ -2040,6 +2040,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
+- **Depuis KAN-110** (voir « Statuts du programme ») : plus de publication ; « Partager » ne fait que partager ou copier le lien
+  d'un programme prêt ou terminé, sans requête, et il est grisé pour un brouillon. Le paragraphe suivant décrit KAN-11.
 - **Partager le programme** (KAN-11, `ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
   « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. La messe est publiée (`POST
   /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête ; le programme est rechargé à chaque
@@ -2060,6 +2062,36 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   rien d'enregistré sur le poste), bouton en chargement pendant la génération, 422 d'une messe vide en toast, « Prévisualiser le
   programme » de la composition en web et en mobile (dernière partie visible au-dessus de la barre). **Non vérifié** : un compte
   membre ou secrétaire à l'écran (droits couverts par les tests du back), le hors-ligne, un lecteur d'écran réel.
+
+## Statuts du programme (KAN-110)
+
+Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme d'une messe est **Brouillon, Prêt ou Terminé**.
+
+- **Back** : `status` (`MassStatus` : `draft`, `ready`, `done`) dans `MassResource` (liste, composition) et dans le programme
+  (`MassProgram`, avec `share_token`, `null` pour un brouillon) ; `PUT /api/masses/{id}/status` avec `{status: "draft" |
+  "ready"}` (`setMassStatus`, réponse `MassShare` : `id`, `status`, `share_token`). « Terminé » est calculé par le back : un
+  programme prêt l'est le lendemain de la messe ; un brouillon reste un brouillon. Une nouvelle messe et une copie sont des
+  brouillons. `is_public` a disparu (type `Mass`), `publishMass` et `POST /publish` aussi.
+- **Badge** `MassStatusBadge` (« Brouillon » sur `warning`, « Prêt » sur `success-soft`, « Terminé » en gris, `secondary` en
+  sombre ; « Statut : » pour les lecteurs d'écran ; `statuses.ts`) : premier badge des cartes de la liste sous `lg`, colonne
+  « Statut » du tableau dès `lg`, ligne des badges de la composition, à côté de la date du programme.
+- **Changement de statut** `MassStatusButton` (`useSetMassStatus`) : « Marquer comme prêt » pour un brouillon, « Repasser en
+  brouillon » sinon ; dans la composition (à gauche de « Prévisualiser le programme » dès `lg`, sous l'animation en mobile) et
+  dans le programme (à gauche de « Partager le programme » dès `lg`, sous la date en mobile). Ouvert à toute personne qui peut
+  modifier la messe (décision du cadrage). Pendant l'envoi, `aria-disabled` et un indicateur de chargement. Le programme en
+  cache reçoit aussitôt statut et jeton, puis `massKeys.all` est rechargé. Notifications : « Programme prêt : il est lisible par
+  son lien. », « Programme repassé en brouillon : son lien ne mène plus nulle part. », « Programme terminé : il reste lisible
+  par son lien. » ; échecs 404, 403 et autres en notification.
+- **Partager** (`useShareProgram`) : partage ou copie le lien d'un programme prêt ou terminé, sans requête (la feuille de partage
+  native d'iOS s'ouvre donc dès le premier partage, ce que la publication de KAN-11 empêchait). Pour un brouillon, le bouton
+  est grisé (`aria-disabled`, il garde le focus ; info-bulle) et un appui ouvre « Ce programme est un brouillon. Marquez-le
+  comme prêt pour partager son lien. ».
+- **Vérifié contre le vrai back** (branches `feature/kan-110-statuts`, base de dev migrée, compte admin) à 1440 px en sombre
+  et en clair et à 390 px en sombre : colonne « Statut » (messes à venir en brouillon, passées terminées), cartes mobiles,
+  « Marquer comme prêt » depuis la composition (notification, badge « Prêt », bouton inversé), programme avec « Partager »
+  actif, « Repasser en brouillon » depuis le programme (« Partager » grisé avec son info-bulle, notification au clic), aucun
+  défilement horizontal à 390 px. La messe d'essai est revenue en brouillon, son état d'avant. **Non vérifié** : un vrai partage
+  natif sur un téléphone, un lecteur d'écran réel.
 
 ## Programme public d'une messe
 
@@ -2556,3 +2588,6 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      filtres actifs en pastilles, filtres dans l'adresse ; aussi dans le choix d'un chant (voir « Filtres du répertoire »)
    - [x] KAN-103 : écran « Préférences » (informations de la liste du répertoire, thème, taille du texte), suivies par le
      compte ; « Modifier ma fiche » dans le Profil (voir « Préférences »)
+8. Lot 6 (messes v2)
+   - [x] KAN-110 : statuts du programme Brouillon, Prêt, Terminé (badge, changement de statut, partage d'un programme prêt ;
+     voir « Statuts du programme »)
