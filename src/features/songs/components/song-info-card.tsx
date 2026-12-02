@@ -3,10 +3,13 @@ import { useId } from 'react';
 import { FormField } from '@/components/common/form-field';
 
 import { useSongForm } from '../hooks/use-song-form';
+import type { Song } from '../types';
 import { SongAliasesField } from './song-aliases-field';
 import { SongCategoriesField } from './song-categories-field';
 import { SongLibrettiField } from './song-libretti-field';
+import { SongLinksField } from './song-links-field';
 import { SongMassSettingField } from './song-mass-setting-field';
+import { SongScoresField } from './song-scores-field';
 
 // Champs Titre, Auteur et Cote (maquette 03-Repertoire-et-voix, « Édition
 // cantique »). Deux mises en page, une seule bascule (`lg`) :
@@ -15,8 +18,15 @@ import { SongMassSettingField } from './song-mass-setting-field';
 // Sous le titre, les noms usuels (KAN-98, `SongAliasesField`). Puis les
 // catégories (KAN-95, `SongCategoriesField`), rangées par famille, et
 // la page du chant dans chaque livret (KAN-96, `SongLibrettiField`) et sa messe
-// chantée (KAN-99, `SongMassSettingField`).
-export function SongInfoCard() {
+// chantée (KAN-99, `SongMassSettingField`). Enfin les liens (KAN-100,
+// `SongLinksField`, enregistrés avec le chant) et les partitions
+// (`SongScoresField`, envoyées aussitôt ; pour un chant déjà enregistré).
+type SongInfoCardProps = {
+  // Chant modifié ; absent pour un nouveau chant.
+  song?: Song;
+};
+
+export function SongInfoCard({ song }: SongInfoCardProps) {
   const titleId = useId();
   const {
     register,
@@ -64,6 +74,8 @@ export function SongInfoCard() {
         <SongCategoriesField />
         <SongLibrettiField />
         <SongMassSettingField />
+        <SongLinksField />
+        <SongScoresField songId={song?.id} scores={song?.scores ?? []} />
       </div>
     </section>
   );
