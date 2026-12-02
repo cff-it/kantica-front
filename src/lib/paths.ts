@@ -27,14 +27,20 @@ export const paths = {
   // Modification d'un chant (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
-  // Composition d'une messe (KAN-7, KAN-17) : ouverte par « Créer et
-  // composer », « Composer » et les cartes de la liste des messes (KAN-21).
-  mass: '/masses/:id',
-  // Programme d'une messe (KAN-5) et son PPTX (KAN-19) : ouvert par
-  // « Prévisualiser le programme » de la composition.
-  massProgram: '/masses/:id/program',
-  // Programme public d'une messe (KAN-11), sans connexion : le lien de partage
-  // (jeton de 32 caractères), puis les paroles d'un cantique.
+  // Programme d'une messe en lecture (KAN-105), avec ou sans connexion : ouvert
+  // par une ligne de la liste des messes, c'est aussi le lien partagé. `:uuid`
+  // est l'UUID de la messe (son numéro ne sert plus dans aucune adresse).
+  mass: '/masses/:uuid',
+  // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17) et aperçu
+  // du programme avec son PPTX (KAN-5, KAN-19), ouverte par « Modifier ».
+  massEdit: '/masses/:uuid/edit',
+  // Paroles d'un chant du programme (KAN-11), avec ou sans connexion.
+  massLyrics: '/masses/:uuid/parts/:partId',
+  // Ancienne adresse de l'aperçu du programme (KAN-5) : renvoie à l'aperçu de
+  // la modification.
+  massProgram: '/masses/:uuid/program',
+  // Anciens liens de partage (KAN-11, jeton de 32 caractères), déjà envoyés :
+  // ils renvoient à la nouvelle adresse de la messe (KAN-105).
   publicMass: '/public/masses/:token',
   publicMassLyrics: '/public/masses/:token/parts/:partId',
   rankings: '/rankings',
@@ -78,26 +84,29 @@ export function getSongEditPath(id: number): string {
   return `${getSongPath(id)}/edit`;
 }
 
-// Chemin de la composition d'une messe (`paths.mass` est le motif de la route).
-export function getMassPath(id: number): string {
-  return `${paths.masses}/${id}`;
+// Chemin du programme d'une messe en lecture (`paths.mass` est le motif) :
+// c'est aussi le lien partagé (KAN-105).
+export function getMassPath(uuid: string): string {
+  return `${paths.masses}/${uuid}`;
 }
 
-// Chemin du programme d'une messe (`paths.massProgram` est le motif).
-export function getMassProgramPath(id: number): string {
-  return `${getMassPath(id)}/program`;
+// Vue de la modification d'une messe : la composition, ou l'aperçu du
+// programme (`?view=preview`).
+export type MassEditView = 'composition' | 'preview';
+
+// Chemin de la modification d'une messe (`paths.massEdit` est le motif).
+export function getMassEditPath(
+  uuid: string,
+  view: MassEditView = 'composition',
+): string {
+  const path = `${getMassPath(uuid)}/edit`;
+
+  return view === 'preview' ? `${path}?view=preview` : path;
 }
 
-// Chemin du programme public d'une messe (`paths.publicMass` est le motif) :
-// c'est le lien de partage. Le jeton est encodé : un lien trafiqué (« / »,
-// « ? ») ne change jamais la route (revue de la PR).
-export function getPublicMassPath(token: string): string {
-  return `/public/masses/${encodeURIComponent(token)}`;
-}
-
-// Chemin des paroles d'un cantique du programme public.
-export function getPublicMassLyricsPath(token: string, partId: number): string {
-  return `${getPublicMassPath(token)}/parts/${partId}`;
+// Chemin des paroles d'un chant du programme (`paths.massLyrics` est le motif).
+export function getMassLyricsPath(uuid: string, partId: number): string {
+  return `${getMassPath(uuid)}/parts/${partId}`;
 }
 
 // Chemin de la fiche d'un membre (`paths.member` est le motif de la route).

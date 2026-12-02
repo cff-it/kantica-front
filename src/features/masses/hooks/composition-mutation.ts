@@ -10,10 +10,10 @@ import type { MassComposition } from '../types';
 // - chaque réponse est la messe composée, mais seule celle du dernier envoi
 //   remplace le cache : une réponse plus ancienne ferait revenir l'écran en
 //   arrière, en effaçant un changement optimiste encore en route.
-export function getCompositionMutationOptions(massId: number) {
+export function getCompositionMutationOptions(massUuid: string) {
   return {
-    mutationKey: massKeys.composition(massId),
-    scope: { id: `mass-composition-${massId}` },
+    mutationKey: massKeys.composition(massUuid),
+    scope: { id: `mass-composition-${massUuid}` },
     networkMode: 'always' as const,
   };
 }
@@ -22,10 +22,10 @@ export function getCompositionMutationOptions(massId: number) {
 // cours : `1` veut dire « aucun autre envoi après elle ».
 export function isLastCompositionMutation(
   queryClient: QueryClient,
-  massId: number,
+  massUuid: string,
 ): boolean {
   return (
-    queryClient.isMutating({ mutationKey: massKeys.composition(massId) }) <= 1
+    queryClient.isMutating({ mutationKey: massKeys.composition(massUuid) }) <= 1
   );
 }
 
@@ -35,24 +35,24 @@ export function isLastCompositionMutation(
 // (revue de la PR).
 export function reloadAfterCompositionError(
   queryClient: QueryClient,
-  massId: number,
+  massUuid: string,
 ) {
-  if (isLastCompositionMutation(queryClient, massId)) {
-    void queryClient.invalidateQueries({ queryKey: massKeys.detail(massId) });
+  if (isLastCompositionMutation(queryClient, massUuid)) {
+    void queryClient.invalidateQueries({ queryKey: massKeys.detail(massUuid) });
   }
 }
 
 export function applyCompositionResponse(
   queryClient: QueryClient,
-  massId: number,
+  massUuid: string,
   mass: MassComposition,
 ) {
-  if (isLastCompositionMutation(queryClient, massId)) {
-    queryClient.setQueryData(massKeys.detail(massId), mass);
+  if (isLastCompositionMutation(queryClient, massUuid)) {
+    queryClient.setQueryData(massKeys.detail(massUuid), mass);
   }
 
   // La colonne « Chants » des listes change, et le programme (KAN-5) suit la
   // composition.
   void queryClient.invalidateQueries({ queryKey: massKeys.lists() });
-  void queryClient.invalidateQueries({ queryKey: massKeys.program(massId) });
+  void queryClient.invalidateQueries({ queryKey: massKeys.program(massUuid) });
 }

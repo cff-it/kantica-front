@@ -9,7 +9,7 @@ import { massKeys } from '../keys';
 import type { MassStatus } from '../types';
 
 type MassStatusButtonProps = {
-  massId: number;
+  massUuid: string;
   status: MassStatus;
   className?: string;
 };
@@ -21,13 +21,13 @@ type MassStatusButtonProps = {
 // (`useIsMutating`) : la composition monte un bouton par mise en page, et les
 // deux le partagent (revue de la PR).
 export function MassStatusButton({
-  massId,
+  massUuid,
   status,
   className,
 }: MassStatusButtonProps) {
-  const { mutate } = useSetMassStatus(massId);
+  const { mutate } = useSetMassStatus(massUuid);
   const isPending =
-    useIsMutating({ mutationKey: massKeys.status(massId) }) > 0;
+    useIsMutating({ mutationKey: massKeys.status(massUuid) }) > 0;
   const draft = status === 'draft';
 
   return (

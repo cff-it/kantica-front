@@ -4,8 +4,8 @@ import { getValidationMessage } from '@/lib/form-errors';
 
 import type { MassOrderItem, MassPart } from './types';
 
-// Composition d'une messe (KAN-7, KAN-17) : identifiant de l'adresse, en-tête,
-// et ordre de chant des sections. Fonctions pures, sans état React.
+// Composition d'une messe (KAN-7, KAN-17) : en-tête et ordre de chant des
+// sections (l'adresse se lit dans `reading.ts`, KAN-105). Fonctions pures, sans état React.
 
 // Message d'un échec de la composition (choix, retrait, ordre de chant). 404 :
 // la messe ou la partie a disparu entre-temps (la messe est rechargée) ; 403 :
@@ -21,20 +21,10 @@ export function getCompositionErrorMessage(
   }
 
   if (isForbiddenError(error)) {
-    return "Vous n'avez pas le droit de composer cette messe.";
+    return "Vous n'avez pas le droit de modifier cette messe.";
   }
 
   return getValidationMessage(error, field) ?? fallback;
-}
-
-// Identifiant d'une messe lu dans l'adresse (`/masses/:id`) : un entier
-// positif, sinon `null` (« Messe introuvable », sans appel au back).
-export function parseMassId(value: string | undefined): number | null {
-  if (!value || !/^[1-9][0-9]{0,17}$/.test(value)) {
-    return null;
-  }
-
-  return Number(value);
 }
 
 const shortDateFormatter = new Intl.DateTimeFormat('fr-FR', {

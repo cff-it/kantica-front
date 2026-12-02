@@ -9,9 +9,9 @@ import type { MassPptxFile } from '../types';
 // PPTX d'une messe (KAN-19) : le back renvoie le fichier lui-même, lu en
 // `Blob` ; son nom vient de `Content-Disposition`. Une erreur (422 d'une messe
 // sans cantique) est relue en JSON pour en afficher le message.
-export async function downloadMassPptx(id: number): Promise<MassPptxFile> {
+export async function downloadMassPptx(uuid: string): Promise<MassPptxFile> {
   try {
-    const response = await apiClient.get<Blob>(`/masses/${id}/pptx`, {
+    const response = await apiClient.get<Blob>(`/masses/${uuid}/pptx`, {
       responseType: 'blob',
     });
 
@@ -19,7 +19,7 @@ export async function downloadMassPptx(id: number): Promise<MassPptxFile> {
       blob: response.data,
       filename:
         getFilenameFromDisposition(response.headers['content-disposition']) ??
-        `messe-${id}.pptx`,
+        'messe.pptx',
     };
   } catch (error) {
     throw await readBlobErrorBody(error);

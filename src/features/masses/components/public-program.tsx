@@ -1,20 +1,22 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { getPublicMassLyricsPath } from '@/lib/paths';
+import { getMassLyricsPath } from '@/lib/paths';
 
 import type { PublicMassPart } from '../types';
 
 type PublicProgramProps = {
-  token: string;
+  // UUID de la messe (KAN-105) : les liens « Paroles » en dépendent.
+  uuid: string;
   parts: PublicMassPart[];
 };
 
-// « Programme des chants » de la page publique (maquettes 06-Programme-
-// public) : une ligne par partie chantée (nom en capitales, titre du cantique
+// « Programme des chants » de la page de lecture (maquettes 06-Programme-
+// public), pour le public comme pour les membres (KAN-105) : une ligne par
+// partie chantée (nom en capitales, titre du cantique
 // en Cormorant Garamond) avec « Paroles › », qui ouvre les paroles dans l'ordre
 // de la messe. L'intitulé est dans la carte dès `lg`, au-dessus sous `lg`.
-export function PublicProgram({ token, parts }: PublicProgramProps) {
+export function PublicProgram({ uuid, parts }: PublicProgramProps) {
   return (
     <section aria-labelledby="public-program-title" className="mt-6.5 lg:mt-7">
       <h2
@@ -50,7 +52,7 @@ export function PublicProgram({ token, parts }: PublicProgramProps) {
                   </p>
                 </div>
                 <Link
-                  to={getPublicMassLyricsPath(token, part.id)}
+                  to={getMassLyricsPath(uuid, part.id)}
                   aria-label={`Paroles de ${part.title}`}
                   className="-mr-2 inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-base font-semibold text-link outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >

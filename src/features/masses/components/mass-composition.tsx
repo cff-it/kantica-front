@@ -11,10 +11,8 @@ import { getCompositionErrorMessage } from '../composition';
 import { useAssignMassSong } from '../hooks/use-assign-mass-song';
 import { useRemoveMassSong } from '../hooks/use-remove-mass-song';
 import type { MassComposition as MassCompositionData, MassPart } from '../types';
-import { MassCompositionHeader } from './mass-composition-header';
 import { MassPartDetails } from './mass-part-details';
 import { MassPartHeading } from './mass-part-heading';
-import { PreviewProgramBar } from './preview-program-link';
 import { RemoveMassSongDialog } from './remove-mass-song-dialog';
 
 type LayoutProps = {
@@ -72,7 +70,7 @@ function WebComposition({
           className="sticky top-6 rounded-3xl border bg-card p-7"
         >
           <MassPartDetails
-            massId={mass.id}
+            massUuid={mass.uuid}
             part={selected}
             index={selectedIndex}
             variant="panel"
@@ -96,9 +94,9 @@ function MobileComposition({
   onRemove,
 }: LayoutProps & { expandedId: number | null; onToggle: (id: number) => void }) {
   return (
-    // `pb-24` : la bande grise passe sous « Prévisualiser le programme », fixé en
-    // bas de l'écran, sans que la dernière partie soit cachée.
-    <div className="-mx-4 border-t bg-muted/50 px-4 pt-4 pb-24">
+    // Depuis KAN-105, l'aperçu du programme est un onglet de la modification :
+    // plus de barre fixée en bas de l'écran à laisser libre.
+    <div className="-mx-4 border-t bg-muted/50 px-4 pt-4 pb-6">
       <ul className="space-y-3">
         {mass.parts.map((part, index) => {
           const expanded = part.song !== null && part.id === expandedId;
@@ -131,7 +129,7 @@ function MobileComposition({
               {expanded ? (
                 <div id={panelId} className="px-4 pb-4">
                   <MassPartDetails
-                    massId={mass.id}
+                    massUuid={mass.uuid}
                     part={part}
                     index={index}
                     variant="card"
@@ -148,14 +146,15 @@ function MobileComposition({
   );
 }
 
-// Composition d'une messe (KAN-7 et KAN-17) : en-tête, parties dans l'ordre
-// liturgique, choix du cantique de chaque partie (`SongPickerDialog` du
-// répertoire), ordre de chant de ses sections, et retrait. Une seule des deux
+// Composition d'une messe (KAN-7 et KAN-17), onglet « Composition » de la
+// modification (KAN-105, `MassEdit`, qui porte l'en-tête) : parties dans
+// l'ordre liturgique, choix du chant de chaque partie (`SongPickerDialog` du
+// répertoire), ordre de chant de ses strophes, et retrait. Une seule des deux
 // mises en page est montée, selon la bascule `lg`.
 export function MassComposition({ mass }: { mass: MassCompositionData }) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
-  const assign = useAssignMassSong(mass.id);
-  const remove = useRemoveMassSong(mass.id);
+  const assign = useAssignMassSong(mass.uuid);
+  const remove = useRemoveMassSong(mass.uuid);
   const [selectedId, setSelectedId] = useState<number | null>(
     mass.parts[0]?.id ?? null,
   );
@@ -247,7 +246,6 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
 
   return (
     <>
-      <MassCompositionHeader mass={mass} />
       {isWeb ? (
         <WebComposition
           {...layoutProps}
@@ -255,16 +253,13 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
           onSelect={setSelectedId}
         />
       ) : (
-        <>
-          <MobileComposition
-            {...layoutProps}
-            expandedId={expandedId}
-            onToggle={(id) =>
-              setExpandedId((current) => (current === id ? null : id))
-            }
-          />
-          <PreviewProgramBar massId={mass.id} />
-        </>
+        <MobileComposition
+          {...layoutProps}
+          expandedId={expandedId}
+          onToggle={(id) =>
+            setExpandedId((current) => (current === id ? null : id))
+          }
+        />
       )}
       <SongPickerDialog
         open={pickerPart !== null}
@@ -273,9 +268,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
             setPickerPartId(null);
           }
         }}
-        description={
-          pickerPart ? `${pickerIndex + 1} · ${getPartName(pickerPart, pickerIndex)}` : ''
-        }
+        description={pickerPart ? getPartName(pickerPart, pickerIndex) : ''}
         currentSongId={pickerPart?.song?.id ?? null}
         pending={assign.isPending}
         onSelect={chooseSong}

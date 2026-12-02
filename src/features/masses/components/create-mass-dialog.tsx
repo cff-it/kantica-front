@@ -9,7 +9,7 @@ import {
   DialogContent,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { getMassPath } from '@/lib/paths';
+import { getMassEditPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 import type { Mass } from '../types';
@@ -29,12 +29,12 @@ const CONTENT_CLASS_NAME = cn(
 );
 
 // Bouton « Nouvelle messe » et fenêtre qu'il ouvre (KAN-21, tous les rôles).
-// Après la création, la fenêtre se ferme et la composition de la messe s'ouvre
-// (« Créer et composer »).
+// Après la création, la fenêtre se ferme et la modification de la messe s'ouvre
+// (« Créer et modifier », KAN-105 ; « Créer et composer » avant).
 //
 // Pendant l'envoi, la fenêtre ne se ferme pas (Échap, clic à côté, « Annuler »,
 // croix) : fermée, elle démonterait le formulaire, et la réponse se perdrait
-// (messe créée sans toast ni composition, erreurs invisibles). Relevé par la
+// (messe créée sans toast ni modification, erreurs invisibles). Relevé par la
 // revue de la PR. `busy` est posé par le formulaire dès l'envoi, avant sa
 // validation (asynchrone) : un Échap juste après Entrée est donc ignoré lui
 // aussi.
@@ -51,10 +51,10 @@ export function CreateMassDialog() {
     setOpen(next);
   };
 
-  const openComposition = (mass: Mass) => {
+  const openEdit = (mass: Mass) => {
     setBusy(false);
     setOpen(false);
-    void navigate(getMassPath(mass.id));
+    void navigate(getMassEditPath(mass.uuid));
   };
 
   return (
@@ -69,7 +69,7 @@ export function CreateMassDialog() {
         <CreateMassForm
           busy={busy}
           onBusyChange={setBusy}
-          onCreated={openComposition}
+          onCreated={openEdit}
         />
         <DialogClose asChild>
           <Button

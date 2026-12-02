@@ -4,10 +4,10 @@ import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 
 import { useShareProgram } from '../hooks/use-share-program';
-import type { MassProgram } from '../types';
+import type { ShareableProgram } from '../types';
 
 type ShareProgramButtonProps = {
-  program: MassProgram;
+  program: ShareableProgram;
   // Web : « Partager le programme » à contour, à gauche de « Générer le PPTX » ;
   // mobile : icône seule, à droite de la barre du haut (maquettes 04-
   // Previsualisation-PPTX).

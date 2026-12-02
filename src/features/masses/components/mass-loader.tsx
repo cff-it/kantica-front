@@ -8,7 +8,7 @@ import type { MassComposition } from '../types';
 import { MassNotFound } from './mass-not-found';
 
 type MassLoaderProps = {
-  id: number;
+  uuid: string;
   children: (mass: MassComposition) => ReactNode;
 };
 
@@ -17,8 +17,8 @@ type MassLoaderProps = {
 // messe affichée, un rechargement en arrière-plan qui échoue ne la retire pas,
 // sauf s'il répond 404 : la messe a été supprimée entre-temps (constaté en
 // retirant un cantique d'une messe supprimée ailleurs).
-export function MassLoader({ id, children }: MassLoaderProps) {
-  const mass = useMass(id);
+export function MassLoader({ uuid, children }: MassLoaderProps) {
+  const mass = useMass(uuid);
 
   if (mass.isError && isNotFoundError(mass.error)) {
     return <MassNotFound />;

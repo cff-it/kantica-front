@@ -32,21 +32,21 @@ function getAnimatorsErrorMessage(error: unknown): string {
 // `composition-mutation.ts`) ; le Top 3 de l'animation est rechargé. Les
 // toasts sont posés ici : ils s'affichent même si l'écran est quitté pendant
 // l'envoi.
-export function useSetMassAnimators(massId: number) {
+export function useSetMassAnimators(massUuid: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    ...getCompositionMutationOptions(massId),
-    mutationFn: (memberIds: number[]) => setMassAnimators(massId, memberIds),
+    ...getCompositionMutationOptions(massUuid),
+    mutationFn: (memberIds: number[]) => setMassAnimators(massUuid, memberIds),
     onSuccess: (mass) => {
-      applyCompositionResponse(queryClient, massId, mass);
+      applyCompositionResponse(queryClient, massUuid, mass);
       void queryClient.invalidateQueries({
         queryKey: attendanceKeys.rankings(),
       });
       toast.success('Animation enregistrée.');
     },
     onError: (error) => {
-      reloadAfterCompositionError(queryClient, massId);
+      reloadAfterCompositionError(queryClient, massUuid);
       toast.error(getAnimatorsErrorMessage(error));
     },
   });

@@ -1,0 +1,40 @@
+import { useSearchParams } from 'react-router';
+
+import type { MassEditView } from '@/lib/paths';
+
+import type { MassComposition as MassCompositionData } from '../types';
+import { MassComposition } from './mass-composition';
+import { MassEditHeader } from './mass-edit-header';
+import { MassProgramPreview } from './mass-program';
+import { MassProgramLoader } from './mass-program-loader';
+
+// Modification d'une messe (KAN-105, `/masses/:uuid/edit`) : l'en-tête, puis la
+// composition (KAN-7, KAN-17) ou l'aperçu du programme et son PPTX (KAN-5,
+// KAN-19), l'ancien écran « Programme » fusionné ici. La vue est dans l'adresse
+// (`?view=preview`) : l'ancienne adresse du programme y mène, et un
+// rechargement la garde. Changer de vue remplace l'entrée de l'historique : le
+// retour arrière quitte la modification.
+export function MassEdit({ mass }: { mass: MassCompositionData }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: MassEditView =
+    searchParams.get('view') === 'preview' ? 'preview' : 'composition';
+
+  const changeView = (next: MassEditView) => {
+    setSearchParams(next === 'preview' ? { view: 'preview' } : {}, {
+      replace: true,
+    });
+  };
+
+  return (
+    <>
+      <MassEditHeader mass={mass} view={view} onViewChange={changeView} />
+      {view === 'preview' ? (
+        <MassProgramLoader uuid={mass.uuid}>
+          {(program) => <MassProgramPreview program={program} />}
+        </MassProgramLoader>
+      ) : (
+        <MassComposition mass={mass} />
+      )}
+    </>
+  );
+}

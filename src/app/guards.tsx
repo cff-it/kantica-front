@@ -5,7 +5,8 @@ import { getPendingPath, paths } from '@/lib/paths';
 import { hasAnyRole } from '@/lib/roles';
 import type { Role } from '@/types';
 
-function FullScreenLoader() {
+// Chargement de l'utilisateur courant, plein écran : guards et `ReadingLayout`.
+export function FullScreenLoader() {
   return (
     <div
       role="status"

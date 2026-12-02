@@ -49,7 +49,7 @@ export function MassAnimators({ mass }: { mass: MassComposition }) {
           <MassAnimatorsDialog
             open={open}
             onOpenChange={setOpen}
-            massId={mass.id}
+            massUuid={mass.uuid}
             animators={animators}
           />
         </>

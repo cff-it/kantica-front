@@ -30,11 +30,12 @@ import {
   RolesPage,
 } from '@/features/members';
 import {
-  MassCompositionPage,
+  LegacyMassLinkPage,
+  MassEditPage,
   MassesListPage,
-  MassProgramPage,
-  PublicMassLyricsPage,
-  PublicMassPage,
+  MassLyricsPage,
+  MassPage,
+  MassProgramRedirectPage,
 } from '@/features/masses';
 import { PreferencesPage, ProfilePage } from '@/features/profile';
 import {
@@ -57,24 +58,43 @@ import {
 import { AppLayout } from './layouts/app-layout';
 import { AuthLayout } from './layouts/auth-layout';
 import { PublicLayout } from './layouts/public-layout';
+import { ReadingLayout } from './layouts/reading-layout';
 import { RootLayout } from './layouts/root-layout';
 
 // `handle.title` : titre de la page dans l'onglet, lu par `useRouteTitle` dans
 // les layouts (« Titre - Chorale Francophone de Faravohitra »).
 const routes: RouteObject[] = [
   {
-    // Programme public d'une messe (KAN-11) : ouvert par le lien de partage,
-    // avec ou sans compte (aucun guard).
+    // Anciens liens de partage d'un programme (KAN-11), déjà envoyés : ils
+    // mènent à la nouvelle adresse de la messe (KAN-105), sans connexion.
     element: <PublicLayout />,
     children: [
       {
         path: paths.publicMass,
-        element: <PublicMassPage />,
+        element: <LegacyMassLinkPage />,
         handle: { title: 'Programme' },
       },
       {
         path: paths.publicMassLyrics,
-        element: <PublicMassLyricsPage />,
+        element: <LegacyMassLinkPage />,
+        handle: { title: 'Paroles' },
+      },
+    ],
+  },
+  {
+    // Programme d'une messe en lecture et paroles de ses chants (KAN-105), avec
+    // ou sans connexion : dans l'application pour un compte actif, dans la mise
+    // en page publique sinon (aucun guard). C'est aussi le lien partagé.
+    element: <ReadingLayout />,
+    children: [
+      {
+        path: paths.mass,
+        element: <MassPage />,
+        handle: { title: 'Programme' },
+      },
+      {
+        path: paths.massLyrics,
+        element: <MassLyricsPage />,
         handle: { title: 'Paroles' },
       },
     ],
@@ -208,17 +228,18 @@ const routes: RouteObject[] = [
             handle: { title: 'Messes' },
           },
           {
-            // Composition d'une messe (KAN-7, KAN-17) : tous les rôles.
-            path: paths.mass,
-            element: <MassCompositionPage />,
-            handle: { title: 'Composition de la messe' },
+            // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17)
+            // et aperçu du programme avec son PPTX (KAN-5, KAN-19), pour tous
+            // les rôles.
+            path: paths.massEdit,
+            element: <MassEditPage />,
+            handle: { title: 'Modifier la messe' },
           },
           {
-            // Programme d'une messe et son PPTX (KAN-5, KAN-19), pour tous les
-            // rôles : ouvert par « Prévisualiser le programme ».
+            // Ancienne adresse du programme (KAN-5) : renvoie à l'aperçu de la
+            // modification.
             path: paths.massProgram,
-            element: <MassProgramPage />,
-            handle: { title: 'Programme de la messe' },
+            element: <MassProgramRedirectPage />,
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la

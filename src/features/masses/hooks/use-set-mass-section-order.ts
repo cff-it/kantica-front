@@ -16,14 +16,14 @@ import {
 // `composition-mutation.ts`). En cas d'échec, si aucun autre envoi ne suit,
 // l'écran revient à l'état d'avant et la messe est rechargée ; sinon, la
 // réponse du suivant fait foi.
-export function useSetMassSectionOrder(massId: number) {
+export function useSetMassSectionOrder(massUuid: string) {
   const queryClient = useQueryClient();
-  const detailKey = massKeys.detail(massId);
+  const detailKey = massKeys.detail(massUuid);
 
   return useMutation({
-    ...getCompositionMutationOptions(massId),
+    ...getCompositionMutationOptions(massUuid),
     mutationFn: (variables: SetMassSectionOrderVariables) =>
-      setMassSectionOrder(massId, variables),
+      setMassSectionOrder(massUuid, variables),
     onMutate: async ({ partId, items }) => {
       await queryClient.cancelQueries({ queryKey: detailKey });
       const previous = queryClient.getQueryData<MassComposition>(detailKey);
@@ -42,12 +42,12 @@ export function useSetMassSectionOrder(massId: number) {
       return { previous };
     },
     onError: (_error, _variables, context) => {
-      if (context?.previous && isLastCompositionMutation(queryClient, massId)) {
+      if (context?.previous && isLastCompositionMutation(queryClient, massUuid)) {
         queryClient.setQueryData(detailKey, context.previous);
       }
 
-      reloadAfterCompositionError(queryClient, massId);
+      reloadAfterCompositionError(queryClient, massUuid);
     },
-    onSuccess: (mass) => applyCompositionResponse(queryClient, massId, mass),
+    onSuccess: (mass) => applyCompositionResponse(queryClient, massUuid, mass),
   });
 }

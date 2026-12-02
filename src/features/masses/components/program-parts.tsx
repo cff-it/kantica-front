@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 
 import { getIgnoredPartLabel } from '../program';
 import type { MassProgramPart } from '../types';
+import { PartIcon } from './part-icon';
 
 type ProgramPartsProps = {
   parts: MassProgramPart[];
@@ -10,11 +11,11 @@ type ProgramPartsProps = {
   variant: 'web' | 'mobile';
 };
 
-// Liste numérotée des parties du programme (KAN-5, maquettes 04-
-// Previsualisation-PPTX) : numéro en Cormorant Garamond bleu, nom de la partie
-// en capitales, titre du cantique et résumé de l'ordre de chant (« R · C1 · R ·
-// C2 », « Texte complet »). Une partie que le PPTX ignore (sans cantique, ou
-// sans section cochée) est sur fond ambré, avec la raison.
+// Parties du programme (KAN-5, maquettes 04-Previsualisation-PPTX) :
+// pictogramme du type de l'élément (KAN-105, à la place du numéro), nom de la
+// partie en capitales, titre du chant et résumé de l'ordre de chant (« R · C1 ·
+// R · C2 », « Texte complet »). Une partie que le PPTX ignore (sans chant, ou
+// sans strophe cochée) est sur fond ambré, avec la raison.
 export function ProgramParts({ parts, variant }: ProgramPartsProps) {
   const web = variant === 'web';
 
@@ -32,7 +33,7 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
           Programme des chants
         </h2>
       ) : null}
-      <ol className="divide-y">
+      <ul className="divide-y">
         {parts.map((part) => {
           const ignored = getIgnoredPartLabel(part);
 
@@ -45,15 +46,9 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
                 ignored && 'bg-warning/70',
               )}
             >
-              <span
-                aria-hidden
-                className="w-5 shrink-0 font-heading text-xl font-semibold text-link lining-nums"
-              >
-                {part.number}
-              </span>
+              <PartIcon filled={part.song !== null} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                  <span className="sr-only">{part.number}. </span>
                   {part.name}
                 </p>
                 {part.song ? (
@@ -87,7 +82,7 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
             </li>
           );
         })}
-      </ol>
+      </ul>
     </section>
   );
 }

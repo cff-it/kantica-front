@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
-import { getMassPath } from '@/lib/paths';
+import { getMassEditPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 import type { Mass } from '../types';
@@ -35,7 +35,7 @@ type DuplicateMassDialogProps = {
 
 // Fenêtre « Dupliquer la messe » (KAN-24), ouverte par l'icône de duplication
 // d'une messe de la liste. Après la duplication, elle se ferme et la
-// composition de la copie s'ouvre. Pendant l'envoi, elle ne se ferme pas
+// modification de la copie s'ouvre (KAN-105). Pendant l'envoi, elle ne se ferme pas
 // (Échap, clic à côté, « Annuler », croix), comme « Nouvelle messe ».
 export function DuplicateMassDialog({
   source,
@@ -51,10 +51,10 @@ export function DuplicateMassDialog({
     }
   };
 
-  const openComposition = (copy: Mass) => {
+  const openEdit = (copy: Mass) => {
     setBusy(false);
     onClose();
-    void navigate(getMassPath(copy.id));
+    void navigate(getMassEditPath(copy.uuid));
   };
 
   return (
@@ -69,7 +69,7 @@ export function DuplicateMassDialog({
             source={source}
             busy={busy}
             onBusyChange={setBusy}
-            onDuplicated={openComposition}
+            onDuplicated={openEdit}
             onSourceGone={onClose}
           />
         ) : null}
