@@ -4,10 +4,11 @@ import { useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import type { SongCategory } from '@/features/songs';
 
 import { MASS_ELEMENT_KIND_OPTIONS, isSongKind } from '../elements';
 import { useStructureForm } from '../hooks/use-structure-form';
-import type { SongCategory } from '@/features/songs';
+import type { MassElementKind } from '../types';
 import { PartIcon } from './part-icon';
 
 const SELECT_CLASS =
@@ -99,7 +100,7 @@ export function MassStructureElementCard({
               // un chant ; un autre élément, un texte (sinon « Avec un chant »
               // resterait coché sur un chant changé en annonce).
               onChange: (event: { target: { value: string } }) => {
-                const isSong = event.target.value === 'chant';
+                const isSong = isSongKind(event.target.value as MassElementKind);
 
                 setValue(`elements.${index}.allows_song`, isSong, { shouldDirty: true });
                 setValue(`elements.${index}.allows_text`, !isSong, { shouldDirty: true });
