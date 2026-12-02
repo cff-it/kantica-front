@@ -1,28 +1,12 @@
 import { ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { SongLyrics, type SongSection } from '@/features/songs';
+import { SongLyrics } from '@/features/songs';
 import { getMassPath } from '@/lib/paths';
 
-import type { PublicLyricsSection, PublicMassLyrics } from '../types';
+import { toSongSections } from '../reading';
+import type { PublicMassLyrics } from '../types';
 import { PublicBrand } from './public-mass-header';
-
-// Les sections de la messe au format de la fiche du cantique (`SongLyrics`) :
-// un rang propre à chaque élément, une même section pouvant revenir (refrain
-// répété) ; une section sans type se lit comme un couplet.
-function toSongSections(sections: PublicLyricsSection[]): SongSection[] {
-  return sections.map((section, index) => ({
-    id: index,
-    uuid: '',
-    type: section.type ?? 'couplet',
-    label: null,
-    number: section.number,
-    display_number: section.number,
-    display_label: section.label,
-    text: section.text,
-    position: index,
-  }));
-}
 
 type PublicLyricsProps = {
   // UUID de la messe (KAN-105) : retour au programme.

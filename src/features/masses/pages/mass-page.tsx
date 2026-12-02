@@ -2,18 +2,19 @@ import { useParams } from 'react-router';
 
 import { MassLoader } from '../components/mass-loader';
 import { MassNotFound } from '../components/mass-not-found';
+import { MassFollow } from '../components/mass-follow';
 import { MassReading } from '../components/mass-reading';
 import { PublicFooter } from '../components/public-footer';
 import { PublicLoader } from '../components/public-loader';
 import { PublicMassHeader } from '../components/public-mass-header';
 import { PublicNotFound } from '../components/public-not-found';
-import { PublicProgram } from '../components/public-program';
 import { useIsMember } from '../hooks/use-is-member';
 import { usePublicMass } from '../hooks/use-public-mass';
 import { parseMassUuid } from '../reading';
 
 // Programme public (KAN-11, maquettes 05-Messes-et-PPTX/{mobile,web}/06-
-// Programme-public), lu sans connexion : refusé pour un brouillon.
+// Programme-public), lu sans connexion : refusé pour un brouillon. Déroulé
+// complet depuis KAN-111 (`MassFollow`).
 function PublicMassView({ uuid }: { uuid: string }) {
   const query = usePublicMass(uuid);
 
@@ -22,7 +23,7 @@ function PublicMassView({ uuid }: { uuid: string }) {
       {(mass) => (
         <>
           <PublicMassHeader mass={mass} />
-          <PublicProgram uuid={uuid} parts={mass.parts} />
+          <MassFollow parts={mass.parts} />
           <PublicFooter />
         </>
       )}

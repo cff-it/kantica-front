@@ -1,8 +1,11 @@
 import { isAxiosError } from 'axios';
 
+import type { SongSection } from '@/features/songs';
+
 import type {
   MassComposition,
   MassPart,
+  PublicLyricsSection,
   PublicMassLyrics,
   PublicMassPart,
 } from './types';
@@ -60,20 +63,58 @@ function getPartName(parts: MassPart[], part: MassPart): string {
   return part.label || `Partie ${parts.indexOf(part) + 1}`;
 }
 
-// Programme d'une messe lue par un membre connecté : les mêmes lignes que le
-// programme public (chants projetés et lectures du jour, KAN-109), tirées de la
-// composition, avec en plus le texte des lectures.
+// Paroles d'un chant dans la messe : les strophes cochées, dans l'ordre de chant
+// (un refrain répété revient), avec leur libellé affiché.
+function getSungSections(part: MassPart): PublicLyricsSection[] {
+  const sections = new Map(
+    (part.song?.sections ?? []).map((section) => [section.id, section]),
+  );
+
+  return part.order.flatMap((item) => {
+    const section = item.selected ? sections.get(item.section_id) : undefined;
+
+    return section
+      ? [
+          {
+            label: section.display_label,
+            type: section.type,
+            number: section.display_number,
+            text: section.text,
+          },
+        ]
+      : [];
+  });
+}
+
+// Déroulé d'une messe lue par un membre connecté (KAN-111), tiré de la
+// composition : les mêmes éléments que le programme public (chants projetés et
+// leurs paroles, lectures du jour), avec en plus le texte de tout élément qui
+// en porte (lectures, prières, annonces, Credo récité). Un élément sans rien à
+// montrer n'y est pas.
 export function getProgramParts(parts: MassPart[]): PublicMassPart[] {
-  return parts
-    .filter((part) => isSung(part) || hasReading(part))
-    .map((part) => ({
-      id: part.id,
-      name: getPartName(parts, part),
-      title: isSung(part) ? (part.song?.title ?? null) : null,
-      reference: hasReading(part) ? part.reference : null,
-      reading_title: hasReading(part) ? part.title : null,
-      text: hasReading(part) ? part.text : null,
-    }));
+  return parts.flatMap((part) => {
+    const sung = isSung(part);
+    const reading = hasReading(part);
+    const text = part.text && part.text.trim() !== '' ? part.text : null;
+
+    if (!sung && !reading && text === null) {
+      return [];
+    }
+
+    return [
+      {
+        id: part.id,
+        name: getPartName(parts, part),
+        kind: part.kind,
+        title: sung ? (part.song?.title ?? null) : null,
+        author: sung ? (part.song?.author ?? null) : null,
+        sections: sung ? getSungSections(part) : [],
+        reference: reading ? part.reference : null,
+        reading_title: reading ? part.title : null,
+        text,
+      },
+    ];
+  });
 }
 
 // Paroles d'un chant pour un membre connecté, tirées de la composition (un
@@ -90,23 +131,7 @@ export function getPartLyrics(
     return null;
   }
 
-  const sections = new Map(
-    (part.song.sections ?? []).map((section) => [section.id, section]),
-  );
-  const sung = part.order.flatMap((item) => {
-    const section = item.selected ? sections.get(item.section_id) : undefined;
-
-    return section
-      ? [
-          {
-            label: section.display_label,
-            type: section.type,
-            number: section.display_number,
-            text: section.text,
-          },
-        ]
-      : [];
-  });
+  const sung = getSungSections(part);
 
   if (sung.length === 0) {
     return null;
@@ -117,4 +142,21 @@ export function getPartLyrics(
     song: { title: part.song.title, author: part.song.author },
     sections: sung,
   };
+}
+
+// Les strophes d'un chant de la messe au format de la fiche du chant
+// (`SongLyrics`) : un rang propre à chaque strophe, une même strophe pouvant
+// revenir (refrain répété) ; une strophe sans type se lit comme un couplet.
+export function toSongSections(sections: PublicLyricsSection[]): SongSection[] {
+  return sections.map((section, index) => ({
+    id: index,
+    uuid: '',
+    type: section.type ?? 'couplet',
+    label: null,
+    number: section.number,
+    display_number: section.number,
+    display_label: section.label,
+    text: section.text,
+    position: index,
+  }));
 }

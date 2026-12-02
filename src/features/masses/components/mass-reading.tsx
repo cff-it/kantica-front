@@ -9,13 +9,13 @@ import { getProgramParts } from '../reading';
 import type { MassComposition } from '../types';
 import { formatMassDateTime } from '../utils';
 import { MassBadges } from './mass-badges';
-import { PublicProgram } from './public-program';
+import { MassFollow } from './mass-follow';
 import { ShareProgramButton } from './share-program-button';
 
 // Programme d'une messe en lecture pour un membre connecté (KAN-105) : le
-// programme que lit le public (`PublicProgram`), avec en plus le statut,
-// l'animation (KAN-26), « Modifier » et le partage. Un brouillon s'y lit aussi,
-// avec un rappel : le public ne le voit pas.
+// déroulé que lit le public (`MassFollow`, KAN-111), avec en plus le statut,
+// l'animation (KAN-26), « Modifier », le partage et le texte des lectures. Un
+// brouillon s'y lit aussi, avec un rappel : le public ne le voit pas.
 export function MassReading({ mass }: { mass: MassComposition }) {
   const animators = mass.animators ?? [];
 
@@ -63,7 +63,7 @@ export function MassReading({ mass }: { mass: MassComposition }) {
           </p>
         ) : null}
       </header>
-      <PublicProgram uuid={mass.uuid} parts={getProgramParts(mass.parts)} />
+      <MassFollow parts={getProgramParts(mass.parts)} />
     </article>
   );
 }
