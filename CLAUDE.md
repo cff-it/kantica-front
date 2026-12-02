@@ -2168,8 +2168,9 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
   lectures (cartes et encadré du détail, texte dans l'éditeur) ; nouvelle récupération confirmée (POST 200, toast) ;
   programme d'un membre avec « Lire le texte » ; programme public sans texte (compte retiré le temps de l'essai) ; AELF
   coupée côté back (`KANTICA_AELF_ENABLED=false` le temps de l'essai) : 503 et toast, lectures gardées ; création sans
-  lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. **Non vérifié** : la
-  préprod, un lecteur d'écran réel, un vrai téléphone.
+  lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. En préprod (3 décembre
+  2026) : « Nouvelle messe » propose « 2e dimanche de l'Avent » pour le 6 décembre, nom de l'AELF jointe depuis Railway (rien
+  créé). **Non vérifié** : un lecteur d'écran réel, un vrai téléphone.
 
 ## Suggestions de chants (KAN-108)
 
@@ -2222,6 +2223,38 @@ lectures et des annonces.
   éléments avec leurs raisons, refrain du psaume en première diapositive, annonce « Texte projeté » ; PPTX généré (200,
   49 Ko) pour une messe sans chant. **Non vérifié** : le PPTX ouvert dans PowerPoint (aperçu macOS seulement pour KAN-19),
   un lecteur d'écran réel.
+
+## Suivre la messe (KAN-111)
+
+Ticket KAN-111 (lot 6, décisions du cadrage du 2 décembre 2026) : sur `/masses/{uuid}`, une longue page pour suivre la
+messe sur un téléphone, élément par élément, sans dépendre du diaporama.
+
+- **Back** : le programme public (`GET /api/public/masses/{uuid}`) donne le déroulé complet en une réponse : pour chaque
+  élément, `kind`, le chant projeté (`title`, `author`, `sections` : paroles cochées dans l'ordre de chant), la lecture du
+  jour (`reference`, `reading_title`, sans son texte) et le `text` d'une annonce ou d'une prière ; un élément vide n'y est
+  pas. Type `PublicMassPart` étendu (`kind?`, `author?`, `sections?`, `text?`).
+- **Membres** : `getProgramParts` (`reading.ts`) tire le même déroulé de la composition, avec en plus le texte de tout
+  élément qui en porte (lectures comprises) ; `getSungSections` calcule les paroles dans l'ordre de chant (partagé avec
+  `getPartLyrics`), `toSongSections` les met au format de la fiche du chant (partagé avec `PublicLyrics`).
+- **Page** (`MassFollow`, pour le public comme pour les membres, à la place de l'ancien `PublicProgram`) :
+  - une barre collée en haut : « A− » et « A+ » (`TextSizeButtons`, `useLyricsSize` : le même cran que la fiche d'un chant)
+    et le mode sombre (`ThemeToggle`), puis « Écran maintenu allumé » quand c'est le cas ;
+  - un sommaire (`nav`, « Sommaire ») : une ligne par élément (son nom, son chant, sinon la référence de sa lecture, sinon le
+    début de son texte) ; un appui fait défiler jusqu'à l'élément et donne le focus à son titre, sans changer l'adresse
+    (le retour arrière quitte la page) ;
+  - le déroulé : chaque élément (`section`, titre `h2`) avec son chant (titre, auteur, paroles au format de la fiche :
+    `SongLyrics`, refrain en bloc), sa lecture (référence, titre ou refrain du psaume) et son texte, à la taille des paroles.
+- **Écran allumé** : `useWakeLock` (`hooks/`, API Screen Wake Lock) tant que la page est ouverte et qu'il y a quelque chose
+  à suivre, repris au retour sur l'onglet (le navigateur le relâche en arrière-plan), une demande à la fois (deux demandes
+  rapprochées prendraient deux verrous) ; rien sur un appareil qui ne le permet pas.
+- Le lien « Paroles » et la page des paroles d'un chant (`/masses/{uuid}/parts/{id}`) restent servis (anciens liens), mais
+  la page ne les propose plus : tout est sur elle. Pas de mode « Projeter » (décision du cadrage).
+- **Vérifié contre le vrai back** (branches `feature/kan-111-suivre`, base de dev, messe d'essai avec un chant, les lectures
+  de l'AELF et une annonce, supprimée ensuite) : membre à 1440 px en sombre (sommaire de sept éléments, déroulé, saut vers
+  « Psaume » avec le focus sur son titre sous la barre collée, adresse inchangée, « A+ » de 26 à 28 px) ; public (compte
+  retiré le temps de l'essai, messe prête) à 390 px en sombre puis en clair (thème changé depuis la barre) : lectures sans
+  texte, annonce avec son texte, paroles au format de la fiche, pas de défilement horizontal. **Non vérifié** : l'écran
+  maintenu allumé (la demande n'aboutit pas dans le navigateur intégré : un vrai téléphone le dira), un lecteur d'écran réel.
 
 ## Composition d'une messe
 

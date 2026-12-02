@@ -320,13 +320,19 @@ export type ShareableProgram = Pick<
 export type PublicMassPart = {
   id: number;
   name: string;
-  // Le chant projeté (lien « Paroles »), ou null.
+  // Type de l'élément (déroulé complet, KAN-111).
+  kind?: MassElementKind;
+  // Le chant projeté, ou null ; son auteur et ses paroles cochées dans l'ordre
+  // de chant (KAN-111).
   title: string | null;
+  author?: string | null;
+  sections?: PublicLyricsSection[];
   // Lecture du jour (KAN-109) : référence et titre (le refrain pour le
-  // psaume) ; le texte seulement pour un membre connecté (programme tiré de la
-  // composition), jamais dans le programme public.
+  // psaume).
   reference: string | null;
   reading_title: string | null;
+  // Texte : d'une annonce ou d'une prière dans le programme public (KAN-111) ;
+  // pour un membre connecté, de tout élément qui en porte (lectures comprises).
   text?: string | null;
 };
 
