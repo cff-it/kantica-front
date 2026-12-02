@@ -72,7 +72,9 @@ type NumberedSection = {
 // un couplet suit le couplet précédent, un refrain le refrain précédent quand
 // le chant en a plusieurs (un refrain unique n'a pas de numéro), et une
 // strophe « autre » n'a que son numéro saisi.
-export function getDisplayNumbers(sections: NumberedSection[]): (number | null)[] {
+export function getDisplayNumbers(
+  sections: NumberedSection[],
+): (number | null)[] {
   const severalChoruses =
     sections.filter((section) => section.type === 'refrain').length > 1;
   let previousVerse = 0;

@@ -61,11 +61,24 @@ export function SongSectionCard({
       `sections.${index}.label`,
     ],
   });
+  // Saisie du champ « Numéro » : vide (`null`), le numéro automatique s'y lit
+  // en gris et il est annoncé aux lecteurs d'écran (revue de la PR).
+  const enteredNumber = useWatch({ control, name: `sections.${index}.number` });
   const titleId = useId();
   const isChorus = type === 'refrain';
   const sectionErrors = errors.sections?.[index];
   const numberError = sectionErrors?.number?.message;
   const numberErrorId = `${fieldKey}-number-error`;
+  const autoNumberId = `${fieldKey}-number-auto`;
+  const autoNumber =
+    enteredNumber === null && displayNumber !== null ? displayNumber : null;
+  const numberDescription =
+    [
+      numberError ? numberErrorId : null,
+      autoNumber === null ? null : autoNumberId,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     // `data-section-key` : l'éditeur y retrouve la carte pour lui rendre le
@@ -105,6 +118,9 @@ export function SongSectionCard({
           <FormField
             label="Libellé"
             list={labelListId}
+            // Même borne que le back (50 caractères) : le titre de la carte
+            // et les annonces reprennent ce libellé (revue de la PR).
+            maxLength={50}
             autoComplete="off"
             placeholder="Pont, Coda, Antienne…"
             error={sectionErrors?.label?.message}
@@ -133,16 +149,25 @@ export function SongSectionCard({
             <Input
               inputMode="numeric"
               autoComplete="off"
-              placeholder={displayNumber === null ? undefined : String(displayNumber)}
+              placeholder={
+                autoNumber === null ? undefined : String(autoNumber)
+              }
               aria-label={`Numéro de « ${title} » (facultatif)`}
               aria-invalid={numberError ? true : undefined}
-              aria-describedby={numberError ? numberErrorId : undefined}
+              aria-describedby={numberDescription}
               className="h-11 w-20 rounded-xl px-3 text-center text-base md:text-base"
               {...register(`sections.${index}.number`, {
                 setValueAs: parseSectionNumber,
               })}
             />
           </label>
+          {/* Le numéro en gris n'est qu'une indication (`placeholder`) : un
+              lecteur d'écran l'entend comme numéro automatique. */}
+          {autoNumber === null ? null : (
+            <span id={autoNumberId} className="sr-only">
+              {`Numéro automatique : ${autoNumber}.`}
+            </span>
+          )}
           {numberError ? (
             <p
               id={numberErrorId}

@@ -956,8 +956,8 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   (identifiants conservés dans le nouvel ordre, section ajoutée créée, `number` et `notes` conservés), suppression avec
   confirmation (section retirée en base, focus sur la section voisine), validation côté client (aucune requête, focus
   sur le titre), cantique inconnu (« introuvable »), 422 sur `sections.N.id` (toast avec la raison du back, bouton
-  réactivé), barre fixe qui ne cache pas la fin de la liste. Le type `pont` et le clavier avaient été vérifiés sur
-  l'éditeur seul, avant le formulaire. **Non vérifié** à l'écran : le 403 d'un compte non admin sur
+  réactivé), barre fixe qui ne cache pas la fin de la liste. Le type `pont` (retiré depuis par KAN-97) et le clavier avaient
+  été vérifiés sur l'éditeur seul, avant le formulaire. **Non vérifié** à l'écran : le 403 d'un compte non admin sur
   `/songs/:id/edit` (même guard que `/songs/new`, vérifié pour un membre), le hors-ligne.
 - **Revérifié après la revue de la PR** (champ « Numéro », focus, annonces, segments) à 390 px en clair et en sombre
   et à 1440 px : segments et champ de 44 px de haut, saisie « abc » refusée sous le champ (« Numéro de 1 à 999. », focus
@@ -1222,7 +1222,7 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   l'enregistrement reviennent à la fiche.
 - **Mesures relevées sur les PNG** (canvas, polices réelles) : barre mobile de 64 px, boutons de 44 px (« A− » en 15 px,
   « A+ » en 20 px), paroles en interligne 1,55, écart de 22 px entre sections (26 px en web), refrain en `px-5` (`px-7`
-  en web). Couleurs du refrain et de la pastille : tokens de la fiche (voir « Thème et charte graphique »).
+  en web). Couleurs du refrain et des libellés : tokens de la fiche (voir « Thème et charte graphique »).
 - **Écarts avec les maquettes** : un badge par thème liturgique (KAN-23, plusieurs possibles) ; refrain non répété (voir
   plus haut) ; barre d'onglets gardée en mobile (la maquette de la fiche ne la dessine pas, pas plus que celle de
   l'édition) ; en sombre, titre et couplets en `foreground` (les deux maquettes sombres divergent : blanc chaud
@@ -2081,3 +2081,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      répertoire »)
    - [x] KAN-95 : catégories de chants par famille (écran « Catégories », formulaire, pastilles, filtre ; voir
      « Catégories de chants »)
+   - [x] KAN-97 : strophes à titre parlant (« Couplet 2 », « Refrain 2 », « Pont »), type « Autre » avec libellé proposé,
+     glisser-déposer dans le formulaire, libellés au-dessus des strophes de la fiche (voir « Strophes d'un chant »)
