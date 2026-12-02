@@ -2040,19 +2040,13 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
-- **Depuis KAN-110** (voir « Statuts du programme ») : plus de publication ; « Partager » ne fait que partager ou copier le lien
-  d'un programme prêt ou terminé, sans requête, et il est grisé pour un brouillon. Le paragraphe suivant décrit KAN-11.
-- **Partager le programme** (KAN-11, `ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
-  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. La messe est publiée (`POST
-  /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête ; le programme est rechargé à chaque
-  ouverture de l'écran et au retour sur la fenêtre, pour ne jamais partager le lien d'un partage arrêté ailleurs), puis le lien
-  (`/public/masses/{jeton}`) part dans la feuille de partage du téléphone (`navigator.share`, pointeur tactile) ou est copié
-  (toast « Lien du programme copié. »). Partage natif refusé (iOS l'exige au moment du geste, perdu après la requête) : copie ;
-  copie refusée : toast « Lien du programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Toasts posés par le
-  hook. Limite connue : le **premier** partage d'une messe passe par une requête, après laquelle iOS refuse la feuille de partage
-  native : il aboutit à la copie (ou au toast « Copier ») ; les partages suivants, sans requête, ouvrent la feuille native.
-  Publier dès l'ouverture de l'écran éviterait cela, mais rendrait la messe publique sans geste de l'utilisateur (revue de la
-  PR). Arrêter le partage n'a pas d'écran (aucune maquette) : route du back seulement.
+- **Partager le programme** (`ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
+  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. Depuis KAN-110, le lien
+  (`/public/masses/{jeton}`) d'un programme prêt ou terminé part sans requête dans la feuille de partage du téléphone
+  (`navigator.share`, pointeur tactile) ou est copié (toast « Lien du programme copié. ») ; copie refusée : toast « Lien du
+  programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Un brouillon n'a pas de lien : voir « Statuts du
+  programme ». Historique : KAN-11 publiait la messe au premier partage (`POST /api/masses/{id}/publish`, retiré par KAN-110),
+  ce qui faisait perdre à iOS le geste exigé par sa feuille de partage native.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale).
@@ -2118,8 +2112,8 @@ PPTX »).
   « messe privée » ni de « partage arrêté » : voir « Statuts du programme »).
 - **Back** : `GET /api/public/masses/{jeton}` (type `PublicMass` : date, nom, cycle, temps, `parts` `{id, name, title}`, les
   parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
-  `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
-  arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
+  `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour un brouillon (KAN-110), un
+  jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
   `NO_RETRY_STATUSES` de `lib/query-client.ts`). `usePublicMass`, `usePublicMassLyrics`
   (`massKeys.publicProgram`, `networkMode: 'always'`). Le jeton, lu dans l'adresse, est encodé dans les chemins (lien trafiqué).
 - **Page du programme** : marque (logo au-dessus du nom sous `lg`, à sa gauche dès `lg`), date complète (« Dimanche 29 novembre

@@ -22,8 +22,9 @@ function getStatusErrorMessage(error: unknown): string {
 
 // Statut du programme (KAN-110) : « Marquer comme prêt » ou « Repasser en
 // brouillon ». Le programme en cache reçoit aussitôt le statut et le jeton du
-// lien (« Partager » s'en sert sans requête), puis les messes sont rechargées
-// (liste, modification). Notifications posées ici : elles s'affichent même si
+// lien (« Partager » s'en sert sans requête), après l'annulation d'une lecture
+// en cours (retour sur la fenêtre), dont la réponse périmée l'écraserait (revue
+// de la PR) ; puis les messes sont rechargées (liste, modification). Notifications posées ici : elles s'affichent même si
 // l'écran est quitté pendant la requête.
 export function useSetMassStatus(massId: number) {
   const queryClient = useQueryClient();
@@ -32,7 +33,8 @@ export function useSetMassStatus(massId: number) {
     mutationKey: massKeys.status(massId),
     mutationFn: (status: SettableMassStatus) => setMassStatus(massId, status),
     networkMode: 'always',
-    onSuccess: (share) => {
+    onSuccess: async (share) => {
+      await queryClient.cancelQueries({ queryKey: massKeys.program(massId) });
       queryClient.setQueryData<MassProgram>(
         massKeys.program(massId),
         (current) =>
