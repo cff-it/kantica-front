@@ -5,7 +5,7 @@ import { getMatchedAliasLabel, getSearchHint } from '../utils';
 // d'un chant : le nom usuel trouvé (KAN-98), l'extrait des paroles quand il a
 // fallu les chercher, et l'information trouvée qui n'est pas déjà sur la ligne
 // (cote, livret, messe chantée ; KAN-101). Rien sans recherche.
-export function SongSearchMatch({ song }: { song: SongListItem }) {
+export function SongMatchDetails({ song }: { song: SongListItem }) {
   const excerpt = song.match?.excerpt;
   const hint = getSearchHint(song);
 

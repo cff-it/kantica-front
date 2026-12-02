@@ -1264,7 +1264,7 @@ Ticket KAN-101 (lot 5, décisions du cadrage) : la recherche porte sur tout ce q
 - **Champ** : « Rechercher un chant », dans le répertoire et dans le choix d'un chant d'une messe (même route, même
   recherche) ; nom accessible « Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée
   ou paroles ».
-- **Sous le titre** (`SongSearchMatch`, lignes mobiles, tableau web, choix d'un chant) : le nom usuel trouvé (KAN-98), puis
+- **Sous le titre** (`SongMatchDetails`, lignes mobiles, tableau web, choix d'un chant) : le nom usuel trouvé (KAN-98), puis
   l'extrait des paroles en italique entre guillemets (« Paroles : » pour les lecteurs d'écran), puis l'information trouvée
   qui n'est pas déjà sur la ligne (`getSearchHint` : « Cote 012 », le nom des livrets, « Messe chantée : Messe des anges
   (Solesmes) ») ; titre, page, auteur et catégories se voient déjà.

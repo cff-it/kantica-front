@@ -19,7 +19,7 @@ import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
 import { getSongAuthorAndCategories } from '../utils';
 import { CategoryFilter } from './category-filter';
-import { SongSearchMatch } from './song-search-match';
+import { SongMatchDetails } from './song-match-details';
 
 type SongPickerDialogProps = {
   open: boolean;
@@ -126,7 +126,7 @@ function SongPickerResults({
                         <span className="block font-heading text-xl leading-tight font-semibold wrap-anywhere">
                           {song.title}
                         </span>
-                        <SongSearchMatch song={song} />
+                        <SongMatchDetails song={song} />
                         {details ? (
                           <span className="block text-muted-foreground wrap-anywhere">
                             {details}

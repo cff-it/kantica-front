@@ -10,7 +10,7 @@ import type { SongCategory, SongLibretto, SongListItem } from '../types';
 import { CategoryBadges } from './category-badges';
 import { CategoryDot } from './category-dot';
 import { SongQuickButtons } from './song-quick-buttons';
-import { SongSearchMatch } from './song-search-match';
+import { SongMatchDetails } from './song-match-details';
 
 // Valeur affichée quand l'auteur ou la page ne sont pas renseignés.
 const EMPTY_VALUE = '-';
@@ -101,7 +101,7 @@ function SongsRows({ songs, librettoId }: SongsListProps) {
               >
                 {song.title}
               </Link>
-              <SongSearchMatch song={song} />
+              <SongMatchDetails song={song} />
               <SongRowDetails
                 author={song.author}
                 categories={song.categories ?? []}
@@ -171,7 +171,7 @@ function SongsTable({ songs, librettoId }: SongsListProps) {
                   >
                     {song.title}
                   </Link>
-                  <SongSearchMatch song={song} />
+                  <SongMatchDetails song={song} />
                 </td>
                 <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
                 <td className="px-5 py-3">
