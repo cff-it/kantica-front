@@ -2144,7 +2144,9 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
 - **« Nouvelle messe »** : le nom liturgique est proposé par l'AELF pour la date choisie (le dimanche pour une messe
   dominicale du samedi), après 400 ms sans changement de date ni de case (attendues ensemble : un seul appel quand on change
   l'une puis l'autre, revue de la PR) ; il remplit le champ tant qu'il est vide ou porte la
-  proposition précédente (un nom tapé est gardé), avec l'aide « Nom proposé par l'AELF pour ce jour. ». AELF muette : rien.
+  proposition précédente (un nom tapé est gardé), avec l'aide « Nom proposé par l'AELF pour ce jour. ». AELF muette : rien
+  de proposé ; une date sans nom (AELF muette, date à plus de deux ans) retire le nom proposé pour l'ancienne date, s'il n'a
+  pas été retouché (revue de la PR).
   Après la création ou une duplication, `meta.readings` à `unavailable` ajoute l'avertissement « Les lectures du jour n'ont
   pas été récupérées : l'AELF ne répond pas. Réessayez avec « Récupérer les lectures du jour ». » (`missing` : « L'AELF ne
   donne pas de lectures pour ce jour. »). La duplication garde le nom de la source (KAN-24).

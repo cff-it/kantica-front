@@ -85,14 +85,34 @@ export function CreateMassForm({
   ).split('|');
   const day = useLiturgicalDay(debouncedDate ?? '', debouncedSunday === '1');
   const suggestion = day.data?.name ?? null;
+  // Lecture finie sans nom pour la date choisie (AELF muette, jour sans nom,
+  // date hors des deux ans) ; pas pendant le chargement du nom suivant.
+  const noSuggestion = !day.isPending && suggestion === null;
   const previousSuggestion = useRef<string | null>(null);
 
   useEffect(() => {
+    const current = form.getValues('liturgical_name');
+
     if (!suggestion) {
+      // Le nom proposé pour l'ancienne date ne reste pas sous une date qui n'en
+      // a pas (« 2e dimanche de l'Avent » pour un mercredi) : il est retiré
+      // s'il n'a pas été retouché (revue de la PR).
+      if (noSuggestion) {
+        if (
+          previousSuggestion.current !== null &&
+          current === previousSuggestion.current
+        ) {
+          form.setValue('liturgical_name', '', {
+            shouldDirty: true,
+            shouldValidate: form.formState.isSubmitted,
+          });
+        }
+
+        previousSuggestion.current = null;
+      }
+
       return;
     }
-
-    const current = form.getValues('liturgical_name');
 
     if (current.trim() === '' || current === previousSuggestion.current) {
       form.setValue('liturgical_name', suggestion, {
@@ -102,7 +122,7 @@ export function CreateMassForm({
     }
 
     previousSuggestion.current = suggestion;
-  }, [suggestion, form]);
+  }, [suggestion, noSuggestion, form]);
 
   const submit = form.handleSubmit(
     (values) => {
