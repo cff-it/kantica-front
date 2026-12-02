@@ -535,7 +535,9 @@ pas non plus la position quittée.
   - le retour arrière ou avant retrouve la position où l'écran avait été quitté ; une entrée sans position notée s'ouvre en
     haut ;
   - une navigation qui ne change que les paramètres de l'adresse du même écran ne déplace pas la page : la liste change à
-    sa place (recherche et filtres du répertoire, `useSongsFilters`) ;
+    sa place (recherche et filtres du répertoire, `useSongsFilters`). Toucher l'onglet de l'écran affiché (même chemin)
+    entre dans ce cas : la page ne remonte pas, même si l'onglet efface la recherche et les filtres. Le geste d'iOS
+    (onglet actif touché, haut de la page) n'est pas repris ;
   - un rechargement retrouve la position. Une page ouverte par une nouvelle navigation (adresse tapée, favori, lien
     partagé) s'ouvre en haut, même si la même adresse avait une position plus tôt dans l'onglet. Le hook lit le type de
     navigation du document (`performance.getEntriesByType('navigation')`).
@@ -580,6 +582,8 @@ pas non plus la position quittée.
   - rechargement : position retrouvée ; nouvelle navigation vers la même adresse : en haut.
 
   **Non vérifié** :
+  - un onglet tué par le système d'un téléphone : les positions ne sont rangées qu'au `pagehide`, qui n'est alors pas
+    toujours déclenché, et le rechargement repart en haut ;
   - le programme public (même racine, aucune messe partagée dans la base de dev) ;
   - un vrai téléphone (geste « retour », clavier virtuel) ;
   - le retour arrière depuis un autre site ;
