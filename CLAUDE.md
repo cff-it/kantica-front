@@ -53,7 +53,7 @@ src/
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
-│   │                         # et pages (KAN-96), noms usuels (KAN-98), choix d'un chant
+│   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -1242,6 +1242,43 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
 
+## Messes chantées (KAN-99)
+
+Ticket KAN-99 (lot 5, décisions du cadrage) : un groupe de chants composés ensemble (Kyrie, Gloria, Sanctus, Agnus de la « Messe
+de saint Boniface »). « Messe chantée » s'écrit toujours en deux mots.
+
+- **Back** : `GET /api/mass-settings` (trois rôles, par nom, chacune avec `songs_count` et `songs: [{id, title}]`), `POST`,
+  `PUT` et `DELETE /api/mass-settings/{id}` (admin, `{name, composer}` : nom unique sans casse ni accents, 422 « Cette messe
+  chantée existe déjà. »). Un chant envoie `mass_setting_id` (une au plus, `null` pour aucune) et reçoit `mass_setting: {id,
+  name, composer}` ou `null` (liste, ajout, modification) ; la fiche y ajoute tous les chants du groupe (`songs`).
+  `GET /api/songs?mass_setting=` : ses chants seulement. Supprimer une messe chantée laisse ses chants sans groupe.
+- **Types et données** : `MassSetting`, `MassSettingInput` ; `mass_setting` dans `Song` et `SongListItem`, `mass_setting_id`
+  dans `SongInput`, `mass_setting` dans `SongsQuery`. `useMassSettings` (`songKeys.massSettings()`, sous `songKeys.all`),
+  `useSaveMassSetting`, `useDeleteMassSetting` (rechargent `songKeys.all`). Libellés dans `features/songs/mass-settings.ts`.
+- **Écran « Messes chantées »** (`/songs/mass-settings`, `paths.massSettings`, `MassSettingsPage`, admin) : ouvert par le
+  bouton « Messes chantées » du répertoire (`MassSettingsLink`, icône seule sous `lg`). Une ligne par messe chantée : nom,
+  « Compositeur · 2 chants », ses chants en liens vers leur fiche, « Modifier » et « Supprimer ». Fenêtre
+  `MassSettingFormDialog` (« Nom », « Compositeur (facultatif) »). Suppression confirmée (`DeleteMassSettingDialog` : « 2 chants
+  y sont rattachés : ils resteront au répertoire, sans messe chantée. »), liste rechargée à l'ouverture pour un compte à jour.
+- **Formulaire d'un chant** (`SongMassSettingField`, dans `SongInfoCard` après les livrets) : liste native « Messe chantée
+  (facultatif) », « Aucune » puis les messes chantées (« Nom (Compositeur) »). Une messe chantée supprimée pendant la saisie est
+  retirée du formulaire dès que la liste rechargée ne la contient plus (comme une page de livret), et le retrait est dit sous
+  le champ (« La messe chantée de ce chant vient d'être supprimée : il n'en a plus. », calculé pendant le rendu, revue de la
+  PR). `SongLoader` exige
+  `mass_setting` dans la réponse (le PUT est complet).
+- **Fiche** (`SongMassSetting`) : bloc « MESSE CHANTÉE », son nom, « · Compositeur », et les autres chants du groupe en liens.
+- **Répertoire** : choix d'une messe chantée au-dessus de la liste (« Messe chantée : Toutes »), à côté du livret. Les deux
+  listes passent par `FilterSelect` (liste native commune, qui remplace `LibrettoSelect` de KAN-96), en attendant la fenêtre
+  de filtres de KAN-102. Choix oublié si la messe chantée disparaît (`useSongsFilters`). Dès `lg`, recherche, livret et messe
+  chantée sont sur une ligne qui passe à la ligne quand la place manque (vérifié à 1024 px : la messe chantée passe dessous,
+  sans défilement horizontal) ; les pastilles des catégories sont dessous, et non plus à droite de la recherche comme sur la
+  maquette web (trois champs ne laissaient plus de place, revue de la PR).
+- **Vérifié contre le vrai back** (branches `feature/kan-99-messes-chantees`, base de dev migrée, compte admin ; messe chantée
+  d'essai supprimée ensuite, ses deux chants sans groupe) à 1440 px en clair et à 390 px en sombre : écran vide puis ajout
+  (nom et compositeur), rattachement d'un chant depuis son formulaire (PUT `mass_setting_id`), fiche (bloc et lien vers le
+  Sanctus du groupe), filtre « Messe de saint Boniface » (2 chants), écran avec les chants du groupe, suppression confirmée.
+  **Non vérifié** : un lecteur d'écran réel.
+
 ## Noms usuels (KAN-98)
 
 Ticket KAN-98 (lot 5, décision du cadrage) : les noms sous lesquels la chorale connaît aussi un chant (« Cantique de Noël »
@@ -1300,7 +1337,7 @@ Ticket KAN-96 (lot 5, décisions du cadrage) : la page d'un chant dans chaque li
   (`libretti.0.page`, posées sous la ligne). Règle `songLibrettoSchema` (« Page de 1 à 9999. »). La référence de focus du
   champ `libretti` est posée sur la première page refusée : « Enregistrer » y amène le focus. `SongLoader` n'ouvre pas le
   formulaire si la réponse n'a pas `libretti` (le PUT est complet). Pas d'écran de saisie en série (décision du cadrage).
-- **Répertoire** : choix d'un livret au-dessus de la liste (`LibrettoSelect`, liste native « Livret : Tous les livrets »,
+- **Répertoire** : choix d'un livret au-dessus de la liste (`FilterSelect` depuis KAN-99, liste native « Livret : Tous les livrets »,
   `dark:scheme-dark`, à côté de la recherche dès `lg`, dessous sous `lg` ; en attendant la fenêtre de filtres de KAN-102),
   page remise à 1 et livret supprimé oublié (`useSongsFilters(categories, libretti)`). Page montrée (`getShownPage`,
   décision du cadrage) : celle du livret choisi, sinon celle du premier livret du chant. Web : colonne « Livret » (« ● Livret
@@ -2165,3 +2202,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      livret trié par page, recherche d'une page (voir « Livrets »)
    - [x] KAN-98 : noms usuels (champ à étiquettes, « Aussi appelé » sur la fiche et sous le titre d'un chant trouvé par un
      nom usuel ; voir « Noms usuels »)
+   - [x] KAN-99 : messes chantées (écran « Messes chantées », champ du formulaire, bloc de la fiche, filtre du répertoire ;
+     voir « Messes chantées »)

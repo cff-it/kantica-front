@@ -129,6 +129,8 @@ export const songFormSchema = z.object({
     ),
   category_ids: z.array(z.number()),
   libretti: z.array(songLibrettoSchema),
+  // Messe chantée (KAN-99), une au plus.
+  mass_setting_id: z.number().nullable(),
   sections: songSectionsSchema,
 });
 
@@ -168,3 +170,20 @@ export const librettoSchema = z.object({
 });
 
 export type LibrettoFormInput = z.infer<typeof librettoSchema>;
+
+// Une messe chantée (KAN-99), mêmes règles que `MassSettingRequest` : nom
+// obligatoire de 100 caractères au plus (l'unicité se juge côté back, 422 sous
+// le champ), compositeur facultatif de 255 caractères au plus.
+export const massSettingSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom de la messe chantée est obligatoire.')
+    .max(100, 'Le nom de la messe chantée ne peut pas dépasser 100 caractères.'),
+  composer: z
+    .string()
+    .trim()
+    .max(255, 'Le compositeur ne peut pas dépasser 255 caractères.'),
+});
+
+export type MassSettingFormInput = z.infer<typeof massSettingSchema>;

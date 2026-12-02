@@ -9,6 +9,7 @@ import { useLyricsSize } from '../hooks/use-lyrics-size';
 import type { SongDetail } from '../types';
 import { SongDetailToolbar } from './song-detail-toolbar';
 import { SongLyrics } from './song-lyrics';
+import { SongMassSetting } from './song-mass-setting';
 import { SongMeta } from './song-meta';
 import { TextSizeButtons } from './text-size-buttons';
 
@@ -81,6 +82,9 @@ export function SongDetailView({ song }: SongDetailViewProps) {
           categories={song.categories ?? []}
           libretti={song.libretti ?? []}
         />
+        {song.mass_setting ? (
+          <SongMassSetting songId={song.id} massSetting={song.mass_setting} />
+        ) : null}
         <SongLyrics sections={song.sections ?? []} step={size.step} />
       </div>
     </>

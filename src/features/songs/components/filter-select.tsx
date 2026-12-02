@@ -2,32 +2,36 @@ import { useId } from 'react';
 
 import { cn } from '@/lib/utils';
 
-import type { Libretto } from '../types';
-
-type LibrettoSelectProps = {
-  libretti: Libretto[];
-  // Livret choisi ; `undefined` : tous les livrets.
+type FilterSelectProps = {
+  // Libellé visible (« Livret », « Messe chantée »).
+  label: string;
+  // Premier choix, sans filtre (« Tous les livrets »).
+  allLabel: string;
+  options: { id: number; name: string }[];
+  // Choix courant ; `undefined` : aucun filtre.
   value?: number;
-  onChange: (librettoId: number | undefined) => void;
+  onChange: (id: number | undefined) => void;
   className?: string;
 };
 
-// Choix d'un livret au-dessus du répertoire (KAN-96) : ses chants seulement,
-// triés par page, et chaque ligne montre la page dans ce livret. Liste native
-// (`dark:scheme-dark` pour le thème sombre), en attendant la fenêtre de
-// filtres de KAN-102.
-export function LibrettoSelect({
-  libretti,
+// Liste native de choix au-dessus du répertoire : un livret (KAN-96, ses
+// chants triés par page) ou une messe chantée (KAN-99, ses chants), en
+// attendant la fenêtre de filtres de KAN-102. `dark:scheme-dark` pour le thème
+// sombre.
+export function FilterSelect({
+  label,
+  allLabel,
+  options,
   value,
   onChange,
   className,
-}: LibrettoSelectProps) {
+}: FilterSelectProps) {
   const id = useId();
 
   return (
     <div className={cn('flex items-center gap-3', className)}>
       <label htmlFor={id} className="shrink-0 text-base text-muted-foreground">
-        Livret
+        {label}
       </label>
       <select
         id={id}
@@ -39,10 +43,10 @@ export function LibrettoSelect({
         }
         className="h-11 min-w-0 flex-1 cursor-pointer rounded-xl border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-card dark:scheme-dark"
       >
-        <option value="">Tous les livrets</option>
-        {libretti.map((libretto) => (
-          <option key={libretto.id} value={libretto.id}>
-            {libretto.name}
+        <option value="">{allLabel}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
           </option>
         ))}
       </select>
