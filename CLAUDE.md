@@ -2146,7 +2146,8 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
   l'une puis l'autre, revue de la PR) ; il remplit le champ tant qu'il est vide ou porte la
   proposition précédente (un nom tapé est gardé), avec l'aide « Nom proposé par l'AELF pour ce jour. ». AELF muette : rien
   de proposé ; une date sans nom (AELF muette, date à plus de deux ans) retire le nom proposé pour l'ancienne date, s'il n'a
-  pas été retouché (revue de la PR).
+  pas été retouché ; un envoi pendant que le nom suit encore l'ancienne date est retenu (« Le nom proposé se met à jour pour
+  la nouvelle date : un instant. », effacé dès que le nom suit ; revue de la PR).
   Après la création ou une duplication, `meta.readings` à `unavailable` ajoute l'avertissement « Les lectures du jour n'ont
   pas été récupérées : l'AELF ne répond pas. Réessayez avec « Récupérer les lectures du jour ». » (`missing` : « L'AELF ne
   donne pas de lectures pour ce jour. »). La duplication garde le nom de la source (KAN-24).

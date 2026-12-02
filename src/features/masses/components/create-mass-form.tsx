@@ -79,12 +79,14 @@ export function CreateMassForm({
   // Date et case attendues ensemble : changer l'une puis l'autre ne demande le
   // nom qu'une fois, sans appel intermédiaire (limite commune des appels à
   // l'AELF, revue de la PR).
-  const [debouncedDate, debouncedSunday] = useDebounce(
-    `${date}|${isSundayMass ? '1' : '0'}`,
-    400,
-  ).split('|');
+  const dayKey = `${date}|${isSundayMass ? '1' : '0'}`;
+  const debouncedDayKey = useDebounce(dayKey, 400);
+  const [debouncedDate, debouncedSunday] = debouncedDayKey.split('|');
   const day = useLiturgicalDay(debouncedDate ?? '', debouncedSunday === '1');
   const suggestion = day.data?.name ?? null;
+  // Le nom proposé ne suit pas encore la date affichée : délai de 400 ms, ou
+  // première lecture du nom en cours (pas une relecture du même jour).
+  const suggestionLate = debouncedDayKey !== dayKey || day.isPending;
   // Lecture finie sans nom pour la date choisie (AELF muette, jour sans nom,
   // date hors des deux ans) ; pas pendant le chargement du nom suivant.
   const noSuggestion = !day.isPending && suggestion === null;
@@ -92,6 +94,13 @@ export function CreateMassForm({
 
   useEffect(() => {
     const current = form.getValues('liturgical_name');
+    // Le message « un instant » de l'envoi retenu (plus bas) tombe dès que le
+    // nom suit la date affichée.
+    const clearWaitingMessage = () => {
+      if (form.getFieldState('liturgical_name').error?.type === 'manual') {
+        form.clearErrors('liturgical_name');
+      }
+    };
 
     if (!suggestion) {
       // Le nom proposé pour l'ancienne date ne reste pas sous une date qui n'en
@@ -102,6 +111,7 @@ export function CreateMassForm({
           previousSuggestion.current !== null &&
           current === previousSuggestion.current
         ) {
+          clearWaitingMessage();
           form.setValue('liturgical_name', '', {
             shouldDirty: true,
             shouldValidate: form.formState.isSubmitted,
@@ -115,6 +125,7 @@ export function CreateMassForm({
     }
 
     if (current.trim() === '' || current === previousSuggestion.current) {
+      clearWaitingMessage();
       form.setValue('liturgical_name', suggestion, {
         shouldDirty: true,
         shouldValidate: form.formState.isSubmitted,
@@ -169,6 +180,28 @@ export function CreateMassForm({
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (busy) {
       event.preventDefault();
+
+      return;
+    }
+
+    // Le champ porte encore le nom proposé pour l'ancienne date : il ne part
+    // pas avec la nouvelle. Le message s'efface quand le nom suit (l'effet
+    // ci-dessus revalide le champ) ; un nom tapé à la main n'est pas retenu
+    // (revue de la PR).
+    if (
+      suggestionLate &&
+      previousSuggestion.current !== null &&
+      form.getValues('liturgical_name') === previousSuggestion.current
+    ) {
+      event.preventDefault();
+      form.setError(
+        'liturgical_name',
+        {
+          type: 'manual',
+          message: 'Le nom proposé se met à jour pour la nouvelle date : un instant.',
+        },
+        { shouldFocus: true },
+      );
 
       return;
     }
