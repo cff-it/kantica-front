@@ -1,13 +1,16 @@
+import { useRef, useState } from 'react';
+
 import { RoleGuard } from '@/components/common/role-guard';
 import { SearchField } from '@/components/common/search-field';
 import { usePageInRange } from '@/hooks/use-page-in-range';
 
 import { AddSongLink } from '../components/add-song-link';
+import { ActiveSongFilters } from '../components/active-song-filters';
 import { CategoriesLink } from '../components/categories-link';
-import { CategoryFilter } from '../components/category-filter';
 import { LibrettiLink } from '../components/libretti-link';
-import { FilterSelect } from '../components/filter-select';
 import { MassSettingsLink } from '../components/mass-settings-link';
+import { SongFiltersButton } from '../components/song-filters-button';
+import { SongFiltersDialog } from '../components/song-filters-dialog';
 import { SongsResults } from '../components/songs-results';
 import { useLibretti } from '../hooks/use-libretti';
 import { useMassSettings } from '../hooks/use-mass-settings';
@@ -18,23 +21,27 @@ import { getSongsCountLabel } from '../utils';
 
 // Répertoire (KAN-18, US-04), maquettes 03-Repertoire-et-voix/01-Repertoire :
 // premier onglet et page d'accueil après la connexion, pour tous les rôles.
-// Pastilles de filtre par catégorie et bouton « Catégories » de l'admin
-// (KAN-95, anciens thèmes de KAN-23) ; choix d'un livret, liste triée par page,
-// et bouton « Livrets » de l'admin (KAN-96) ; choix d'une messe chantée et
-// bouton « Messes chantées » de l'admin (KAN-99). Sans catégorie, livret ou
-// messe chantée chargés (aucun, ou erreur), leurs choix ne s'affichent pas : le
-// répertoire reste consultable.
+// Recherche dans tout le chant (KAN-101) et bouton « Filtrer » (KAN-102) : une
+// fenêtre de filtres (catégories par famille, livret avec la liste triée par
+// page, messe chantée, avec partition, avec vidéo), les filtres actifs en
+// pastilles sous la recherche ; recherche et filtres dans l'adresse. Boutons
+// « Catégories » (KAN-95), « Livrets » (KAN-96) et « Messes chantées » (KAN-99)
+// de l'admin. Sans catégorie, livret ou messe chantée chargés (aucun, ou
+// erreur), leurs choix manquent à la fenêtre : le répertoire reste consultable.
 export function SongsListPage() {
   const categories = useSongCategories();
   const libretti = useLibretti();
   const massSettings = useMassSettings();
-  const filters = useSongsFilters(
-    categories.data,
-    libretti.data,
-    massSettings.data,
-  );
+  const lists = {
+    categories: categories.data,
+    libretti: libretti.data,
+    massSettings: massSettings.data,
+  };
+  const filters = useSongsFilters(lists, { inUrl: true });
   const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
   const count = songs.data?.meta.songs_count;
 
@@ -59,57 +66,46 @@ export function SongsListPage() {
         </RoleGuard>
       </header>
 
-      {/* Recherche, puis le livret (KAN-96) et la messe chantée (KAN-99) sur la
-          même ligne dès `lg`, qui passe à la ligne quand la place manque (entre
-          1024 et 1280 px avec la barre latérale) ; les pastilles des catégories
-          dessous. La maquette web mettait les pastilles à droite de la
-          recherche : avec trois champs, elles n'y tiennent plus (revue de la PR),
-          en attendant la fenêtre de filtres de KAN-102. Un nombre seul trouve
-          la page (KAN-96). */}
+      {/* Recherche et « Filtrer » sur une ligne, les filtres actifs dessous
+          (KAN-102) : ils remplacent les pastilles des catégories et les listes
+          du livret et de la messe chantée. */}
       <div className="mb-6 flex flex-col gap-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
+        <div className="flex items-center gap-3">
           <SearchField
             value={filters.search}
             onChange={filters.setSearch}
             placeholder="Rechercher un chant"
             label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
-            className="lg:w-80"
+            className="min-w-0 flex-1 lg:max-w-md"
           />
-          {libretti.data && libretti.data.length > 0 ? (
-            <FilterSelect
-              label="Livret"
-              allLabel="Tous les livrets"
-              options={libretti.data}
-              value={filters.libretto}
-              onChange={filters.setLibretto}
-              className="lg:w-64"
-            />
-          ) : null}
-          {massSettings.data && massSettings.data.length > 0 ? (
-            <FilterSelect
-              label="Messe chantée"
-              allLabel="Toutes"
-              options={massSettings.data}
-              value={filters.massSetting}
-              onChange={filters.setMassSetting}
-              className="lg:w-80"
-            />
-          ) : null}
+          <SongFiltersButton
+            ref={filtersButtonRef}
+            count={filters.activeCount}
+            onClick={() => setFiltersOpen(true)}
+          />
         </div>
-        {categories.data && categories.data.length > 0 ? (
-          <CategoryFilter
-            categories={categories.data}
-            value={filters.category}
-            onChange={filters.setCategory}
-          />
-        ) : null}
+        <ActiveSongFilters
+          filters={filters.filters}
+          lists={lists}
+          onChange={filters.setFilters}
+          returnFocusRef={filtersButtonRef}
+        />
       </div>
 
       <SongsResults
         query={songs}
         filtered={filters.filtered}
-        librettoId={filters.libretto}
+        librettoId={filters.filters.libretto}
         onPageChange={filters.setPage}
+      />
+      <SongFiltersDialog
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filters={filters.filters}
+        lists={lists}
+        onChange={filters.setFilters}
+        total={songs.data?.meta.total}
+        returnFocusRef={filtersButtonRef}
       />
     </>
   );

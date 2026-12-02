@@ -175,11 +175,15 @@ export type SongsPage = Paginated<SongListItem, SongsMeta>;
 // catégorie, les chants qui l'ont parmi d'autres (KAN-95). `libretto` : un
 // livret, ses chants seulement, triés par page (KAN-96). `mass_setting` : une
 // messe chantée, ses chants seulement (KAN-99).
+// Paramètres de `GET /api/songs` (`ListSongsRequest`) : catégories, livret,
+// messe chantée, avec partition et avec vidéo (KAN-102, 1 pour actif).
 export type SongsQuery = {
   search?: string;
-  category?: number;
+  categories?: number[];
   libretto?: number;
   mass_setting?: number;
+  with_score?: 1;
+  with_video?: 1;
   page?: number;
 };
 
