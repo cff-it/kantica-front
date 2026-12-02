@@ -2073,8 +2073,10 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
   programme prêt l'est le lendemain de la messe ; un brouillon reste un brouillon. Une nouvelle messe et une copie sont des
   brouillons. `is_public` a disparu (type `Mass`), `publishMass` et `POST /publish` aussi.
 - **Badge** `MassStatusBadge` (« Brouillon » sur `warning`, « Prêt » sur `success-soft`, « Terminé » en gris, `secondary` en
-  sombre ; « Statut : » pour les lecteurs d'écran ; `statuses.ts`) : premier badge des cartes de la liste sous `lg`, colonne
-  « Statut » du tableau dès `lg`, ligne des badges de la composition, à côté de la date du programme.
+  sombre ; « Statut : » pour les lecteurs d'écran ; `statuses.ts`) : premier badge des cartes de la liste sous `lg` ; dans le
+  tableau, colonne « Statut » dès `xl` (1280 px) et, entre 1024 et 1280 px, badge sous le nom de la messe : avec une colonne de
+  plus, le tableau débordait de sa carte à 1024 px (730 px pour 678, revue de la PR) ; ligne des badges de la composition, à
+  côté de la date du programme.
 - **Changement de statut** `MassStatusButton` (`useSetMassStatus`) : « Marquer comme prêt » pour un brouillon, « Repasser en
   brouillon » sinon ; dans la composition (à gauche de « Prévisualiser le programme » dès `lg`, sous l'animation en mobile) et
   dans le programme (à gauche de « Partager le programme » dès `lg`, sous la date en mobile). Ouvert à toute personne qui peut
@@ -2089,13 +2091,20 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
   est grisé (`aria-disabled`, il garde le focus), avec son explication en info-bulle et en description pour les lecteurs
   d'écran (`aria-describedby` vers un texte `sr-only`, l'info-bulle n'apparaissant pas au toucher, revue de la PR) ; un appui
   ouvre « Ce programme est un brouillon. Marquez-le comme prêt pour partager son lien. ». Le programme est rechargé à chaque
-  ouverture de l'écran et au retour sur la fenêtre (`useMassProgram`) : un statut changé ailleurs y est vite repris.
+  ouverture de l'écran et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`useMassProgram`,
+  `refetchOnWindowFocus: 'always'`) : un statut changé ailleurs y est repris avant un nouveau partage ; seul un écran resté au
+  premier plan pendant ce changement garde l'ancien lien (relire le programme au moment du partage casserait le partage natif
+  d'iOS, qui exige le geste lui-même).
+- **Écarts avec les maquettes** (antérieures au lot 6) : badge et changement de statut ajoutés sous la date du programme et
+  dans la composition (en mobile, une ligne de plus sous l'animation) ; colonne « Statut » dans la liste.
 - **Vérifié contre le vrai back** (branches `feature/kan-110-statuts`, base de dev migrée, compte admin) à 1440 px en sombre
   et en clair et à 390 px en sombre : colonne « Statut » (messes à venir en brouillon, passées terminées), cartes mobiles,
   « Marquer comme prêt » depuis la composition (notification, badge « Prêt », bouton inversé), programme avec « Partager »
   actif, « Repasser en brouillon » depuis le programme (« Partager » grisé avec son info-bulle, notification au clic), aucun
-  défilement horizontal à 390 px. La messe d'essai est revenue en brouillon, son état d'avant. **Non vérifié** : un vrai partage
-  natif sur un téléphone, un lecteur d'écran réel.
+  défilement horizontal à 390 px. La messe d'essai est revenue en brouillon, son état d'avant. Après la revue : tableau de la
+  liste sans défilement à 1024 px (678 px pour 678, statut sous le nom) et colonne « Statut » à 1440 px ; explication du bouton
+  grisé reliée par `aria-describedby`, barre mobile inchangée (44, 278 et 44 px). **Non vérifié** : un vrai partage natif sur
+  un téléphone, un lecteur d'écran réel.
 
 ## Programme public d'une messe
 
@@ -2105,6 +2114,8 @@ ni barre latérale, filigrane en bas à droite). Un membre connecté voit la mê
 06-Programme-public`, ticket KAN-11 (US-22). Le lien se partage depuis l'écran « Programme » (voir « Programme d'une messe et
 PPTX »).
 
+- **Depuis KAN-110** : le lien d'un programme **prêt ou terminé** mène à cette page ; un brouillon donne le 404 (plus de
+  « messe privée » ni de « partage arrêté » : voir « Statuts du programme »).
 - **Back** : `GET /api/public/masses/{jeton}` (type `PublicMass` : date, nom, cycle, temps, `parts` `{id, name, title}`, les
   parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
   `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
