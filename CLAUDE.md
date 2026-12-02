@@ -1284,8 +1284,8 @@ laissent la place à une fenêtre de filtres.
   vérifié en faisant échouer celle des livrets dans la page).
 - **Filtres actifs** (`ActiveSongFilters`) : une pastille par filtre sous la recherche (pastille de couleur pour une
   catégorie ou un livret), « Retirer le filtre « Noël » » d'un appui, puis « Tout effacer ». Après un retrait, le focus
-  passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle quand l'ensemble des pastilles
-  change, pas seulement leur nombre). Un filtre dont la liste n'est pas chargée n'a pas de nom, donc pas de pastille :
+  passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle au rendu où les filtres changent :
+  un retrait les change toujours, même sans pastille affichée). Un filtre dont la liste n'est pas chargée n'a pas de nom, donc pas de pastille :
   « Tout effacer » reste affiché tant qu'un filtre est actif (revue de la PR).
 - **20 catégories au plus**, comme le back : au-delà, les cases non cochées ne répondent plus (`aria-disabled`) et une note
   le dit ; une adresse modifiée à la main est coupée à 20 (vérifié avec 21 : la liste se charge, sans 422).

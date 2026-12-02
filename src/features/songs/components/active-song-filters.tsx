@@ -32,9 +32,10 @@ export function ActiveSongFilters({
   returnFocusRef,
 }: ActiveSongFiltersProps) {
   const items = getActiveFilters(filters, lists);
-  // Pastilles affichées : la demande de focus se règle quand elles changent,
-  // pas seulement leur nombre (revue de la PR).
-  const shownKeys = items.map(({ key }) => key).join('|');
+  // Filtres actifs : un retrait (une pastille, « Tout effacer ») les change
+  // toujours, même sans pastille affichée (liste pas chargée) ; la demande de
+  // focus se règle donc au rendu qui suit (revues de la PR).
+  const filtersKey = JSON.stringify(filters);
   const listRef = useRef<HTMLUListElement>(null);
   // Rang de la pastille retirée (-1 : tout effacé), le temps que la liste soit
   // rendue sans elle.
@@ -57,7 +58,7 @@ export function ActiveSongFilters({
     } else {
       returnFocusRef.current?.focus();
     }
-  }, [shownKeys, returnFocusRef]);
+  }, [filtersKey, returnFocusRef]);
 
   // Un filtre dont la liste n'est pas (encore) chargée n'a pas de nom, donc pas
   // de pastille : « Tout effacer » reste là tant qu'un filtre est actif, pour
