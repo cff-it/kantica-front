@@ -7,12 +7,16 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { getMassEditPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
+import { useChoirSettings } from '../hooks/use-choir-settings';
+import { useSundayOnlyLabels } from '../hooks/use-mass-structure';
 import type { Mass } from '../types';
+import { getSundayOnlyHint } from '../utils';
 import { CreateMassForm } from './create-mass-form';
 
 // Écran plein sous `lg` (maquette mobile 02-Creation-messe), fenêtre centrée de
@@ -38,10 +42,19 @@ const CONTENT_CLASS_NAME = cn(
 // revue de la PR. `busy` est posé par le formulaire dès l'envoi, avant sa
 // validation (asynchrone) : un Échap juste après Entrée est donc ignoré lui
 // aussi.
+//
+// Heure habituelle (KAN-106) : les réglages de la chorale sont lus dès l'écran
+// de la liste, bouton fermé, pour que la fenêtre s'ouvre avec l'heure déjà
+// connue. Le formulaire attend la fin de cette lecture (il ne lit ses valeurs
+// qu'au montage) ; en échec, il s'ouvre sans heure, et le back mettra l'heure
+// habituelle si le champ reste vide. La phrase sous « Messe dominicale » cite
+// les éléments du dimanche de la structure, lue à l'ouverture de la fenêtre.
 export function CreateMassDialog() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const settings = useChoirSettings();
+  const sundayOnly = useSundayOnlyLabels({ enabled: open });
 
   const changeOpen = (next: boolean) => {
     if (!next && busy) {
@@ -66,11 +79,23 @@ export function CreateMassDialog() {
         </Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false} className={CONTENT_CLASS_NAME}>
-        <CreateMassForm
-          busy={busy}
-          onBusyChange={setBusy}
-          onCreated={openEdit}
-        />
+        {settings.isPending ? (
+          <div className="flex flex-1 flex-col items-center justify-center p-6 lg:py-10">
+            <DialogTitle className="sr-only">Nouvelle messe</DialogTitle>
+            <p role="status" className="text-muted-foreground">
+              Chargement…
+            </p>
+          </div>
+        ) : (
+          <CreateMassForm
+            busy={busy}
+            onBusyChange={setBusy}
+            onCreated={openEdit}
+            usualTime={settings.data?.mass_time ?? null}
+            usualTimeKnown={settings.isSuccess}
+            sundayHint={getSundayOnlyHint(sundayOnly.data ?? [])}
+          />
+        )}
         <DialogClose asChild>
           <Button
             variant="ghost"

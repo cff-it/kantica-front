@@ -7,7 +7,7 @@ import { getMassEditPath, paths } from '@/lib/paths';
 
 import { getProgramSongs } from '../reading';
 import type { MassComposition } from '../types';
-import { formatMassDate } from '../utils';
+import { formatMassDateTime } from '../utils';
 import { MassBadges } from './mass-badges';
 import { PublicProgram } from './public-program';
 import { ShareProgramButton } from './share-program-button';
@@ -17,7 +17,6 @@ import { ShareProgramButton } from './share-program-button';
 // l'animation (KAN-26), « Modifier » et le partage. Un brouillon s'y lit aussi,
 // avec un rappel : le public ne le voit pas.
 export function MassReading({ mass }: { mass: MassComposition }) {
-  const date = formatMassDate(mass.date);
   const animators = mass.animators ?? [];
 
   return (
@@ -31,7 +30,7 @@ export function MassReading({ mass }: { mass: MassComposition }) {
       </Link>
       <header className="mt-1">
         <p className="text-base font-semibold text-muted-foreground">
-          {date.charAt(0).toUpperCase() + date.slice(1)}
+          {formatMassDateTime(mass.date, mass.time)}
         </p>
         <h1 className="mt-1 text-[34px] leading-tight wrap-anywhere lining-nums lg:text-[44px] lg:leading-[1.15]">
           {mass.liturgical_name ?? 'Messe'}

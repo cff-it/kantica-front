@@ -6,6 +6,7 @@ import { getMassPath, type MassEditView } from '@/lib/paths';
 
 import { formatMassShortDate, getReadyPartsLabel } from '../composition';
 import type { MassComposition } from '../types';
+import { formatMassTime } from '../utils';
 import { CycleBadge } from './cycle-badge';
 import { GeneratePptxButton } from './generate-pptx-button';
 import { MassAnimators } from './mass-animators';
@@ -56,7 +57,10 @@ export function MassEditHeader({ mass, view, onViewChange }: MassEditHeaderProps
         {mass.liturgical_name ?? 'Messe sans nom'}
       </h1>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted-foreground lg:mt-2.5 lg:text-lg">
-        <span>{formatMassShortDate(mass.date)}</span>
+        <span>
+          {formatMassShortDate(mass.date)}
+          {mass.time ? ` · ${formatMassTime(mass.time)}` : ''}
+        </span>
         <SeasonBadge season={mass.liturgical_season} />
         {mass.prayer_cycle ? <CycleBadge cycle={mass.prayer_cycle} /> : null}
         <MassStatusBadge status={mass.status} />

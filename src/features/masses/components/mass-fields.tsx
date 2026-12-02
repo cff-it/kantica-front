@@ -1,60 +1,102 @@
-import { useState, type ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@/components/common/form-field';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import type { MassFormInput } from '../schemas';
-import { getLiturgicalCycle } from '../utils';
+import {
+  getLiturgicalCycle,
+  getNextSunday,
+  getSundayMassSuggestion,
+} from '../utils';
 import { CyclePicker } from './cycle-picker';
 
 type MassFieldsProps = {
   form: UseFormReturn<MassFormInput>;
-  // Envoi en cours : la date et le nom passent en lecture seule (ils gardent le
-  // focus), le cycle est désactivé (revue de la PR).
+  // Envoi en cours : la date, l'heure et le nom passent en lecture seule (ils
+  // gardent le focus), le cycle et la case sont désactivés (revue de la PR).
   disabled: boolean;
   // Focus sur le nom à l'ouverture (en web seulement : sur un téléphone, le
   // clavier cacherait la date, le cycle et le bouton).
   autoFocusName: boolean;
   // Cycle en boutons d'une ligne sous `lg` (maquette mobile de la duplication).
   compactCycle?: boolean;
+  // Phrase sous « Messe dominicale » : à la création, les éléments du dimanche
+  // qu'elle ajoute ; à la duplication, le rappel que les éléments sont ceux de
+  // la messe copiée.
+  sundayHint?: string | null;
   className?: string;
 };
 
 // Champs d'une messe, communs à « Nouvelle messe » (KAN-21) et à « Dupliquer
-// la messe » (KAN-24) : date (sélecteur natif, bornes du back), nom liturgique
-// et cycle. Changer la date coche le cycle de la nouvelle date tant que le
-// cycle coché est celui proposé : un cycle choisi à la main est gardé.
+// la messe » (KAN-24) : date (sélecteur natif, bornes du back) et « Dimanche
+// prochain », heure et « Messe dominicale » (KAN-106), nom liturgique et cycle.
+// Changer la date ou l'heure coche le cycle et la case proposés pour elles tant
+// que le cycle et la case sont ceux proposés : un choix fait à la main est gardé.
+//
+// Une seule colonne sous `lg` ; dès `lg`, la date et l'heure sur une ligne,
+// puis la case, le nom et le cycle sur toute la largeur. L'ordre du focus suit
+// celui de l'écran.
 export function MassFields({
   form,
   disabled,
   autoFocusName,
   compactCycle = false,
+  sundayHint,
   className,
 }: MassFieldsProps) {
   const { errors } = form.formState;
+  const hintId = useId();
   const [suggestedCycle, setSuggestedCycle] = useState(() =>
     form.getValues('prayer_cycle'),
   );
+  const [suggestedSunday, setSuggestedSunday] = useState(() =>
+    form.getValues('is_sunday_mass'),
+  );
 
-  const changeDate = (event: ChangeEvent<HTMLInputElement>) => {
-    const next = getLiturgicalCycle(event.target.value);
+  const suggest = (date: string, time: string) => {
+    const cycle = getLiturgicalCycle(date);
 
-    if (!next) {
-      return;
+    if (cycle) {
+      if (form.getValues('prayer_cycle') === suggestedCycle) {
+        form.setValue('prayer_cycle', cycle, { shouldDirty: true });
+      }
+
+      setSuggestedCycle(cycle);
     }
 
-    if (form.getValues('prayer_cycle') === suggestedCycle) {
-      form.setValue('prayer_cycle', next, { shouldDirty: true });
-    }
+    const sunday = getSundayMassSuggestion(date, time);
 
-    setSuggestedCycle(next);
+    if (sunday !== null) {
+      if (form.getValues('is_sunday_mass') === suggestedSunday) {
+        form.setValue('is_sunday_mass', sunday, { shouldDirty: true });
+      }
+
+      setSuggestedSunday(sunday);
+    }
+  };
+
+  const changeDate = (event: ChangeEvent<HTMLInputElement>) =>
+    suggest(event.target.value, form.getValues('time'));
+
+  const changeTime = (event: ChangeEvent<HTMLInputElement>) =>
+    suggest(form.getValues('date'), event.target.value);
+
+  // « Dimanche prochain » : la date d'un geste, comme si elle avait été choisie
+  // dans le sélecteur (cycle et case suivent).
+  const chooseNextSunday = () => {
+    const date = getNextSunday();
+
+    form.setValue('date', date, { shouldDirty: true, shouldValidate: true });
+    suggest(date, form.getValues('time'));
   };
 
   return (
     <div
       className={cn(
-        'grid gap-5 lg:grid-cols-[3fr_5fr] lg:gap-x-3 lg:gap-y-4',
+        'grid gap-5 lg:grid-cols-2 lg:gap-x-3 lg:gap-y-4',
         className,
       )}
     >
@@ -67,18 +109,68 @@ export function MassFields({
         readOnly={disabled}
         className="dark:scheme-dark"
         error={errors.date?.message}
+        labelAction={
+          <Button
+            type="button"
+            variant="link"
+            onClick={chooseNextSunday}
+            disabled={disabled}
+            className="-my-2.5 h-11 px-0 text-base font-semibold text-link"
+          >
+            Dimanche prochain
+          </Button>
+        }
         {...form.register('date', { onChange: changeDate })}
       />
       <FormField
-        label="Nom liturgique"
-        autoComplete="off"
-        autoFocus={autoFocusName}
-        aria-required
+        label="Heure"
+        optional
+        type="time"
+        step={60}
         readOnly={disabled}
-        placeholder="Ex. 1er dimanche de l'Avent"
-        error={errors.liturgical_name?.message}
-        {...form.register('liturgical_name')}
+        className="dark:scheme-dark"
+        error={errors.time?.message}
+        {...form.register('time', { onChange: changeTime })}
       />
+      <div className="lg:col-span-2">
+        <Controller
+          control={form.control}
+          name="is_sunday_mass"
+          render={({ field }) => (
+            <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 rounded-lg text-base font-semibold has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:cursor-default">
+              <input
+                ref={field.ref}
+                type="checkbox"
+                name={field.name}
+                checked={field.value}
+                onChange={(event) => field.onChange(event.target.checked)}
+                onBlur={field.onBlur}
+                disabled={disabled}
+                aria-describedby={sundayHint ? hintId : undefined}
+                className="size-5 accent-primary"
+              />
+              Messe dominicale
+            </label>
+          )}
+        />
+        {sundayHint ? (
+          <p id={hintId} className="pl-8 text-sm text-muted-foreground">
+            {sundayHint}
+          </p>
+        ) : null}
+      </div>
+      <div className="lg:col-span-2">
+        <FormField
+          label="Nom liturgique"
+          autoComplete="off"
+          autoFocus={autoFocusName}
+          aria-required
+          readOnly={disabled}
+          placeholder="Ex. 1er dimanche de l'Avent"
+          error={errors.liturgical_name?.message}
+          {...form.register('liturgical_name')}
+        />
+      </div>
       <Controller
         control={form.control}
         name="prayer_cycle"

@@ -26,3 +26,21 @@ export function useMassStructure({
     refetchOnMount: fresh ? 'always' : true,
   });
 }
+
+// Libellés des éléments « Dimanche seulement » de la structure (KAN-106), pour
+// la phrase sous « Messe dominicale » de « Nouvelle messe ». Simple lecture,
+// faite à l'ouverture de la fenêtre (`enabled`) : la liste des messes, où elle
+// est montée, ne la demande pas (comme « Ajouter un élément », revue de
+// KAN-107).
+export function useSundayOnlyLabels({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: massKeys.structure(),
+    queryFn: getMassStructure,
+    networkMode: 'always',
+    enabled,
+    select: (structure) =>
+      structure
+        .filter((element) => element.sunday_only)
+        .map((element) => element.label),
+  });
+}

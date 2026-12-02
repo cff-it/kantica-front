@@ -3,6 +3,7 @@ import type {
   LiturgicalCycle,
   LiturgicalSeason,
   Mass,
+  MassInput,
   MassPeriod,
 } from './types';
 
@@ -105,14 +106,79 @@ export function getCycleLabel(cycle: LiturgicalCycle): string {
 
 // Valeurs de départ du formulaire « Nouvelle messe » : le prochain dimanche et
 // son cycle, nom liturgique à saisir.
-export function getMassDefaults(): MassFormInput {
+// Début du « samedi soir » (KAN-106), comme `LiturgicalCalendar` côté back :
+// une messe du samedi à partir de 16 h est proposée comme messe dominicale
+// (messe anticipée du dimanche).
+const SATURDAY_EVENING = '16:00';
+
+// « Messe dominicale » proposée pour une date et une heure (« 18:00 », ou vide)
+// : un dimanche, ou un samedi soir. `null` pour une date illisible (champ en
+// cours de saisie) : la case ne bouge pas.
+export function getSundayMassSuggestion(
+  date: string,
+  time: string,
+): boolean | null {
+  const day = parseDay(date);
+
+  if (!day) {
+    return null;
+  }
+
+  const weekday = day.getUTCDay();
+
+  return weekday === 0 || (weekday === 6 && time !== '' && time >= SATURDAY_EVENING);
+}
+
+// Valeurs de « Nouvelle messe » : le prochain dimanche, l'heure habituelle de
+// la chorale (KAN-106, vide sans réglage), la case proposée pour ce jour et
+// cette heure, le cycle de la date.
+export function getMassDefaults(usualTime: string | null = null): MassFormInput {
   const date = getNextSunday();
+  const time = usualTime ?? '';
 
   return {
     date,
+    time,
+    is_sunday_mass: getSundayMassSuggestion(date, time) ?? false,
     liturgical_name: '',
     prayer_cycle: getLiturgicalCycle(date) ?? 'A',
   };
+}
+
+// Corps du POST d'une création ou d'une duplication. Une heure vide part en
+// `null` (sans heure), sauf avec `keepDefaultTime` : la clé n'est alors pas
+// envoyée et le back prend l'heure habituelle de la chorale (« Nouvelle messe »
+// ouverte sans avoir pu la lire, champ resté intact).
+export function toMassInput(
+  values: MassFormInput,
+  keepDefaultTime = false,
+): MassInput {
+  const input: MassInput = {
+    date: values.date,
+    liturgical_name: values.liturgical_name,
+    prayer_cycle: values.prayer_cycle,
+    is_sunday_mass: values.is_sunday_mass,
+  };
+
+  if (values.time !== '' || !keepDefaultTime) {
+    input.time = values.time === '' ? null : values.time;
+  }
+
+  return input;
+}
+
+// Heure d'une messe (KAN-106) à la française : « 10:30 » donne « 10 h 30 »,
+// « 09:00 » donne « 9 h ».
+export function formatMassTime(value: string): string {
+  const match = /^(\d{2}):(\d{2})/.exec(value);
+
+  if (!match) {
+    return value;
+  }
+
+  const hours = String(Number(match[1]));
+
+  return match[2] === '00' ? `${hours} h` : `${hours} h ${match[2]}`;
 }
 
 // Valeurs de départ de « Dupliquer la messe » (KAN-24, décision du cadrage) :
@@ -131,6 +197,9 @@ export function getDuplicateDefaults(
 
   return {
     date,
+    // La duplication recopie l'heure et la case de la source (KAN-106).
+    time: source.time ?? '',
+    is_sunday_mass: source.is_sunday_mass,
     liturgical_name: source.liturgical_name ?? '',
     prayer_cycle: getLiturgicalCycle(date) ?? source.prayer_cycle ?? 'A',
   };
@@ -189,6 +258,28 @@ export function formatMassDate(value: string): string {
   const date = parseDay(value);
 
   return date ? fullDateFormatter.format(date) : value;
+}
+
+// « Dimanche 25 octobre 2026 à 10 h 30 » (KAN-106) : en tête du programme,
+// l'heure quand la messe en a une.
+export function formatMassDateTime(date: string, time: string | null): string {
+  const text = formatMassDate(date) + (time ? ` à ${formatMassTime(time)}` : '');
+
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const listFormatter = new Intl.ListFormat('fr-FR', {
+  style: 'long',
+  type: 'conjunction',
+});
+
+// Phrase sous « Messe dominicale » (KAN-106) : les éléments « Dimanche
+// seulement » de la structure, qu'elle ajoute (« Avec les éléments du dimanche
+// : Gloria, 2e lecture et Credo. »). `null` sans élément de ce genre.
+export function getSundayOnlyHint(labels: string[]): string | null {
+  return labels.length === 0
+    ? null
+    : `Avec les éléments du dimanche : ${listFormatter.format(labels)}.`;
 }
 
 type SeasonOption = {

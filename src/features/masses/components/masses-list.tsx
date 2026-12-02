@@ -46,7 +46,11 @@ function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
             to={getMassPath(mass.uuid)}
             className="flex gap-4 rounded-2xl border bg-card p-3.5 pr-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <MassDateBlock date={mass.date} className="self-stretch" />
+            <MassDateBlock
+              date={mass.date}
+              time={mass.time}
+              className="self-stretch"
+            />
             <div className="min-w-0 flex-1 space-y-2">
               <p className="font-heading text-[21px] leading-tight font-semibold wrap-anywhere lining-nums">
                 {mass.liturgical_name ?? UNNAMED_MASS}
@@ -116,7 +120,7 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
                 className="relative transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50"
               >
                 <td className="py-3 pr-3 pl-4 xl:pr-5">
-                  <MassDateBlock date={mass.date} />
+                  <MassDateBlock date={mass.date} time={mass.time} />
                 </td>
                 <td className="px-3 py-3 font-heading text-[21px] leading-tight font-semibold wrap-break-word lining-nums xl:px-5">
                   <Link

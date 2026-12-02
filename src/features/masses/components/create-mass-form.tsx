@@ -18,7 +18,7 @@ import { applyServerErrors } from '@/lib/form-errors';
 import { useCreateMass } from '../hooks/use-create-mass';
 import { massSchema, type MassFormInput } from '../schemas';
 import type { Mass } from '../types';
-import { getMassDefaults } from '../utils';
+import { getMassDefaults, toMassInput } from '../utils';
 import { MassFields } from './mass-fields';
 
 type CreateMassFormProps = {
@@ -28,12 +28,20 @@ type CreateMassFormProps = {
   onBusyChange: (busy: boolean) => void;
   // Appelé après la création : la fenêtre se ferme et la modification s'ouvre.
   onCreated: (mass: Mass) => void;
+  // Heure habituelle de la chorale (KAN-106), qui préremplit « Heure », ou
+  // null ; `usualTimeKnown` est faux quand les réglages n'ont pas pu être lus.
+  usualTime: string | null;
+  usualTimeKnown: boolean;
+  // Éléments du dimanche de la structure, sous « Messe dominicale ».
+  sundayHint: string | null;
 };
 
 // Formulaire « Nouvelle messe » (maquettes 05-Messes-et-PPTX/{mobile,web}/
-// 02-Creation-messe) : date (sélecteur natif, prochain dimanche par défaut),
-// nom liturgique et cycle, coché d'après la date. Monté à l'ouverture de la
-// fenêtre : il repart toujours des valeurs par défaut.
+// 02-Creation-messe) : date (sélecteur natif, prochain dimanche par défaut, et
+// « Dimanche prochain », KAN-106), heure (l'heure habituelle de la chorale),
+// « Messe dominicale » (cochée un dimanche ou un samedi soir), nom liturgique
+// et cycle, coché d'après la date. Monté à l'ouverture de la fenêtre : il
+// repart toujours des valeurs par défaut.
 //
 // Mobile : écran plein, « Annuler » en haut à gauche, « Créer et modifier » en
 // bas (« Créer et composer » avant KAN-105, comme « Dupliquer et modifier »). Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
@@ -41,11 +49,14 @@ export function CreateMassForm({
   busy,
   onBusyChange,
   onCreated,
+  usualTime,
+  usualTimeKnown,
+  sundayHint,
 }: CreateMassFormProps) {
   const createMass = useCreateMass();
   const form = useForm<MassFormInput>({
     resolver: zodResolver(massSchema),
-    defaultValues: getMassDefaults(),
+    defaultValues: getMassDefaults(usualTime),
   });
   const { errors } = form.formState;
   const saving = createMass.isPending;
@@ -56,7 +67,12 @@ export function CreateMassForm({
 
   const submit = form.handleSubmit(
     (values) => {
-      createMass.mutate(values, {
+      // Réglages illisibles et heure laissée vide : le back met l'heure
+      // habituelle, que l'écran n'a pas pu proposer.
+      const keepDefaultTime =
+        !usualTimeKnown && !form.getFieldState('time').isDirty;
+
+      createMass.mutate(toMassInput(values, keepDefaultTime), {
         onSuccess: (mass) => {
           toast.success('Messe créée.');
           onCreated(mass);
@@ -124,6 +140,7 @@ export function CreateMassForm({
           form={form}
           disabled={saving}
           autoFocusName={isWeb}
+          sundayHint={sundayHint}
           className="mt-5 lg:mt-4"
         />
         {errors.root?.server ? (
