@@ -41,7 +41,7 @@ export function MassEdit({ mass }: { mass: MassCompositionData }) {
   };
 
   return (
-    <MassPartDraftsProvider>
+    <MassPartDraftsProvider partIds={mass.parts.map((part) => part.id)}>
       <MassEditHeader mass={mass} view={view} onViewChange={changeView} />
       {view === 'preview' ? (
         <MassProgramLoader uuid={mass.uuid}>
