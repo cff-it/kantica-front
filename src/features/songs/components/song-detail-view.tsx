@@ -10,6 +10,7 @@ import type { SongDetail } from '../types';
 import { SongDetailToolbar } from './song-detail-toolbar';
 import { SongLyrics } from './song-lyrics';
 import { SongMassSetting } from './song-mass-setting';
+import { SongMedia } from './song-media';
 import { SongMeta } from './song-meta';
 import { TextSizeButtons } from './text-size-buttons';
 
@@ -82,6 +83,7 @@ export function SongDetailView({ song }: SongDetailViewProps) {
           categories={song.categories ?? []}
           libretti={song.libretti ?? []}
         />
+        <SongMedia links={song.links ?? []} scores={song.scores ?? []} />
         {song.mass_setting ? (
           <SongMassSetting songId={song.id} massSetting={song.mass_setting} />
         ) : null}

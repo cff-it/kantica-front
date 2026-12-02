@@ -19,6 +19,35 @@ export type SongListItem = {
   libretti?: SongLibretto[];
   // Messe chantée (KAN-99), sans ses chants ; null si le chant n'en a pas.
   mass_setting?: MassSetting | null;
+  // Boutons rapides (KAN-100) : premier lien (« Écouter ») et première
+  // partition visible (« Partition », jamais une masquée) ; null sans l'un ou
+  // l'autre.
+  first_link?: { url: string; type: SongLinkType } | null;
+  first_score?: { id: number; name: string; url: string } | null;
+};
+
+// Type d'un lien (KAN-100), déduit de son adresse par le back.
+export type SongLinkType = 'youtube' | 'autre';
+
+// Un lien d'un chant (`links` de `SongResource`, KAN-100) : adresse https.
+export type SongLink = {
+  id: number;
+  url: string;
+  type: SongLinkType;
+};
+
+// Une partition d'un chant (`scores` de `SongResource`, KAN-100) : nom du
+// fichier déposé, type, taille en octets, masquée (l'admin seul la voit) et
+// `url`, l'adresse signée et relative qui l'ouvre dans un nouvel onglet, sans
+// jeton, pendant deux heures (dix minutes pour l'adresse de l'admin d'une
+// partition masquée).
+export type SongScore = {
+  id: number;
+  name: string;
+  mime: string;
+  size: number;
+  is_masked: boolean;
+  url: string;
 };
 
 // Calqué sur `MassSettingResource` (`/api/mass-settings`, KAN-99) : une messe
@@ -177,6 +206,10 @@ export type Song = {
   // Messe chantée (KAN-99) avec ses chants sur la fiche ; null si le chant
   // n'en a pas.
   mass_setting?: MassSetting | null;
+  // Liens et partitions (KAN-100) : les partitions masquées ne sont renvoyées
+  // qu'à l'admin.
+  links?: SongLink[];
+  scores?: SongScore[];
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
@@ -210,6 +243,8 @@ export type SongInput = {
   libretti: { libretto_id: number; page: number }[];
   // Messe chantée (KAN-99), une au plus ; null pour aucune.
   mass_setting_id: number | null;
+  // Liens (KAN-100) : la liste remplace les précédents.
+  links: { url: string }[];
   sections: SongSectionPayload[];
 };
 

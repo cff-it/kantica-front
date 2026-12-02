@@ -13,6 +13,7 @@ export function getSongDefaults(song?: Song): SongFormInput {
     aliases: song?.aliases ?? [],
     category_ids: song?.categories?.map((category) => category.id) ?? [],
     mass_setting_id: song?.mass_setting?.id ?? null,
+    links: song?.links?.map(({ url }) => ({ url })) ?? [],
     libretti:
       song?.libretti?.map((libretto) => ({
         libretto_id: libretto.id,
@@ -37,6 +38,7 @@ export function toSongInput(
     aliases: values.aliases,
     category_ids: values.category_ids,
     mass_setting_id: values.mass_setting_id,
+    links: values.links.map(({ url }) => ({ url: url.trim() })),
     libretti: values.libretti.map(({ libretto_id, page }) => ({
       libretto_id,
       page: Number(page.trim()),

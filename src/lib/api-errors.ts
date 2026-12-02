@@ -13,3 +13,9 @@ export function isNotFoundError(error: unknown): boolean {
 export function isForbiddenError(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 403;
 }
+
+// Un nginx (du front ou du back) répond 413 à un envoi plus lourd que sa limite
+// (`client_max_body_size`), avant le back : sans corps JSON (partitions, KAN-100).
+export function isPayloadTooLargeError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 413;
+}

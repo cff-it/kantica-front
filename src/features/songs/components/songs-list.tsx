@@ -10,6 +10,7 @@ import { getMatchedAliasLabel } from '../utils';
 import type { SongCategory, SongLibretto, SongListItem } from '../types';
 import { CategoryBadges } from './category-badges';
 import { CategoryDot } from './category-dot';
+import { SongQuickButtons } from './song-quick-buttons';
 
 // Valeur affichée quand l'auteur ou la page ne sont pas renseignés.
 const EMPTY_VALUE = '-';
@@ -77,8 +78,11 @@ function SongRowDetails({
 
 // Mise en page mobile (sous `lg`, maquette mobile 01-Repertoire) : titre en
 // Cormorant Garamond, auteur et catégories en dessous, page du livret à droite
-// (KAN-96). Toute la ligne est un lien vers la fiche du chant ; les
-// séparateurs vont d'un bord à l'autre de l'écran.
+// (KAN-96), puis les boutons « Écouter » et « Partition » (KAN-100). Le lien
+// est sur le titre et couvre toute la ligne (`after:absolute after:inset-0`, la
+// ligne est `relative`), sauf les boutons, posés au-dessus (`relative z-10`) :
+// un lien ne peut pas en contenir un autre. Les séparateurs vont d'un bord à
+// l'autre de l'écran.
 function SongsRows({ songs, librettoId }: SongsListProps) {
   return (
     <ul className="-mx-4 divide-y">
@@ -86,28 +90,35 @@ function SongsRows({ songs, librettoId }: SongsListProps) {
         const page = getShownPage(song.libretti, librettoId);
 
         return (
-          <li key={song.id}>
-            <Link
-              to={getSongPath(song.id)}
-              className="flex items-center gap-4 px-4 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-            >
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
-                  {song.title}
+          <li
+            key={song.id}
+            className="relative flex items-center gap-3 px-4 py-2.5"
+          >
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <Link
+                to={getSongPath(song.id)}
+                className="block font-heading text-xl leading-tight font-semibold wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+              >
+                {song.title}
+              </Link>
+              {song.matched_alias ? (
+                <p className="wrap-anywhere text-muted-foreground italic">
+                  {getMatchedAliasLabel(song.matched_alias)}
                 </p>
-                {song.matched_alias ? (
-                  <p className="wrap-anywhere text-muted-foreground italic">
-                    {getMatchedAliasLabel(song.matched_alias)}
-                  </p>
-                ) : null}
-                <SongRowDetails
-                  author={song.author}
-                  categories={song.categories ?? []}
-                />
-              </div>
-              {page ? <RowPage libretto={page} /> : null}
-              <RowChevron />
-            </Link>
+              ) : null}
+              <SongRowDetails
+                author={song.author}
+                categories={song.categories ?? []}
+              />
+            </div>
+            {page ? <RowPage libretto={page} /> : null}
+            <SongQuickButtons
+              title={song.title}
+              link={song.first_link}
+              score={song.first_score}
+              className="relative z-10 -mx-1.5"
+            />
+            <RowChevron />
           </li>
         );
       })}
@@ -118,9 +129,10 @@ function SongsRows({ songs, librettoId }: SongsListProps) {
 // Mise en page web (dès `lg`, maquette web 01-Repertoire) : colonnes Titre,
 // Auteur, Catégories (badges, KAN-95 : plusieurs possibles, rangées par
 // famille) et Livret (« ● Livret bleu · p. 41 », KAN-96 : à la place de la
-// cote, qui reste sur la fiche), puis le chevron. Le lien est sur le titre et
-// couvre toute la ligne (`after:absolute after:inset-0`, la ligne est
-// `relative`).
+// cote, qui reste sur la fiche), les boutons « Écouter » et « Partition »
+// (KAN-100), puis le chevron. Le lien est sur le titre et couvre toute la
+// ligne (`after:absolute after:inset-0`, la ligne est `relative`), sauf les
+// boutons, posés au-dessus (`relative z-10`).
 function SongsTable({ songs, librettoId }: SongsListProps) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -138,6 +150,9 @@ function SongsTable({ songs, librettoId }: SongsListProps) {
             </th>
             <th scope="col" className="px-5 py-4">
               Livret
+            </th>
+            <th scope="col" className="w-0 px-1 py-4">
+              <span className="sr-only">Écouter et partition</span>
             </th>
             <th scope="col" className="w-14 px-5 py-4">
               <span className="sr-only">Fiche</span>
@@ -183,6 +198,14 @@ function SongsTable({ songs, librettoId }: SongsListProps) {
                   ) : (
                     EMPTY_VALUE
                   )}
+                </td>
+                <td className="px-1 py-1">
+                  <SongQuickButtons
+                    title={song.title}
+                    link={song.first_link}
+                    score={song.first_score}
+                    className="relative z-10"
+                  />
                 </td>
                 <td className="px-5 py-3">
                   <RowChevron className="ml-auto" />

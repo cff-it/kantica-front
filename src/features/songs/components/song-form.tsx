@@ -118,7 +118,7 @@ export function SongForm({ song }: SongFormProps) {
             </p>
           ) : null}
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[5fr_8fr] lg:items-start lg:gap-8">
-            <SongInfoCard />
+            <SongInfoCard song={song} />
             <SongSectionsEditor />
           </div>
           <SongSubmitBar pending={pending} />

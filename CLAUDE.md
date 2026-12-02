@@ -53,7 +53,8 @@ src/
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
-│   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), choix d'un chant
+│   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), liens et partitions
+│   │                         # (KAN-100), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -83,7 +84,8 @@ src/
 │
 ├── lib/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
-│   ├── api-errors.ts         # isNotFoundError(), isForbiddenError() : 404 et 403 de l'API (membres, répertoire)
+│   ├── api-errors.ts         # isNotFoundError(), isForbiddenError() : 404 et 403 de l'API (membres, répertoire) ;
+│   │                         # isPayloadTooLargeError() : 413 d'un nginx (partitions, KAN-100)
 │   ├── auth-token.ts         # Jeton Bearer : lecture, écriture, effacement (localStorage)
 │   ├── download-file.ts      # downloadBlob() et nom de fichier de Content-Disposition (exports, PPTX) ;
 │   │                         # readBlobErrorBody() : corps JSON d'une erreur lue en Blob (422 du PPTX)
@@ -1153,8 +1155,10 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   en clair et 390 px en sombre : retour en page 1, ni « Aucun chant » ni écran bloqué. Le rechargement au retour du
   réseau n'a pas pu être simulé dans le navigateur intégré.
 - **Deux mises en page**, une seule montée (`useMediaQuery`) : lignes sous `lg` (titre en Cormorant Garamond, auteur en
-  dessous, page du livret à droite (KAN-96), chevron ; séparateurs d'un bord à l'autre de l'écran par `-mx-4`) ; tableau dès
-  `lg` (Titre, Auteur, Catégories, Livret à la place de la Cote depuis KAN-96, chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
+  dessous, page du livret à droite (KAN-96), boutons « Écouter » et « Partition » (KAN-100), chevron ; séparateurs d'un bord à
+  l'autre de l'écran par `-mx-4`) ; tableau dès
+  `lg` (Titre, Auteur, Catégories, Livret à la place de la Cote depuis KAN-96, boutons « Écouter » et « Partition » de KAN-100,
+  chevron ; le lien du titre couvre la ligne, et son `::after` porte l'anneau de focus clavier, `ring-3` comme les lignes
   mobiles, vérifié à 1440 px ; le tableau des membres n'a encore que le fond grisé). Un auteur ou une référence absents
   s'affichent « - » dans le tableau ;
   sous `lg`, la ligne de l'auteur est omise. Un titre trop long passe à la ligne, même sans espace (`wrap-anywhere`, qui
@@ -1241,6 +1245,68 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Vidéo et partitions (KAN-100)
+
+Ticket KAN-100 (lot 5, décisions du cadrage) : des liens (enregistrement YouTube, page de partitions) et des fichiers de
+partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux membres connectés : rien sur le programme public.
+
+- **Back** : `links: [{id, url, type}]` (`youtube` ou `autre`, type déduit de l'adresse par le back) et `scores: [{id, name,
+  mime, size, is_masked, url}]` sur la fiche, l'ajout et la modification ; `links: [{url}]` dans le corps du POST et du PUT (10
+  au plus, https seulement, sans doublon ; absent d'un PUT : inchangés). Les partitions ont leurs propres routes, admin :
+  `POST /api/songs/{id}/scores` (multipart `file`), `PATCH /api/songs/{id}/scores/{score}` (`{is_masked}`), `DELETE …`. `url`
+  est une adresse **signée, relative et de courte durée** (`/api/scores/12/file?expires=…&signature=…`, 2 heures ; 10 minutes
+  pour l'adresse de l'admin d'une partition masquée), qui s'ouvre dans un nouvel onglet sans jeton. Un membre ne reçoit pas
+  les partitions masquées. Chaque ligne du répertoire porte `first_link` (`{url, type}`) et `first_score` (`{id, name, url}`,
+  jamais une partition masquée). Les erreurs de l'onglet (lien expiré, partition retirée, trop d'ouvertures) sont un texte en
+  français servi par le back.
+- **Types et données** : `SongLink`, `SongLinkType`, `SongScore` ; `links?` et `scores?` dans `Song`, `first_link?` et
+  `first_score?` dans `SongListItem` (optionnels : un back plus ancien ne casse rien) ; `links` dans `SongInput`. Fonctions
+  pures dans `features/songs/links.ts` (`getLinkType`, comme le back ; `getLinkLabel`, `getFileSizeLabel`,
+  `getScoreFileRefusal`). API `upload-song-score.ts` (FormData, `onUploadProgress`), `update-song-score.ts`,
+  `delete-song-score.ts` ; hooks `useUploadSongScore`, `useUpdateSongScore`, `useDeleteSongScore`
+  (`use-song-score-mutations.ts`), qui rechargent `songKeys.all`.
+- **Formulaire, bloc « Liens »** (`SongLinksField`, dans `SongInfoCard`) : une adresse par ligne, icône YouTube ou lien
+  (`getLinkType`), « Ajouter un lien » (focus sur la nouvelle ligne), croix « Retirer le lien N » (focus au lien qui prend sa
+  place, sinon à « Ajouter un lien » : la croix disparaît avec sa ligne), message à 10 liens. Schéma `songLinksSchema` : https
+  (« Le lien doit être une adresse https (https://…). », message du back), 2000 caractères, sans doublon ; l'erreur s'affiche
+  sous la ligne, qui prend le focus. Les liens partent avec le chant (PUT complet) : `SongLoader` exige `links` dans la réponse.
+- **Formulaire, bloc « Partitions »** (`SongScoresField`) : les partitions ne partent pas avec « Enregistrer le chant ».
+  « Ajouter une partition » ouvre le choix du fichier et l'envoie aussitôt, avec une barre de progression ; un fichier qui
+  n'est ni PDF, ni JPEG, ni PNG, ou de plus de 10 Mo, est refusé avant l'envoi (le back lit aussi le contenu : un texte
+  renommé en `.pdf` revient en notification). Chaque partition : son nom (lien vers le fichier, nouvel onglet), sa taille,
+  « Masquée : seul l'admin la voit », la case « Masquer » (`role="switch"`) et la corbeille, avec confirmation (feuille en bas
+  sur mobile). Pendant un envoi, les commandes sont `aria-disabled` et non `disabled` (désactivées, elles perdraient le focus
+  du clavier) ; après un retrait, le focus passe à « Ajouter une partition ». Pour un nouveau chant : « Les partitions
+  s'ajoutent une fois le chant enregistré. » Notifications : 403, 404, 413 (refus d'un nginx avant le back,
+  `isPayloadTooLargeError` de `lib/api-errors.ts` : « La partition est trop lourde pour être envoyée : 10 Mo au plus. ») et
+  422 (raison du back).
+- **Fiche** (`SongMedia`, sous l'auteur et les pages) : « Écouter · YouTube », « Écouter · partitions-chorale.fr » (le domaine),
+  puis les partitions (« nom, 391 Ko », « · masquée » pour l'admin) ; chaque lien s'ouvre dans un nouvel onglet
+  (`rel="noopener noreferrer"`, « (nouvel onglet) » lu par les lecteurs d'écran).
+- **Répertoire** (`SongQuickButtons`) : boutons « Écouter » (premier lien : icône YouTube ou casque) et « Partition » (première
+  partition visible) de 44 px, nouvel onglet, nom accessible « Écouter « Titre » (nouvel onglet) », info-bulle. En mobile,
+  avant le chevron : la ligne est réorganisée, le lien de la fiche est sur le titre et couvre la ligne
+  (`after:absolute after:inset-0`, ligne `relative`), les boutons sont posés au-dessus (`relative z-10`) : un lien ne peut
+  pas en contenir un autre. En web, une colonne sans titre visible (« Écouter et partition » pour les lecteurs d'écran), avant
+  le chevron.
+- **nginx** : `client_max_body_size 12m` (`nginx.conf`, `nginx.railway.conf`) : au-dessus des 10 Mo d'une partition et de son
+  enveloppe multipart (1 Mo par défaut).
+- **Vérifié contre le vrai back** (branches `feature/kan-100-liens-partitions`, base de dev, compte admin ; liens et
+  partitions d'essai retirés ensuite, aucun fichier restant) à 1440 px en clair, à 1024 px et à 390 px en sombre :
+  - liens : adresse `http` refusée sous le champ (focus, aucune requête), PUT avec les deux liens et tous les autres champs,
+    focus après chaque croix ;
+  - partitions : fichier texte refusé avant l'envoi, texte renommé en `.pdf` refusé par le back (notification), PDF de 400 Ko
+    et de 2 Mo envoyés (barre de progression vue, focus gardé sur « Ajouter une partition »), adresse signée suivie
+    (200, `application/pdf`, `inline`, `no-store`, `nosniff`), masquage (adresse de l'admin valable 10 minutes), lien altéré
+    (texte du back en français), retrait confirmé (focus sur « Ajouter une partition »), 413 réel (nginx local du back ramené
+    un instant à 1 Mo : notification dédiée) ;
+  - fiche et répertoire : liens et partition sur la fiche, boutons du répertoire de 44 px, atteints au-dessus du lien de la
+    ligne, lignes de même hauteur, aucun défilement horizontal à 390, 1024 et 1440 px ;
+  - compte membre (jeton de test supprimé ensuite) : partition masquée absente de la fiche et de la liste, liens présents.
+
+  **Non vérifié** : l'ouverture dans un vrai nouvel onglet (l'adresse a été suivie par `fetch`), un vrai téléphone, un
+  lecteur d'écran réel, la préprod (volume Railway).
 
 ## Messes chantées (KAN-99)
 
@@ -2204,3 +2270,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      nom usuel ; voir « Noms usuels »)
    - [x] KAN-99 : messes chantées (écran « Messes chantées », champ du formulaire, bloc de la fiche, filtre du répertoire ;
      voir « Messes chantées »)
+   - [x] KAN-100 : liens et partitions d'un chant (blocs « Liens » et « Partitions » du formulaire, dépôt, masquage et
+     retrait, bloc de la fiche, boutons « Écouter » et « Partition » du répertoire ; voir « Vidéo et partitions »)

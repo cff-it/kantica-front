@@ -95,6 +95,42 @@ export function isValidLibrettoPage(page: string): boolean {
   return librettoPageSchema.safeParse(page).success;
 }
 
+// Liens d'un chant (KAN-100), mêmes règles que `SongRequest` : 10 au plus,
+// adresses https de 2000 caractères au plus, sans doublon.
+export const LINKS_MAX = 10;
+
+const LINK_URL_MESSAGE = 'Le lien doit être une adresse https (https://…).';
+
+export const songLinksSchema = z
+  .array(
+    z.object({
+      url: z
+        .string()
+        .trim()
+        .min(1, 'L\'adresse du lien est obligatoire.')
+        .max(2000, 'L\'adresse du lien ne peut pas dépasser 2000 caractères.')
+        .regex(/^https:\/\/[^\s/$.?#][^\s]*$/i, LINK_URL_MESSAGE),
+    }),
+  )
+  .max(LINKS_MAX, `Un chant ne peut pas avoir plus de ${LINKS_MAX} liens.`)
+  .superRefine((links, context) => {
+    const seen = new Set<string>();
+
+    links.forEach(({ url }, index) => {
+      const key = url.trim();
+
+      if (seen.has(key)) {
+        context.addIssue({
+          code: 'custom',
+          path: [index, 'url'],
+          message: 'Ce lien est déjà dans la liste.',
+        });
+      }
+
+      seen.add(key);
+    });
+  });
+
 // Noms usuels d'un chant (KAN-98, décision du cadrage) : 10 au plus, 255
 // caractères chacun, comme `SongRequest`.
 export const ALIASES_MAX = 10;
@@ -131,6 +167,8 @@ export const songFormSchema = z.object({
   libretti: z.array(songLibrettoSchema),
   // Messe chantée (KAN-99), une au plus.
   mass_setting_id: z.number().nullable(),
+  // Liens (KAN-100).
+  links: songLinksSchema,
   sections: songSectionsSchema,
 });
 
