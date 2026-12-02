@@ -20,10 +20,15 @@ import { getAliasKey } from '../utils';
 // aussi ajouté quand le champ perd le focus.
 export function SongAliasesField() {
   const { control } = useSongForm();
-  const { field } = useController({ control, name: 'aliases' });
+  const { field, fieldState } = useController({ control, name: 'aliases' });
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const messageId = `${inputId}-message`;
+  const errorId = `${inputId}-error`;
+  // Refus de la liste elle-même : schéma (plus de dix) ou 422 du back sur
+  // `aliases`, posée par `applyServerErrors` (revue de la PR). Les refus d'un
+  // nom précis (`aliases.0`) partent en notification.
+  const listError = fieldState.error?.message ?? fieldState.error?.root?.message;
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
@@ -93,7 +98,11 @@ export function SongAliasesField() {
       ) : null}
       <div className="flex gap-2">
         <Input
-          ref={inputRef}
+          ref={(node) => {
+            inputRef.current = node;
+            // Référence du champ `aliases` : un refus y amène le focus.
+            field.ref(node);
+          }}
           id={inputId}
           value={draft}
           onChange={(event) => {
@@ -114,7 +123,12 @@ export function SongAliasesField() {
           maxLength={ALIAS_MAX_LENGTH}
           autoComplete="off"
           placeholder={full ? undefined : 'Un autre nom du chant'}
-          aria-describedby={[hintId, message ? messageId : null]
+          aria-invalid={listError ? true : undefined}
+          aria-describedby={[
+            hintId,
+            message ? messageId : null,
+            listError ? errorId : null,
+          ]
             .filter(Boolean)
             .join(' ')}
           className="h-12 min-w-0 flex-1 rounded-xl px-4 text-base md:text-base"
@@ -138,6 +152,11 @@ export function SongAliasesField() {
       {message ? (
         <p id={messageId} role="alert" className="text-sm text-destructive">
           {message}
+        </p>
+      ) : null}
+      {listError ? (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          {listError}
         </p>
       ) : null}
     </div>
