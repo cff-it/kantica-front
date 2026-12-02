@@ -1272,6 +1272,9 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
   (« Le lien doit être une adresse https (https://…). », message du back), 2000 caractères, sans doublon ; l'erreur s'affiche
   sous la ligne, qui prend le focus. Les liens partent avec le chant (PUT complet) : `SongLoader` exige `links` dans la réponse.
 - **Formulaire, bloc « Partitions »** (`SongScoresField`) : les partitions ne partent pas avec « Enregistrer le chant ».
+  Le bloc les lit dans le cache du chant (`song.scores`, transmis par `SongLoader`), sans copie locale : chaque envoi,
+  masquage ou retrait recharge le chant (le hook attend ce rechargement), et la liste et ses adresses signées suivent
+  (revue de la PR).
   « Ajouter une partition » ouvre le choix du fichier et l'envoie aussitôt, avec une barre de progression ; un fichier qui
   n'est ni PDF, ni JPEG, ni PNG, ou de plus de 10 Mo, est refusé avant l'envoi (le back lit aussi le contenu : un texte
   renommé en `.pdf` revient en notification). Chaque partition tient sur deux rangées (revue de la PR : sur une seule, la
@@ -1307,7 +1310,8 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
     ligne, lignes de même hauteur, aucun défilement horizontal à 390, 1024 et 1440 px ;
   - compte membre (jeton de test supprimé ensuite) : partition masquée absente de la fiche et de la liste, liens présents ;
   - après la revue, à 390 px en sombre : ligne d'une partition sur deux rangées (nom de 80 caractères sur toute la largeur),
-    notification d'un envoi de 9 Mo terminé après la sortie du formulaire, affichée sur le répertoire.
+    notification d'un envoi de 9 Mo terminé après la sortie du formulaire, affichée sur le répertoire ; partitions lues dans
+    le cache (envoi, masquage avec adresse de l'admin rechargée, démasquage avec le focus gardé sur la case, retrait).
 
   **Non vérifié** : l'ouverture dans un vrai nouvel onglet (l'adresse a été suivie par `fetch`), un vrai téléphone, un
   lecteur d'écran réel, la préprod (volume Railway).

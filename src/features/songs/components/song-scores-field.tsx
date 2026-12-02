@@ -29,9 +29,10 @@ type SongScoresFieldProps = {
   // Chant enregistré ; absent (nouveau chant), les partitions s'ajoutent après
   // son premier enregistrement.
   songId?: number;
-  // Partitions du chant à l'ouverture du formulaire (toutes : l'admin voit les
-  // masquées).
-  initialScores: SongScore[];
+  // Partitions du chant, lues dans son cache (toutes : l'admin voit les
+  // masquées). Chaque envoi, masquage ou retrait recharge le chant : la liste
+  // et ses adresses signées suivent, sans copie locale (revue de la PR).
+  scores: SongScore[];
 };
 
 // Bloc « Partitions » du formulaire d'un chant (KAN-100, admin) : chaque
@@ -45,13 +46,12 @@ type SongScoresFieldProps = {
 // « Ajouter une partition » (le bouton qui l'a demandé n'existe plus). Les
 // notifications sont posées par les hooks (`use-song-score-mutations.ts`) :
 // elles s'affichent même si le formulaire est quitté pendant un envoi.
-export function SongScoresField({ songId, initialScores }: SongScoresFieldProps) {
+export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   // Vrai entre un retrait réussi et la fermeture de sa confirmation.
   const removedRef = useRef(false);
-  const [scores, setScores] = useState(initialScores);
   const [progress, setProgress] = useState<number | null>(null);
   const [refusal, setRefusal] = useState('');
   const [removing, setRemoving] = useState<SongScore | null>(null);
@@ -74,10 +74,7 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
     setProgress(0);
     upload.mutate(
       { songId, file, onProgress: setProgress },
-      {
-        onSuccess: (score) => setScores((current) => [...current, score]),
-        onSettled: () => setProgress(null),
-      },
+      { onSettled: () => setProgress(null) },
     );
   };
 
@@ -86,15 +83,7 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
       return;
     }
 
-    update.mutate(
-      { songId, scoreId: score.id, isMasked: !score.is_masked },
-      {
-        onSuccess: (saved) =>
-          setScores((current) =>
-            current.map((item) => (item.id === saved.id ? saved : item)),
-          ),
-      },
-    );
+    update.mutate({ songId, scoreId: score.id, isMasked: !score.is_masked });
   };
 
   const confirmRemove = () => {
@@ -105,10 +94,9 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
     remove.mutate(
       { songId, scoreId: removing.id },
       {
+        // Appelé une fois le chant rechargé (le hook attend son rechargement) :
+        // la partition a déjà quitté la liste.
         onSuccess: () => {
-          setScores((current) =>
-            current.filter((item) => item.id !== removing.id),
-          );
           removedRef.current = true;
           setRemoving(null);
         },

@@ -75,7 +75,7 @@ export function SongInfoCard({ song }: SongInfoCardProps) {
         <SongLibrettiField />
         <SongMassSettingField />
         <SongLinksField />
-        <SongScoresField songId={song?.id} initialScores={song?.scores ?? []} />
+        <SongScoresField songId={song?.id} scores={song?.scores ?? []} />
       </div>
     </section>
   );
