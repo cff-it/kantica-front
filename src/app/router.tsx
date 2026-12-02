@@ -1,4 +1,8 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import {
+  createBrowserRouter,
+  Navigate,
+  type RouteObject,
+} from 'react-router';
 
 import {
   AttendanceHistoryPage,
@@ -53,10 +57,11 @@ import {
 import { AppLayout } from './layouts/app-layout';
 import { AuthLayout } from './layouts/auth-layout';
 import { PublicLayout } from './layouts/public-layout';
+import { RootLayout } from './layouts/root-layout';
 
 // `handle.title` : titre de la page dans l'onglet, lu par `useRouteTitle` dans
 // les layouts (« Titre - Chorale Francophone de Faravohitra »).
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     // Programme public d'une messe (KAN-11) : ouvert par le lien de partage,
     // avec ou sans compte (aucun guard).
@@ -332,4 +337,10 @@ export const router = createBrowserRouter([
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
+];
+
+// Toutes les routes sous `RootLayout` : un nouvel écran s'ouvre en haut de la
+// page, le retour arrière retrouve la position quittée.
+export const router = createBrowserRouter([
+  { element: <RootLayout />, children: routes },
 ]);

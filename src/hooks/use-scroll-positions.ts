@@ -1,0 +1,190 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLocation, useNavigationType, type Location } from 'react-router';
+
+// Positions de défilement de l'onglet, une par entrée de l'historique : gardées
+// au défilement, rangées dans `sessionStorage` quand la page se ferme ou se
+// recharge (clé `kantica-scroll-positions`).
+const STORAGE_KEY = 'kantica-scroll-positions';
+
+// Temps laissé à un écran pour afficher son contenu (données rechargées) avant
+// de renoncer à la position gardée.
+const RESTORE_TIMEOUT_MS = 4000;
+
+// Gestes de la personne : pendant l'attente, ils l'emportent sur la position
+// gardée.
+const USER_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+function readPositions(): Map<string, number> {
+  try {
+    const parsed: unknown = JSON.parse(
+      sessionStorage.getItem(STORAGE_KEY) ?? '{}',
+    );
+
+    if (parsed !== null && typeof parsed === 'object') {
+      return new Map(
+        Object.entries(parsed).filter(
+          (entry): entry is [string, number] => typeof entry[1] === 'number',
+        ),
+      );
+    }
+  } catch {
+    // Stockage indisponible ou illisible : on repart de zéro.
+  }
+
+  return new Map();
+}
+
+const positions = readPositions();
+// Entrée de l'historique affichée : le défilement est noté sous sa clé.
+let currentKey: string | null = null;
+
+// Document ouvert par une nouvelle navigation (adresse tapée, favori, lien
+// partagé) et non par un rechargement ou un retour arrière : sa première
+// entrée est neuve, elle s'ouvre en haut même si la même adresse avait une
+// position plus tôt dans l'onglet (sa clé, « default », ne distingue pas les
+// deux cas).
+try {
+  const [navigation] = performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[];
+
+  if (navigation?.type === 'navigate') {
+    const state = window.history.state as { key?: unknown } | null;
+    const key =
+      typeof state?.key === 'string' && state.key !== 'default'
+        ? state.key
+        : `default:${window.location.pathname}${window.location.search}`;
+
+    positions.delete(key);
+  }
+} catch {
+  // Navigateur sans cette mesure : la position gardée est reprise.
+}
+
+// Le navigateur ne rétablit plus rien lui-même : c'est ce hook qui s'en charge,
+// une fois l'écran affiché.
+try {
+  window.history.scrollRestoration = 'manual';
+} catch {
+  // Navigateur sans ce réglage : il rétablit lui-même, sans gêne.
+}
+
+// Clé d'une entrée de l'historique. La première entrée chargée sans état
+// porte la clé « default » : on y ajoute l'adresse, pour qu'une adresse tapée
+// à la main plus tard dans l'onglet ne reprenne pas la position d'une autre.
+function getScrollKey(location: Location): string {
+  return location.key === 'default'
+    ? `default:${location.pathname}${location.search}`
+    : location.key;
+}
+
+// Ramène la page à `top`. Si l'écran est encore trop court (données en cours
+// de chargement), réessaie à chaque agrandissement de la page, jusqu'à
+// l'atteindre, jusqu'à un geste de la personne ou au bout de 4 s. Renvoie de
+// quoi arrêter l'attente.
+function restoreScroll(top: number): () => void {
+  window.scrollTo(0, top);
+
+  if (Math.abs(window.scrollY - top) < 1) {
+    return () => {};
+  }
+
+  const observer = new ResizeObserver(() => {
+    window.scrollTo(0, top);
+
+    if (Math.abs(window.scrollY - top) < 1) {
+      stop();
+    }
+  });
+  let timer = 0;
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    USER_EVENTS.forEach((type) => window.removeEventListener(type, stop));
+  };
+
+  observer.observe(document.body);
+  timer = window.setTimeout(stop, RESTORE_TIMEOUT_MS);
+  USER_EVENTS.forEach((type) =>
+    window.addEventListener(type, stop, { passive: true }),
+  );
+
+  return stop;
+}
+
+// Défilement entre les écrans, monté une fois par `RootLayout` :
+// - un nouvel écran (lien, onglet, redirection : chemin différent) s'ouvre en
+//   haut de la page ;
+// - le retour arrière ou avant rétablit la position où l'écran avait été
+//   quitté, une fois son contenu affiché (un écran qui recharge ses données à
+//   l'ouverture, comme la fiche d'un chant, n'a pas encore sa hauteur quand la
+//   navigation se termine : `ScrollRestoration` de React Router, qui ne
+//   rétablit qu'une fois, retombait alors en haut) ; une entrée sans position
+//   notée (ouverte avant le chargement de l'appli) s'ouvre en haut ;
+// - une navigation qui ne change que les paramètres de l'adresse du même écran
+//   (recherche et filtres du répertoire) ne déplace pas la page.
+export function useScrollPositions() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousPathname = useRef<string | null>(null);
+  const key = getScrollKey(location);
+  const { pathname } = location;
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (currentKey !== null) {
+        positions.set(currentKey, window.scrollY);
+      }
+    };
+    const onPageHide = () => {
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(Object.fromEntries(positions)),
+        );
+      } catch {
+        // Stockage indisponible : les positions ne survivent pas au
+        // rechargement.
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
+  // Effet de mise en page : la clé change pendant le rendu du nouvel écran,
+  // avant que le navigateur ne signale le défilement ramené par une page plus
+  // courte, qui n'écrase donc pas la position de l'écran quitté.
+  useLayoutEffect(() => {
+    const previous = previousPathname.current;
+
+    currentKey = key;
+    previousPathname.current = pathname;
+
+    if (navigationType === 'POP') {
+      const top = positions.get(key);
+
+      if (top !== undefined) {
+        return restoreScroll(top);
+      }
+
+      window.scrollTo(0, 0);
+      positions.set(key, 0);
+
+      return undefined;
+    }
+
+    if (pathname !== previous) {
+      window.scrollTo(0, 0);
+    }
+
+    positions.set(key, window.scrollY);
+
+    return undefined;
+  }, [key, pathname, navigationType]);
+}

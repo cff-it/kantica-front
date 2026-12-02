@@ -53,10 +53,14 @@ export function ActiveSongFilters({
       'button[data-filter-pill]',
     );
 
+    // Sans défilement : la cible est voisine de la pastille qu'on vient de
+    // toucher, donc déjà à l'écran, mais souvent dans la marge haute de 96 px
+    // de la page (`scroll-padding-top`), que le navigateur ferait sinon
+    // remonter.
     if (request >= 0 && pills && pills.length > 0) {
-      pills[Math.min(request, pills.length - 1)].focus();
+      pills[Math.min(request, pills.length - 1)].focus({ preventScroll: true });
     } else {
-      returnFocusRef.current?.focus();
+      returnFocusRef.current?.focus({ preventScroll: true });
     }
   }, [filtersKey, returnFocusRef]);
 
