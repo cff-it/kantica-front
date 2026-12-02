@@ -6,6 +6,8 @@ import {
   closestCenter,
   useSensor,
   useSensors,
+  type SensorDescriptor,
+  type SensorOptions,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -31,6 +33,9 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 // Animation courte des éléments qui s'écartent et du dépôt, coupée quand la
 // personne a demandé moins d'animations.
 const ANIMATION = { duration: 150, easing: 'ease' };
+
+// Glisser-déposer coupé : aucun capteur, la liste ne réagit qu'aux flèches.
+const NO_SENSORS: SensorDescriptor<SensorOptions>[] = [];
 
 const CONTROL_CLASS =
   'size-11 shrink-0 rounded-lg text-muted-foreground hover:text-foreground';
@@ -112,7 +117,7 @@ export function SortableList<T>({
 
   return (
     <DndContext
-      sensors={sensors}
+      sensors={dragDisabled ? NO_SENSORS : sensors}
       collisionDetection={closestCenter}
       modifiers={[restrictToVerticalAxis]}
       accessibility={{
@@ -155,26 +160,28 @@ export function SortableList<T>({
           })}
         </ol>
       </SortableContext>
-      {createPortal(
-        <DragOverlay
-          dropAnimation={reducedMotion ? null : ANIMATION}
-          modifiers={[restrictToVerticalAxis]}
-        >
-          {activeItem === null ? null : (
-            <div
-              className={cn(
-                'h-full cursor-grabbing rounded-xl bg-card shadow-lg ring-2 ring-primary',
-                previewClassName,
-              )}
+      {dragDisabled
+        ? null
+        : createPortal(
+            <DragOverlay
+              dropAnimation={reducedMotion ? null : ANIMATION}
+              modifiers={[restrictToVerticalAxis]}
             >
-              {renderPreview
-                ? renderPreview(activeItem)
-                : getLabel(activeItem, activeIndex)}
-            </div>
+              {activeItem === null ? null : (
+                <div
+                  className={cn(
+                    'h-full cursor-grabbing rounded-xl bg-card shadow-lg ring-2 ring-primary',
+                    previewClassName,
+                  )}
+                >
+                  {renderPreview
+                    ? renderPreview(activeItem)
+                    : getLabel(activeItem, activeIndex)}
+                </div>
+              )}
+            </DragOverlay>,
+            document.body,
           )}
-        </DragOverlay>,
-        document.body,
-      )}
       <p role="status" className="sr-only">
         {sortable.announcementText}
       </p>

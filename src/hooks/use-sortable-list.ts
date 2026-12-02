@@ -57,10 +57,11 @@ export function useSortableList<T>({
     setDropped(null);
   }
 
-  const displayedIds =
-    dropped !== null && !stale && hasSameMembers(dropped.order, ids)
-      ? dropped.order
-      : ids;
+  // Relais en cours : l'écran montre l'ordre déposé, mais la liste reçue (celle
+  // dont `onMove` attend les rangs) ne l'a pas encore repris.
+  const relaying =
+    dropped !== null && !stale && hasSameMembers(dropped.order, ids);
+  const displayedIds = relaying ? dropped.order : ids;
   const byId = new Map(items.map((item) => [getId(item), item]));
   const displayedItems = displayedIds.map((id) => byId.get(id) as T);
 
@@ -107,8 +108,16 @@ export function useSortableList<T>({
   const announce = (text: string) =>
     setAnnouncement((previous) => ({ text, tick: previous.tick + 1 }));
 
-  // Déplace `activeId` à la place de `overId`, rangs calculés dans `items`.
+  // Déplace `activeId` à la place de `overId`, rangs calculés dans `items`. Un
+  // geste fait pendant le relais est ignoré : ses rangs porteraient sur une liste
+  // qui n'a pas encore le déplacement précédent, qui serait alors perdu (revue de
+  // la PR). Le relais ne dure que le temps que le cache suive : quelques
+  // millisecondes en pratique.
   const commit = (activeId: string, overId: string) => {
+    if (relaying) {
+      return false;
+    }
+
     const from = ids.indexOf(activeId);
     const to = ids.indexOf(overId);
 

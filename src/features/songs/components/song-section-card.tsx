@@ -47,7 +47,9 @@ export function SongSectionCard({
   const numberErrorId = `${fieldKey}-number-error`;
 
   return (
-    <>
+    // `data-section-key` : l'éditeur y retrouve la carte pour lui rendre le
+    // focus après une suppression.
+    <div data-section-key={fieldKey}>
       <div className="flex items-center gap-2">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground dark:bg-secondary">
           <span className="sr-only">Section </span>
@@ -112,6 +114,6 @@ export function SongSectionCard({
           onConfirm={() => onRemove(index)}
         />
       </div>
-    </>
+    </div>
   );
 }

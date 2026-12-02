@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useFieldArray } from 'react-hook-form';
+import { useFieldArray, useWatch } from 'react-hook-form';
 
 import { SortableList } from '@/components/common/sortable-list';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,9 @@ export function SongSectionsEditor() {
     control,
     name: 'sections',
   });
+  // Types saisis, pour nommer chaque carte sans son rang : « Section 2 » ne
+  // désignerait plus la même carte après un déplacement (revue de la PR).
+  const sections = useWatch({ control, name: 'sections' });
   const titleId = useId();
   const errorRef = useRef<HTMLParagraphElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -88,7 +91,7 @@ export function SongSectionsEditor() {
   // Premier élément trouvé dans la carte, selon l'ordre des sélecteurs.
   const findInCard = (fieldKey: string, selectors: string[]) => {
     const card = listRef.current?.querySelector(
-      `[data-sortable-id="${CSS.escape(fieldKey)}"]`,
+      `[data-section-key="${CSS.escape(fieldKey)}"]`,
     );
 
     for (const selector of selectors) {
@@ -156,7 +159,9 @@ export function SongSectionsEditor() {
           <SortableList
             items={fields}
             getId={(field) => field.id}
-            getLabel={(_field, index) => `Section ${index + 1}`}
+            getLabel={(field, index) =>
+              SECTION_TYPE_LABELS[sections?.[index]?.type ?? field.type]
+            }
             onMove={move}
             dragDisabled
             className="flex flex-col gap-3.5"

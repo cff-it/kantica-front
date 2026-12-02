@@ -924,8 +924,10 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   « + Couplet » et « + Refrain » aussi en mobile (la maquette mobile est coupée avant).
 - **Accessibilité** : les cartes sont posées dans la liste triable commune (`SortableList`, KAN-93, voir « Listes
   triables »), **glisser-déposer coupé** (`dragDisabled`) jusqu'à la nouvelle carte d'une strophe (KAN-97) : les flèches,
-  leur annonce (« « Section 1 » passe en position 2 sur 5. ») et le retour du focus sur la flèche utilisée sont ceux de la
-  liste commune. Après une suppression, le focus passe au texte de la section voisine ; un ajout focalise son texte. Le focus est rendu par un `useEffect` qui dépend de
+  leur annonce (« « Couplet » passe en position 2 sur 5. » : la carte est nommée par son type lu dans le formulaire, pas par
+  son rang, qui ne la désignerait plus après le déplacement) et le retour du focus sur la flèche utilisée sont ceux de la liste
+  commune. Après une suppression, le focus passe au texte de la section voisine (carte retrouvée par son attribut
+  `data-section-key`, propre au formulaire) ; un ajout focalise son texte. Le focus est rendu par un `useEffect` qui dépend de
   `fields` et ne vide sa demande qu'une fois l'élément trouvé : un rendu intermédiaire ne la consomme pas. Une région
   `role="status"` annonce chaque action ; deux annonces identiques de suite (« Section déplacée en position 3 sur 4 »
   pour deux cartes) sont relues, grâce à un espace insécable ajouté une annonce sur deux. `SegmentedControl`
@@ -1723,7 +1725,8 @@ ailleurs »). Une seule implémentation, utilisée partout où une liste se réo
 - **Ordre déposé gardé le temps que la liste suive** : la composition d'une messe met son cache à jour de façon asynchrone
   (`onMutate` attend `cancelQueries`) ; sans relais, la liste reviendrait une image à l'ancien ordre au dépôt. `useSortableList`
   montre l'ordre déposé tant que la liste reçue n'a pas changé (800 ms au plus), et le lâche dès qu'elle change (nouvel ordre,
-  retour en arrière après un échec, élément ajouté).
+  retour en arrière après un échec, élément ajouté). Un geste fait pendant ce relais est ignoré : ses rangs porteraient sur une
+  liste qui n'a pas encore le déplacement précédent (revue de la PR). Avec `dragDisabled`, ni capteur ni copie flottante.
 - **Usages** : ordre de chant d'une partie de messe (premier usage, avec poignée) ; sections du formulaire d'un chant (flèches
   seules, `dragDisabled`, jusqu'à KAN-97). À venir : structure de messe (lot 6), types d'événements (lot 8), diapositives
   (lot 9).
