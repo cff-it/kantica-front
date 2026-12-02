@@ -2,9 +2,15 @@ import { useState } from 'react';
 
 import { useDebounce } from '@/hooks/use-debounce';
 
-import type { Libretto, SongCategory, SongsQuery } from '../types';
+import type {
+  Libretto,
+  MassSetting,
+  SongCategory,
+  SongsQuery,
+} from '../types';
 
-// Recherche, catégorie (KAN-95), livret (KAN-96) et page du répertoire : la
+// Recherche, catégorie (KAN-95), livret (KAN-96), messe chantée (KAN-99) et page
+// du répertoire : la
 // recherche est retardée, et chaque changement de recherche, de catégorie ou de
 // livret ramène à la première page, même quand il revient à des filtres déjà
 // vus (« a » en page 3, effacée, puis « a » de nouveau ; Noël en page 2, puis
@@ -17,10 +23,12 @@ import type { Libretto, SongCategory, SongsQuery } from '../types';
 export function useSongsFilters(
   categories?: SongCategory[],
   libretti?: Libretto[],
+  massSettings?: MassSetting[],
 ) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<number | undefined>(undefined);
   const [libretto, setLibretto] = useState<number | undefined>(undefined);
+  const [massSetting, setMassSetting] = useState<number | undefined>(undefined);
 
   if (
     category !== undefined &&
@@ -37,6 +45,14 @@ export function useSongsFilters(
   ) {
     setLibretto(undefined);
   }
+
+  if (
+    massSetting !== undefined &&
+    massSettings !== undefined &&
+    !massSettings.some(({ id }) => id === massSetting)
+  ) {
+    setMassSetting(undefined);
+  }
   const debouncedSearch = useDebounce(search.trim());
   const [page, setPage] = useState(1);
 
@@ -45,7 +61,7 @@ export function useSongsFilters(
   // changent, la page revient à 1 pendant le rendu (motif React « ajuster un
   // état quand une valeur change ») : ni effet, ni requête pour l'ancienne
   // page.
-  const filterKey = `${category ?? ''}-${libretto ?? ''}|${debouncedSearch}`;
+  const filterKey = `${category ?? ''}-${libretto ?? ''}-${massSetting ?? ''}|${debouncedSearch}`;
   const [pageFilterKey, setPageFilterKey] = useState(filterKey);
 
   if (pageFilterKey !== filterKey) {
@@ -61,6 +77,7 @@ export function useSongsFilters(
     search: debouncedSearch || undefined,
     category,
     libretto,
+    mass_setting: massSetting,
     page: pageFilterKey === filterKey ? page : 1,
   };
 
@@ -68,11 +85,13 @@ export function useSongsFilters(
     search,
     category,
     libretto,
+    massSetting,
     query,
-    filtered: Boolean(query.search || category || libretto),
+    filtered: Boolean(query.search || category || libretto || massSetting),
     setSearch,
     setCategory,
     setLibretto,
+    setMassSetting,
     setPage,
   };
 }

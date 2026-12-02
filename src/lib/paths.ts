@@ -17,6 +17,9 @@ export const paths = {
   songCategories: '/songs/categories',
   // Livrets (KAN-96, admin), ouverts par « Livrets » du répertoire.
   libretti: '/songs/libretti',
+  // Messes chantées (KAN-99, admin), ouvertes par « Messes chantées » du
+  // répertoire.
+  massSettings: '/songs/mass-settings',
   // Ancienne adresse de l'écran des thèmes (KAN-23) : renvoie aux catégories.
   songThemes: '/songs/themes',
   // Fiche d'un chant (KAN-25), ouverte depuis une ligne du répertoire.

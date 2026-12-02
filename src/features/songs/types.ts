@@ -17,6 +17,32 @@ export type SongListItem = {
   categories?: SongCategory[];
   // Page du chant dans chaque livret (KAN-96), dans l'ordre des livrets.
   libretti?: SongLibretto[];
+  // Messe chantée (KAN-99), sans ses chants ; null si le chant n'en a pas.
+  mass_setting?: MassSetting | null;
+};
+
+// Calqué sur `MassSettingResource` (`/api/mass-settings`, KAN-99) : une messe
+// chantée, son nom unique et son compositeur. `songs_count` et `songs` (par
+// titre) quand le back les charge : liste des messes chantées, fiche d'un
+// chant (tous les chants du groupe, celui de la fiche compris).
+export type MassSetting = {
+  id: number;
+  name: string;
+  composer: string | null;
+  songs_count?: number;
+  songs?: { id: number; title: string }[];
+};
+
+// Corps du POST et du PUT d'une messe chantée (`MassSettingRequest`).
+export type MassSettingInput = {
+  name: string;
+  composer: string | null;
+};
+
+// Variables de la mutation de modification d'une messe chantée.
+export type UpdateMassSettingVariables = {
+  id: number;
+  input: MassSettingInput;
 };
 
 // Calqué sur `LibrettoResource` (`/api/libretti`, KAN-96) : un livret, son nom
@@ -96,11 +122,13 @@ export type SongsPage = Paginated<SongListItem, SongsMeta>;
 
 // Paramètres acceptés par ListSongsRequest. `category` : identifiant d'une
 // catégorie, les chants qui l'ont parmi d'autres (KAN-95). `libretto` : un
-// livret, ses chants seulement, triés par page (KAN-96).
+// livret, ses chants seulement, triés par page (KAN-96). `mass_setting` : une
+// messe chantée, ses chants seulement (KAN-99).
 export type SongsQuery = {
   search?: string;
   category?: number;
   libretto?: number;
+  mass_setting?: number;
   page?: number;
 };
 
@@ -146,6 +174,9 @@ export type Song = {
   categories?: SongCategory[];
   // Page du chant dans chaque livret (KAN-96), dans l'ordre des livrets.
   libretti?: SongLibretto[];
+  // Messe chantée (KAN-99) avec ses chants sur la fiche ; null si le chant
+  // n'en a pas.
+  mass_setting?: MassSetting | null;
   sections?: SongSection[];
   created_at: string;
   updated_at: string;
@@ -177,6 +208,8 @@ export type SongInput = {
   // Pages dans les livrets (KAN-96) : la liste remplace les précédentes, vide
   // pour n'en garder aucune.
   libretti: { libretto_id: number; page: number }[];
+  // Messe chantée (KAN-99), une au plus ; null pour aucune.
+  mass_setting_id: number | null;
   sections: SongSectionPayload[];
 };
 

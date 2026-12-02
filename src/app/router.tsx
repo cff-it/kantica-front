@@ -35,6 +35,7 @@ import {
 import { ProfilePage } from '@/features/profile';
 import {
   LibrettiPage,
+  MassSettingsPage,
   SongCategoriesPage,
   SongCreatePage,
   SongDetailPage,
@@ -172,6 +173,13 @@ export const router = createBrowserRouter([
                 path: paths.libretti,
                 element: <LibrettiPage />,
                 handle: { title: 'Livrets' },
+              },
+              {
+                // Messes chantées (KAN-99) : ouvertes par « Messes chantées »
+                // du répertoire.
+                path: paths.massSettings,
+                element: <MassSettingsPage />,
+                handle: { title: 'Messes chantées' },
               },
               {
                 // Ancien écran « Thèmes liturgiques » (KAN-23) : les liens et

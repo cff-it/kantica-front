@@ -6,9 +6,11 @@ import { AddSongLink } from '../components/add-song-link';
 import { CategoriesLink } from '../components/categories-link';
 import { CategoryFilter } from '../components/category-filter';
 import { LibrettiLink } from '../components/libretti-link';
-import { LibrettoSelect } from '../components/libretto-select';
+import { FilterSelect } from '../components/filter-select';
+import { MassSettingsLink } from '../components/mass-settings-link';
 import { SongsResults } from '../components/songs-results';
 import { useLibretti } from '../hooks/use-libretti';
+import { useMassSettings } from '../hooks/use-mass-settings';
 import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
@@ -18,13 +20,19 @@ import { getSongsCountLabel } from '../utils';
 // premier onglet et page d'accueil après la connexion, pour tous les rôles.
 // Pastilles de filtre par catégorie et bouton « Catégories » de l'admin
 // (KAN-95, anciens thèmes de KAN-23) ; choix d'un livret, liste triée par page,
-// et bouton « Livrets » de l'admin (KAN-96). Sans catégorie ni livret chargé
-// (aucun, ou erreur), leurs choix ne s'affichent pas : le répertoire reste
-// consultable.
+// et bouton « Livrets » de l'admin (KAN-96) ; choix d'une messe chantée et
+// bouton « Messes chantées » de l'admin (KAN-99). Sans catégorie, livret ou
+// messe chantée chargés (aucun, ou erreur), leurs choix ne s'affichent pas : le
+// répertoire reste consultable.
 export function SongsListPage() {
   const categories = useSongCategories();
   const libretti = useLibretti();
-  const filters = useSongsFilters(categories.data, libretti.data);
+  const massSettings = useMassSettings();
+  const filters = useSongsFilters(
+    categories.data,
+    libretti.data,
+    massSettings.data,
+  );
   const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
 
@@ -45,6 +53,7 @@ export function SongsListPage() {
           <div className="flex shrink-0 gap-2">
             <CategoriesLink />
             <LibrettiLink />
+            <MassSettingsLink />
             <AddSongLink />
           </div>
         </RoleGuard>
@@ -63,11 +72,23 @@ export function SongsListPage() {
             className="lg:w-80"
           />
           {libretti.data && libretti.data.length > 0 ? (
-            <LibrettoSelect
-              libretti={libretti.data}
+            <FilterSelect
+              label="Livret"
+              allLabel="Tous les livrets"
+              options={libretti.data}
               value={filters.libretto}
               onChange={filters.setLibretto}
               className="lg:w-64"
+            />
+          ) : null}
+          {massSettings.data && massSettings.data.length > 0 ? (
+            <FilterSelect
+              label="Messe chantée"
+              allLabel="Toutes"
+              options={massSettings.data}
+              value={filters.massSetting}
+              onChange={filters.setMassSetting}
+              className="lg:w-96"
             />
           ) : null}
         </div>

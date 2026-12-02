@@ -6,6 +6,7 @@ import { useSongForm } from '../hooks/use-song-form';
 import { SongAliasesField } from './song-aliases-field';
 import { SongCategoriesField } from './song-categories-field';
 import { SongLibrettiField } from './song-libretti-field';
+import { SongMassSettingField } from './song-mass-setting-field';
 
 // Champs Titre, Auteur et Cote (maquette 03-Repertoire-et-voix, « Édition
 // cantique »). Deux mises en page, une seule bascule (`lg`) :
@@ -13,7 +14,8 @@ import { SongLibrettiField } from './song-libretti-field';
 // - web : carte « Informations » à gauche des strophes, champs empilés.
 // Sous le titre, les noms usuels (KAN-98, `SongAliasesField`). Puis les
 // catégories (KAN-95, `SongCategoriesField`), rangées par famille, et
-// la page du chant dans chaque livret (KAN-96, `SongLibrettiField`).
+// la page du chant dans chaque livret (KAN-96, `SongLibrettiField`) et sa messe
+// chantée (KAN-99, `SongMassSettingField`).
 export function SongInfoCard() {
   const titleId = useId();
   const {
@@ -61,6 +63,7 @@ export function SongInfoCard() {
         </div>
         <SongCategoriesField />
         <SongLibrettiField />
+        <SongMassSettingField />
       </div>
     </section>
   );
