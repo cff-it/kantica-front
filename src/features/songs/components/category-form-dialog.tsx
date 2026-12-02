@@ -128,13 +128,16 @@ function CategoryForm({
           (Marial…). Changer de famille reclasse la catégorie avec ses chants ;
           les temps liturgiques forment une liste fixe. */}
       <div className="space-y-2">
-        <FieldLabel htmlFor={familyId} required>
-          Famille
-        </FieldLabel>
-        <div id={familyId}>
+        {/* Texte visible seulement : le groupe de boutons radio porte sa
+            propre légende (« Famille »), qu'un lecteur d'écran annonce ; un
+            `label` ne peut viser que des champs (revue de la PR). */}
+        <p aria-hidden className="text-base font-semibold">
+          Famille<span className="text-destructive"> *</span>
+        </p>
+        <div>
           <SegmentedControl
             name={`${familyId}-family`}
-            legend="Famille de la catégorie"
+            legend="Famille"
             options={EDITABLE_FAMILY_OPTIONS}
             value={family}
             onChange={(value) =>
