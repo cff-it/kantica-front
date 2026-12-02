@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import { ListPagination } from '@/components/common/list-pagination';
 import { SearchField } from '@/components/common/search-field';
@@ -13,12 +14,16 @@ import {
 import { isPageOutOfRange, usePageInRange } from '@/hooks/use-page-in-range';
 import { cn } from '@/lib/utils';
 
+import { useLibretti } from '../hooks/use-libretti';
+import { useMassSettings } from '../hooks/use-mass-settings';
 import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
 import { getSongAuthorAndCategories } from '../utils';
-import { CategoryFilter } from './category-filter';
+import { ActiveSongFilters } from './active-song-filters';
+import { SongFiltersButton } from './song-filters-button';
+import { SongFiltersDialog } from './song-filters-dialog';
 import { SongMatchDetails } from './song-match-details';
 
 type SongPickerDialogProps = {
@@ -38,18 +43,29 @@ type SongPickerResultsProps = Pick<
   'currentSongId' | 'pending' | 'onSelect'
 >;
 
-// Recherche « Titre ou auteur », pastilles des catégories et liste du répertoire
-// (mêmes données que l'onglet Répertoire, `GET /api/songs`). Monté à
-// l'ouverture : chaque ouverture repart de la liste complète.
+// Recherche dans tout le chant (KAN-101), bouton « Filtrer » et filtres actifs
+// (KAN-102 : la même fenêtre que le répertoire, ses choix gardés dans un état
+// local) et liste du répertoire (mêmes données que l'onglet Répertoire,
+// `GET /api/songs`). Monté à l'ouverture : chaque ouverture repart de la liste
+// complète.
 function SongPickerResults({
   currentSongId,
   pending = false,
   onSelect,
 }: SongPickerResultsProps) {
   const categories = useSongCategories();
-  const filters = useSongsFilters(categories.data);
+  const libretti = useLibretti();
+  const massSettings = useMassSettings();
+  const lists = {
+    categories: categories.data,
+    libretti: libretti.data,
+    massSettings: massSettings.data,
+  };
+  const filters = useSongsFilters(lists);
   const songs = useSongs(filters.query);
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
   const list = songs.data?.data ?? [];
   const loading =
@@ -60,19 +76,51 @@ function SongPickerResults({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <SearchField
-        value={filters.search}
-        onChange={filters.setSearch}
-        placeholder="Rechercher un chant"
-        label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
-      />
-      {categories.data && categories.data.length > 0 ? (
-        <CategoryFilter
-          categories={categories.data}
-          value={filters.category}
-          onChange={filters.setCategory}
+      <div className="flex items-center gap-3">
+        <SearchField
+          value={filters.search}
+          onChange={filters.setSearch}
+          // Sous le titre « Choisir un chant », « Rechercher » suffit : à
+          // 390 px, la feuille et « Filtrer » ne laissent pas la place de la
+          // phrase entière, que garde le nom accessible.
+          placeholder="Rechercher"
+          label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
+          className="min-w-0 flex-1"
         />
-      ) : null}
+        <SongFiltersButton
+          ref={filtersButtonRef}
+          count={filters.activeCount}
+          onClick={() => setFiltersOpen(true)}
+        />
+      </div>
+      <ActiveSongFilters
+        filters={filters.filters}
+        lists={lists}
+        onChange={filters.setFilters}
+        returnFocusRef={filtersButtonRef}
+      />
+      <SongFiltersDialog
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filters={filters.filters}
+        lists={lists}
+        onChange={filters.setFilters}
+        total={songs.data?.meta.total}
+        returnFocusRef={filtersButtonRef}
+        listsLoading={
+          categories.isPending || libretti.isPending || massSettings.isPending
+        }
+        listsError={
+          categories.isError || libretti.isError || massSettings.isError
+        }
+        onRetryLists={() => {
+          for (const list of [categories, libretti, massSettings]) {
+            if (list.isError) {
+              void list.refetch();
+            }
+          }
+        }}
+      />
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
         {loading ? (
           <p role="status" className="py-8 text-center text-muted-foreground">

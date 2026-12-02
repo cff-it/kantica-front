@@ -54,7 +54,8 @@ src/
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
 │   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), liens et partitions
-│   │                         # (KAN-100), recherche dans tout le chant (KAN-101), choix d'un chant
+│   │                         # (KAN-100), recherche dans tout le chant (KAN-101), filtres dans une fenêtre
+│   │                         # (KAN-102), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -1177,8 +1178,9 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
   de 44 px aligné sur le bas du bloc titre. Le tableau web reprend les classes de celui des membres. En-têtes de
   colonnes en `text-xs`, capitales espacées : la maquette web les dessine en capitales de 8,5 px de haut (17 px sur le
   PNG @2x), soit du 12 à 13 px ; la règle des 16 px vise le texte courant, pas ces libellés.
-- **Catégories** (KAN-95, voir « Catégories de chants ») : pastilles de filtre « Tous, Avent, Noël… », rangées par famille,
-  « · ● Noël » après l'auteur en mobile, colonne « Catégories » en web, bouton « Catégories » de l'admin.
+- **Catégories** (KAN-95, voir « Catégories de chants ») : « · ● Noël » après l'auteur en mobile, colonne « Catégories » en
+  web, bouton « Catégories » de l'admin ; le filtre par catégorie passe par la fenêtre « Filtrer » depuis KAN-102 (les
+  pastilles « Tous, Avent, Noël… » ont disparu, voir « Filtres du répertoire »).
 - **Écarts avec les maquettes** : « Venez, divin Messie » passe avant
   « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse). La recherche n'est pas gardée dans l'URL :
   elle est perdue au retour de la fiche, comme pour la liste des membres.
@@ -1250,6 +1252,58 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
 
+## Filtres du répertoire (KAN-102)
+
+Ticket KAN-102 (lot 5, décisions du cadrage) : les pastilles des catégories et les listes du livret et de la messe chantée
+laissent la place à une fenêtre de filtres.
+
+- **Back** : `GET /api/songs` reçoit `categories[]` (20 au plus ; « ou » dans une famille, « et » entre familles),
+  `libretto`, `mass_setting`, `with_score` (partition visible) et `with_video` (lien YouTube), `1` pour actif. Axios envoie
+  `categories[]=2&categories[]=7`.
+- **Données** : `features/songs/song-filters.ts` (fonctions pures) : `SongFilters` (`categories`, `libretto`,
+  `massSetting`, `withScore`, `withVideo`), `countFilters`, `pruneFilters` (un choix supprimé entre-temps est ignoré),
+  `toSongsQuery`, lecture et écriture de l'adresse, `getActiveFilters`, `matchesFilterSearch` (sans casse ni accents,
+  comme les noms usuels), `getShowResultsLabel`. `SongsQuery` porte `categories`, `with_score`, `with_video` (plus de
+  `category`).
+- **Hook** `useSongsFilters(lists, { inUrl })` : recherche retardée, filtres, page ramenée à 1 à chaque changement. Avec
+  `inUrl` (répertoire), recherche et filtres vivent dans l'adresse : `?search=gloria&categories=2&categories=7&libretto=1
+  &mass_setting=3&with_score=1&with_video=1` ; un lien se partage, un changement de filtre s'ajoute à l'historique (le
+  retour arrière le défait), la frappe remplace l'entrée courante. La page reste un état local : `usePageInRange` la
+  corrige pendant le rendu, ce qui ne doit pas naviguer. Sans `inUrl` (choix d'un chant d'une messe), tout reste local.
+- **Bouton « Filtrer »** (`SongFiltersButton`) à droite de la recherche, avec le nombre de filtres actifs en pastille
+  (« Filtrer, 2 filtres actifs » pour les lecteurs d'écran ; plus serré sous `lg`, pour que « Rechercher un chant » tienne à
+  390 px).
+- **Fenêtre** (`SongFiltersDialog`, feuille en bas sur mobile, fenêtre centrée dès `md`) : « Chercher un filtre », les
+  catégories par famille (cases), « Livret » et « Messe chantée » (boutons radio, « Tous les livrets » et « Toutes les
+  messes chantées » d'abord), « Partitions et vidéos » (« Avec partition », « Avec vidéo »). Chaque choix s'applique
+  aussitôt ; « Afficher 12 chants » (« Fermer (aucun chant) » sans résultat) ferme, « Tout effacer » retire les filtres
+  (pas la recherche). Le focus va à « Chercher un filtre » dès `lg`, à la fenêtre elle-même sur un téléphone (le clavier
+  couvrirait la feuille), et revient au bouton « Filtrer » à la fermeture (`returnFocusRef` : sans `DialogTrigger`, Radix le
+  laisserait sur la page). Catégories, livrets ou messes chantées en chargement : « Chargement des filtres… » ; en échec :
+  « Certains filtres n'ont pas pu être chargés. » avec « Réessayer », qui recharge les listes en échec (revue de la PR ;
+  vérifié en faisant échouer celle des livrets dans la page).
+- **Filtres actifs** (`ActiveSongFilters`) : une pastille par filtre sous la recherche (pastille de couleur pour une
+  catégorie ou un livret), « Retirer le filtre « Noël » » d'un appui, puis « Tout effacer ». Après un retrait, le focus
+  passe à la pastille qui prend la place, sinon au bouton « Filtrer » (la demande se règle au rendu où les filtres changent :
+  un retrait les change toujours, même sans pastille affichée). Un filtre dont la liste n'est pas chargée n'a pas de nom, donc pas de pastille :
+  « Tout effacer » reste affiché tant qu'un filtre est actif (revue de la PR).
+- **20 catégories au plus**, comme le back : au-delà, les cases non cochées ne répondent plus (`aria-disabled`) et une note
+  le dit ; une adresse modifiée à la main est coupée à 20 (vérifié avec 21 : la liste se charge, sans 422).
+- **Choix d'un chant** d'une messe : même bouton, même fenêtre (ouverte par-dessus) et mêmes pastilles, en état local ; le
+  texte indicatif de la recherche y est « Rechercher » (la feuille est plus étroite).
+- `CategoryFilter` et `FilterSelect` sont retirés.
+- **Vérifié contre le vrai back** (branches `feature/kan-102-filtres`, base de dev ; livret et messe chantée d'essai
+  supprimés ensuite, aucune messe modifiée) :
+  - à 1440 px en clair : Noël (8 chants), Noël et Avent (14, même famille), Noël et Entrée (aucun, deux familles) ; adresse
+    `?categories=2&categories=1` ; lien rechargé avec ses pastilles ; retour arrière ; « noe » et « vid » dans « Chercher un
+    filtre » ; « Avec vidéo » au clavier (Tab, Espace) ; Échap et focus rendu à « Filtrer » ; pastilles retirées l'une après
+    l'autre avec le focus qui suit ; livret et messe chantée en boutons radio, cochés d'après l'adresse ; « Tout effacer »
+    qui garde la recherche ;
+  - à 390 px en sombre : recherche et « Filtrer » sur une ligne sans défilement horizontal, feuille du bas qui défile,
+    focus sur la fenêtre puis Tab vers la recherche, choix d'un chant avec la fenêtre par-dessus, fermé sans rien choisir.
+
+  **Non vérifié** : un lecteur d'écran réel, un vrai téléphone (clavier virtuel).
+
 ## Recherche du répertoire (KAN-101)
 
 Ticket KAN-101 (lot 5, décisions du cadrage) : la recherche porte sur tout ce qui décrit un chant.
@@ -1267,7 +1321,9 @@ Ticket KAN-101 (lot 5, décisions du cadrage) : la recherche porte sur tout ce q
 - **Sous le titre** (`SongMatchDetails`, lignes mobiles, tableau web, choix d'un chant) : le nom usuel trouvé (KAN-98), puis
   l'extrait des paroles en italique entre guillemets (« Paroles : » pour les lecteurs d'écran), puis l'information trouvée
   qui n'est pas déjà sur la ligne (`getSearchHint` : « Cote 012 », le nom des livrets, « Messe chantée : Messe des anges
-  (Solesmes) ») ; titre, page, auteur et catégories se voient déjà.
+  (Solesmes) ») ; titre, page, auteur et catégories se voient déjà. Un livret trouvé fait citer **tous** les livrets du
+  chant : le back dit qu'un livret a été trouvé, pas lequel (revue de la PR de KAN-101 ; celui qui a été trouvé y figure
+  toujours).
 - **Vérifié contre le vrai back** (branches `feature/kan-101-recherche`, base de dev migrée, aucune donnée modifiée) : à
   1440 px en clair, « venite » (extrait « venite, venite in Bethlehem. » sous « Adeste fideles »), « 012 » (« Cote 012 »),
   « wade » et « noel » (rien à ajouter : auteur et catégorie déjà visibles) ; à 390 px en sombre, la ligne avec son extrait,
@@ -2321,3 +2377,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      retrait, bloc de la fiche, boutons « Écouter » et « Partition » du répertoire ; voir « Vidéo et partitions »)
    - [x] KAN-101 : recherche dans tout ce qui décrit un chant, extrait des paroles et information trouvée sous le titre,
      dans le répertoire et le choix d'un chant (voir « Recherche du répertoire »)
+   - [x] KAN-102 : fenêtre « Filtrer » (catégories par famille, livret, messe chantée, avec partition, avec vidéo),
+     filtres actifs en pastilles, filtres dans l'adresse ; aussi dans le choix d'un chant (voir « Filtres du répertoire »)
