@@ -142,22 +142,19 @@ export function toggleOrderItem(items: EditorItem[], index: number): EditorItem[
   );
 }
 
-// Flèches haut et bas : l'élément change de place avec son voisin.
-export function moveOrderItem(
-  items: EditorItem[],
-  index: number,
-  offset: -1 | 1,
-): EditorItem[] {
-  const target = index + offset;
+// Identifiant stable de chaque ligne pour le glisser-déposer (KAN-93) : un
+// refrain peut revenir plusieurs fois, la section seule ne suffit pas. « 12-0 »
+// est la première occurrence de la section 12, « 12-1 » la deuxième.
+export function getOrderItemKeys(items: EditorItem[]): string[] {
+  const occurrences = new Map<number, number>();
 
-  if (target < 0 || target >= items.length) {
-    return items;
-  }
+  return items.map((item) => {
+    const occurrence = occurrences.get(item.section_id) ?? 0;
 
-  const moved = [...items];
-  [moved[index], moved[target]] = [moved[target], moved[index]];
+    occurrences.set(item.section_id, occurrence + 1);
 
-  return moved;
+    return `${item.section_id}-${occurrence}`;
+  });
 }
 
 // Refrain du cantique (le premier, s'il y en a plusieurs) et ses couplets :

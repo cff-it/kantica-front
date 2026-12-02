@@ -15,6 +15,8 @@
 - **Thème** : next-themes (classe `dark` sur `<html>`)
 - **Polices** : Cormorant Garamond (titres) et Source Sans 3 (interface), via Fontsource
 - **Icônes** : lucide-react
+- **Glisser-déposer** : dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`), enveloppé dans
+  `components/common/sortable-list.tsx` (KAN-93, voir « Listes triables ») : aucun écran ne l'importe directement
 - **Notifications** : sonner, enveloppé dans `components/common/toaster.tsx`
 - **Conteneurs** : Docker, nginx non-root en production (voir la section Docker)
 - **API** : back-end Laravel `kantica-back`, authentification Laravel Sanctum par jeton Bearer (le back
@@ -75,7 +77,8 @@ src/
 │                             # répertoire), RoleBadge (badge du rôle), ThemeSwitch (interrupteur
 │                             # « Mode sombre » du Profil), SegmentedControl (choix unique en segments :
 │                             # Couplet / Refrain, onglets des messes), UnsavedChangesDialog (confirmation avant de quitter un
-│                             # formulaire modifié, avec `useUnsavedChangesGuard`)
+│                             # formulaire modifié, avec `useUnsavedChangesGuard`), SortableList (liste triable : poignée de
+│                             # glisser-déposer, flèches, annonces, KAN-93)
 │
 ├── lib/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
@@ -96,12 +99,14 @@ src/
 │   ├── dates.ts              # Dates de la fiche : lecture de la saisie (jj/mm/aaaa, mm/aaaa, aaaa) et écriture du choix du sélecteur
 │   ├── phone.ts              # Téléphones : liste des pays et drapeaux, saisie vers E.164, validation, affichage international
 │   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (members et auth)
+│   ├── sortable.ts           # Listes triables : moveItem(), annonces en français, consignes du clavier (KAN-93)
 │   └── utils.ts              # cn(), formatage de dates et d'heures (formatShortDate, formatTime)
 │
 ├── assets/brand/             # Logo et filigranes (PNG transparents, voir Points d'attention)
 ├── hooks/                    # Hooks génériques sans métier (useDebounce, useMediaQuery, useRouteTitle,
 │                             # usePageInRange : retour à la dernière page d'une liste qui a rétréci,
-│                             # useUnsavedChangesGuard : bloque la navigation d'un formulaire modifié)
+│                             # useUnsavedChangesGuard : bloque la navigation d'un formulaire modifié,
+│                             # useSortableList : déplacement, annonce et focus des listes triables, KAN-93)
 └── types/                    # Types partagés : User, Role, Voice, Paginated<T>
 ```
 
@@ -917,8 +922,10 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   chaque carte, car la maquette n'a pas de suppression et trois boutons de 44 px ne tiennent pas dans l'en-tête à
   390 px. Flèche haut désactivée sur la première carte, flèche bas sur la dernière. État vide (« Aucune section »).
   « + Couplet » et « + Refrain » aussi en mobile (la maquette mobile est coupée avant).
-- **Accessibilité** : après un déplacement, le focus reste sur la flèche utilisée ; après une suppression, il passe
-  au texte de la section voisine ; un ajout focalise son texte. Le focus est rendu par un `useEffect` qui dépend de
+- **Accessibilité** : les cartes sont posées dans la liste triable commune (`SortableList`, KAN-93, voir « Listes
+  triables »), **glisser-déposer coupé** (`dragDisabled`) jusqu'à la nouvelle carte d'une strophe (KAN-97) : les flèches,
+  leur annonce (« « Section 1 » passe en position 2 sur 5. ») et le retour du focus sur la flèche utilisée sont ceux de la
+  liste commune. Après une suppression, le focus passe au texte de la section voisine ; un ajout focalise son texte. Le focus est rendu par un `useEffect` qui dépend de
   `fields` et ne vide sa demande qu'une fois l'élément trouvé : un rendu intermédiaire ne la consomme pas. Une région
   `role="status"` annonce chaque action ; deux annonces identiques de suite (« Section déplacée en position 3 sur 4 »
   pour deux cartes) sont relues, grâce à un espace insécable ajouté une annonce sur deux. `SegmentedControl`
@@ -1363,9 +1370,10 @@ ensemble (décision du cadrage, 30 novembre 2026).
   Répertoire), pagination ; le cantique déjà choisi est marqué « Choisi », et l'appuyer ferme la fenêtre sans rien envoyer. « Auteur · Thèmes » vient de
   `getSongAuthorAndThemes`, exportée par `features/songs` (une seule copie pour la fenêtre et le panneau, revue de la PR). Choisir enregistre aussitôt (toast « « Titre » :
   Entrée. »), la fenêtre se ferme et la partie s'affiche.
-- **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, case à cocher (chantée
-  ou non), « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches
-  haut et bas. Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
+- **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, poignée de
+  glisser-déposer (KAN-93, liste triable commune `SortableList` : voir « Listes triables »), case à cocher (chantée ou non),
+  « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches haut et
+  bas. Chaque ligne a une clé stable pour le glisser-déposer (`getOrderItemKeys` : « 12-0 », « 12-1 » pour un refrain répété). Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
   des cartes). **« Refrain entre les couplets »** (décision du cadrage, l'ordre par défaut étant celui du répertoire) place le
   refrain avant chaque couplet qui n'en a pas juste avant (R · C1 · R · C2 · R · C3), puis, au second appui, retire ses
   répétitions (`aria-pressed`). Chaque changement envoie la liste complète (`useSetMassSectionOrder`) et l'écran change tout de
@@ -1376,8 +1384,7 @@ ensemble (décision du cadrage, 30 novembre 2026).
   recharge la messe, que si aucun envoi ne le suit (`reloadAfterCompositionError`) : sinon la réponse du suivant fait foi. Messages d'échec (`getCompositionErrorMessage`) : 404 « Cette messe ou
   cette partie n'existe plus. » (la messe est rechargée : « Messe introuvable » si elle a été supprimée), 403 « Vous n'avez pas le
   droit de composer cette messe. », 422 la raison du back ; la fenêtre ouverte se ferme dans ces deux premiers cas. Une section ajoutée au répertoire après la
-  composition apparaît en fin de liste, décochée. Après un déplacement, le focus reste sur la flèche (l'autre en bout de liste)
-  et une région `status` annonce la position.
+  composition apparaît en fin de liste, décochée. Déplacement, annonces et retour du focus : ceux de la liste triable commune.
 - **Animation** (KAN-26, non maquettée, décision du cadrage du 1er décembre 2026 : une animation est le rôle de messe
   « Animation » du MCD) : ligne « Animation : Fanja Rakotomalala, Kanto Rasoamanarivo » sous la date et les badges
   (`MassAnimators`, texte à gauche et bouton à droite sous `lg`, à la suite dès `lg`). La secrétaire et l'admin ont
@@ -1689,6 +1696,45 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   partage d'un vrai téléphone (le navigateur intégré n'accepte pas les fichiers : seul « Télécharger » s'y affiche), Safari
   (calque SVG sur le canvas).
 
+## Listes triables
+
+Ticket KAN-93 (lot 5, besoin du 1er décembre 2026 : « Ajouter une fonction drag and drop au projet, créée une fois et appelée
+ailleurs »). Une seule implémentation, utilisée partout où une liste se réordonne.
+
+- **Fichiers** : `components/common/sortable-list.tsx` (`SortableList`, seul à importer dnd-kit), `hooks/use-sortable-list.ts`
+  (`useSortableList` : déplacement, annonces, retour du focus des flèches) et `lib/sortable.ts` (fonctions pures : `moveItem`,
+  annonces et consignes en français, `restrictToVerticalAxis`).
+- **Usage** : `SortableList` reçoit `items`, `getId` (identifiant stable et unique), `getLabel` (« Couplet 2 », lu aux lecteurs
+  d'écran et dans les noms des boutons), `onMove(from, to)` (rangs dans `items` ; la liste reçue doit ensuite refléter le nouvel
+  ordre) et `renderItem(item, controls)`. Elle pose elle-même le `<li>` (classes par `itemClassName`, attribut
+  `data-sortable-id`) ; `controls` donne la poignée (`handle`, `null` si `dragDisabled`), les flèches (`arrows`), le rang et
+  `isDragging`. `renderPreview` dessine la copie qui suit le pointeur (le libellé par défaut).
+- **Gestes** : glissement **depuis la poignée seulement** (44 px, `touch-none` : le doigt posé dessus déplace l'élément, le reste
+  de la ligne fait défiler la page), après 4 px de mouvement (un appui n'est pas un déplacement) ; clavier : Espace ou Entrée
+  pour saisir, flèches haut et bas, Espace ou Entrée pour poser, Échap pour annuler (capteurs de dnd-kit). Mouvement vertical
+  seulement. Les flèches « Monter » et « Descendre » restent.
+- **Pendant le geste** : une copie (`DragOverlay`, dans `document.body`) suit le pointeur, cadre `ring-primary` ; l'élément
+  attend en pointillés, estompé, à l'emplacement où il sera posé. Animations de 150 ms, coupées par
+  `prefers-reduced-motion: reduce`.
+- **Annonces** (lecteurs d'écran, sans accord en genre : le libellé est cité) : « Déplacement de « Couplet 2 », en position 2
+  sur 4. », « « Couplet 2 » : position 3 sur 4. », « Fin du déplacement : … », « Déplacement annulé : … reste en position 2
+  sur 4. » ; flèches : « « Couplet 2 » passe en position 1 sur 4. » (deux annonces identiques de suite sont relues). Après une
+  flèche, le focus reste sur elle (sur l'autre en bout de liste) ; après un dépôt au clavier, dnd-kit le rend à la poignée.
+- **Ordre déposé gardé le temps que la liste suive** : la composition d'une messe met son cache à jour de façon asynchrone
+  (`onMutate` attend `cancelQueries`) ; sans relais, la liste reviendrait une image à l'ancien ordre au dépôt. `useSortableList`
+  montre l'ordre déposé tant que la liste reçue n'a pas changé (800 ms au plus), et le lâche dès qu'elle change (nouvel ordre,
+  retour en arrière après un échec, élément ajouté).
+- **Usages** : ordre de chant d'une partie de messe (premier usage, avec poignée) ; sections du formulaire d'un chant (flèches
+  seules, `dragDisabled`, jusqu'à KAN-97). À venir : structure de messe (lot 6), types d'événements (lot 8), diapositives
+  (lot 9).
+- **Vérifié contre le vrai back** (branche `feature/kan-93-glisser-deposer`, base de dev, compte admin, messe « Veillée de
+  Noël », ordre remis en état ensuite) à 1440 px en clair et en sombre et à 375 px en clair et en sombre : glissement à la souris
+  (PUT 200, « Couplet 1 » de la 2e à la 4e place), au clavier (Espace, deux flèches, Espace : annonces lues dans la région
+  `aria-live`, focus rendu à la poignée), Échap (ordre inchangé, annonce d'annulation), flèches (focus gardé, annonce),
+  pointillés et copie pendant le geste, formulaire d'un chant (flèches seules, focus et annonce). **Doigt** : glissement simulé
+  par des événements `pointerdown` / `pointermove` / `pointerup` de type `touch` (déplacement enregistré), `touch-action: none`
+  relu sur la poignée ; **non vérifié sur un vrai téléphone**. Non vérifié : un lecteur d'écran réel.
+
 ## Docker
 
 Fichiers : `Dockerfile` (multi-étapes), `docker-compose.yml`, `nginx.conf`, `.dockerignore`.
@@ -1835,7 +1881,8 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
   réécrit `button.tsx`, remettre ce commentaire.
 - **Taille du bundle** : un seul chunk d'environ 560 kB (175 kB gzip) avant `libphonenumber-js/min`, qui y ajoute environ 170 kB
   (33 kB gzip, mesuré isolément). Découper par route (`lazy`) quand les
-  écrans des lots suivants arriveront.
+  écrans des lots suivants arriveront. Mesuré le 2 décembre 2026 (KAN-93) : 1 421 kB (388 kB gzip) avant dnd-kit, 1 475 kB
+  (406 kB gzip) après, soit **+54 kB (+18 kB gzip)** pour le glisser-déposer.
 
 ---
 
@@ -1899,3 +1946,6 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      « Classements »
    - [ ] KAN-12 : type de l'événement dans l'en-tête de la saisie et surnom des membres (le back ne renvoie ni
      l'un ni l'autre)
+7. Lot 5 (répertoire v2)
+   - [x] KAN-93 : liste triable commune (glisser-déposer, flèches, annonces), sur l'ordre de chant d'une messe (voir « Listes
+     triables »)
