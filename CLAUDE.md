@@ -2008,6 +2008,51 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
   **Non vérifié** : un vrai partage natif sur un téléphone, un lecteur d'écran réel, un compte en attente (même règle qu'un
   visiteur, déduit du code).
 
+## Structure des messes et éléments d'une messe (KAN-107)
+
+Ticket KAN-107 (lot 6, décisions du cadrage du 2 décembre 2026) : une seule structure, celle de la chorale, réglée par l'admin et
+la secrétaire ; une nouvelle messe en recopie les éléments ; dans une messe, on ajoute, retire et déplace des éléments, et on
+saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont livrés ensemble (une PR par repo).
+
+- **Back** : `GET /api/mass-structure` (trois rôles) et `PUT /api/mass-structure` (admin et secrétaire, `{elements: [...]}`, la
+  liste complète dans l'ordre ; un élément sans `id` est créé, un élément absent retiré de la structure, les messes gardent
+  leur copie). Types `MassStructureElement` (`id`, `label`, `kind`, `category` `{id, name}` ou null, `sunday_only`,
+  `allows_song`, `allows_text`) et `MassStructureElementInput`. Un élément de messe (`MassPart`) porte maintenant `position`,
+  `label`, `kind`, `category_id`, `allows_song`, `allows_text` et `text` ; **`type` a disparu**.
+- **Types d'élément** (`MassElementKind`, `elements.ts`) : chant (note), lecture (livre), prière (mains), annonce (porte-voix),
+  antienne (rouleau), autre (point). `PartIcon` prend le type : pastille pleine quand l'élément est renseigné (un chant choisi,
+  un texte saisi). Un chant accepte toujours un chant ; un autre élément, toujours un texte, et un chant s'il est coché « Avec
+  un chant » (psaume, prière universelle) ; un chant coché « Peut aussi être récité » accepte aussi un texte (Credo, Pater).
+- **« Réglages des messes »** (`/masses/settings`, `paths.massesConfig`, `MassesConfigPage`, `RequireRole` admin et
+  secrétaire ; le segment fixe `settings` l'emporte sur `/masses/:uuid`) : ouvert par « Réglages » de la liste des messes
+  (`MassesConfigLink`, icône seule sous `lg`, `RoleGuard`). Retour « Messes », titre, puis « Structure de messe »
+  (`MassStructureForm`) : une carte par élément dans la liste triable commune (KAN-93), avec poignée, pictogramme, libellé,
+  flèches ; « Type » et « Catégorie des chants » (ordinaire de la liturgie, `useSongCategories` exporté par
+  `features/songs`, seulement pour un élément qui accepte un chant) ; « Dimanche seulement » ; « Avec un chant (refrain) »
+  pour un élément non chanté, « Peut aussi être récité (texte) » pour un chant ; « Retirer ». « Ajouter un élément » (50 au
+  plus) et « Enregistrer la structure » (collé au-dessus de la barre d'onglets sous `lg`). Garde des saisies non enregistrées.
+  Le formulaire ne s'ouvre que sur une structure relue à l'ouverture (`MassStructureLoader`, `refetchOnMount: 'always'`,
+  `isFetchedAfterMount`) : l'envoi est complet. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
+  casse ni accents comme le back) ; une 422 sur un libellé est posée sous le champ, une autre (élément retiré entre-temps) part
+  en notification. Corps du `PUT` : `toStructureInput` (ce qu'accepte un élément ramené à son type, catégorie envoyée
+  seulement s'il accepte un chant).
+- **Composition** (`MassComposition`) : les éléments de la messe, dans leur ordre, nommés par leur libellé (`getPartLabel`), dans
+  la liste triable commune (KAN-93 : poignée de glisser-déposer, flèches, annonces) ; un déplacement envoie la liste complète
+  (`useSetMassPartOrder`, mise à jour optimiste, retour en arrière sur un échec). Chaque carte s'ouvre (accordéon sous `lg`,
+  panneau de droite dès `lg`) sur le détail de l'élément (`MassPartDetails`) : pour un élément qui accepte un chant, le chant et
+  l'ordre de ses strophes, ou « Choisir un chant » ; puis, pour tout élément, son libellé et son texte s'il en porte
+  (`MassPartEditor` : « Enregistrer l'élément » n'envoie que ce qui a changé, un texte vidé est retiré) et « Retirer
+  l'élément » (confirmation, `RemoveMassPartDialog` : il part avec son chant et son texte, la structure ne change pas). Sous
+  `lg`, toucher un élément vide l'ouvre (le choix du chant est dans le détail), au lieu d'ouvrir directement le choix.
+  « Ajouter un élément » sous la liste (`AddMassPartDialog`) : un élément de la structure ou un nouvel élément (libellé et
+  type), ajouté en dernier, puis montré. Un élément non chanté (lecture, annonce…) montre son type et le début de son texte,
+  ou « aucun texte saisi ». « N / M chants » (`getReadyPartsLabel`, `getSongsCountLabel`) compte les éléments qui acceptent un
+  chant, dans l'en-tête de la modification comme dans la colonne « Chants » de la liste (le back compte de même). Hooks
+  `useAddMassPart`, `useUpdateMassPart`, `useRemoveMassPart`, `useSetMassPartOrder` (`use-mass-parts.ts`), dans la même file que
+  le choix d'un chant (`composition-mutation.ts`).
+- **Aperçu du programme** : le back n'y liste encore que les éléments qui acceptent un chant (KAN-112 y ajoutera les autres) ;
+  leur pictogramme est la note.
+
 ## Composition d'une messe
 
 Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la
@@ -2701,6 +2746,8 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
 8. Lot 6 (messes v2)
    - [x] KAN-110 : statuts du programme Brouillon, Prêt, Terminé (badge, changement de statut, partage d'un programme prêt ;
      voir « Statuts du programme »)
+   - [ ] KAN-107 : structure des messes (« Réglages des messes ») et éléments d'une messe (ajout, retrait, déplacement, texte ;
+     voir « Structure des messes et éléments d'une messe »)
    - [x] KAN-105 : adresses par UUID, programme en lecture avec ou sans connexion, modification avec l'aperçu fusionné,
      « Modifier », pictogrammes à la place des numéros, anciens liens redirigés, pages non indexées (voir « Lecture et
      modification d'une messe »)

@@ -6,7 +6,7 @@ import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { getMassEditPath, getMassPath } from '@/lib/paths';
 
 import type { Mass } from '../types';
-import { getPartsLabel } from '../utils';
+import { getSongsCountLabel } from '../composition';
 import { CycleBadge } from './cycle-badge';
 import { DuplicateMassButton } from './duplicate-mass-button';
 import { DuplicateMassDialog } from './duplicate-mass-dialog';
@@ -146,7 +146,7 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
                 <td className="px-3 py-3 text-muted-foreground tabular-nums xl:px-5 xl:whitespace-nowrap">
                   {mass.parts_count === undefined
                     ? EMPTY_VALUE
-                    : getPartsLabel(
+                    : getSongsCountLabel(
                         mass.ready_parts_count ?? 0,
                         mass.parts_count,
                       )}

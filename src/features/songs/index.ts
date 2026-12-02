@@ -8,6 +8,9 @@ export { SongDetailPage } from './pages/song-detail-page';
 export { SongEditPage } from './pages/song-edit-page';
 export { SongsListPage } from './pages/songs-list-page';
 export { getSongAuthorAndCategories } from './utils';
+// Catégories de chants (KAN-95) : l'ordinaire de la liturgie sert à la structure
+// des messes (KAN-107).
+export { useSongCategories } from './hooks/use-song-categories';
 // Types partagés avec la composition des messes (KAN-7) : le chant de
 // `SongResource`, ses strophes et ses catégories.
 export type {

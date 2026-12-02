@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { FormField } from '@/components/common/form-field';
+import { FormTextarea } from '@/components/common/form-textarea';
+import { Button } from '@/components/ui/button';
+
+import { getCompositionErrorMessage } from '../composition';
+import { useUpdateMassPart } from '../hooks/use-mass-parts';
+import type { MassPart, UpdateMassPartInput } from '../types';
+
+type MassPartEditorProps = {
+  massUuid: string;
+  part: MassPart;
+};
+
+// Libellé et texte d'un élément de la messe (KAN-107) : le libellé de tout
+// élément, et le texte d'un élément qui en porte (prière, annonce, lecture… ;
+// un chant récité comme le Credo). « Enregistrer » n'envoie que ce qui a
+// changé ; un texte vidé est retiré. À monter avec une clé qui change avec les
+// valeurs enregistrées (`MassPartDetails`) : les champs repartent de la
+// réponse du back.
+export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
+  const update = useUpdateMassPart(massUuid);
+  const [label, setLabel] = useState(part.label);
+  const [text, setText] = useState(part.text ?? '');
+  const labelChanged = label.trim() !== part.label;
+  const textChanged = part.allows_text && text !== (part.text ?? '');
+  const labelError = label.trim() === '' ? 'Le libellé est obligatoire.' : undefined;
+
+  const save = () => {
+    if (labelError || update.isPending) {
+      return;
+    }
+
+    const input: UpdateMassPartInput = {};
+
+    if (labelChanged) {
+      input.label = label.trim();
+    }
+
+    if (textChanged) {
+      input.text = text;
+    }
+
+    update.mutate(
+      { partId: part.id, input },
+      {
+        onSuccess: () => toast.success('Élément enregistré.'),
+        onError: (error) =>
+          toast.error(
+            getCompositionErrorMessage(
+              error,
+              'label',
+              "Impossible d'enregistrer l'élément. Réessayez.",
+            ),
+          ),
+      },
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <FormField
+        label="Libellé"
+        value={label}
+        maxLength={100}
+        error={labelError}
+        onChange={(event) => setLabel(event.target.value)}
+      />
+      {part.allows_text ? (
+        <FormTextarea
+          label="Texte"
+          optional
+          value={text}
+          rows={6}
+          maxLength={20000}
+          hint={
+            <p className="text-sm text-muted-foreground">
+              Prière, annonce, lecture… tel qu'il sera lu.
+            </p>
+          }
+          onChange={(event) => setText(event.target.value)}
+        />
+      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        aria-disabled={!(labelChanged || textChanged) || update.isPending || undefined}
+        onClick={() => {
+          if (labelChanged || textChanged) {
+            save();
+          }
+        }}
+        className="h-11 rounded-xl px-5 text-base font-semibold text-link aria-disabled:opacity-60"
+      >
+        {update.isPending ? 'Enregistrement…' : "Enregistrer l'élément"}
+      </Button>
+    </div>
+  );
+}

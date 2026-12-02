@@ -215,11 +215,6 @@ export function getSeasonOption(season: LiturgicalSeason): SeasonOption {
   );
 }
 
-// Colonne « Chants » du web : « 5 / 7 parties ».
-export function getPartsLabel(ready: number, total: number): string {
-  return `${ready} / ${total} ${total > 1 ? 'parties' : 'partie'}`;
-}
-
 // Liste vide, selon l'onglet.
 export function getEmptyMassesLabel(period: MassPeriod): string {
   return period === 'upcoming'

@@ -14,3 +14,62 @@ export const massSchema = z.object({
 });
 
 export type MassFormInput = z.infer<typeof massSchema>;
+
+// Clé de comparaison d'un libellé : sans casse ni accents, comme le back
+// (« Évangile » et « evangile » sont le même libellé).
+export function getElementLabelKey(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+// Élément de la structure des messes (KAN-107), calqué sur
+// `UpdateMassStructureRequest` : `element_id` porte l'identifiant (`id` est
+// réservé par `useFieldArray`), `category_id` la valeur de la liste ('' pour
+// aucune catégorie).
+export const massStructureElementSchema = z.object({
+  element_id: z.number().nullable(),
+  label: z
+    .string()
+    .trim()
+    .min(1, 'Le libellé est obligatoire.')
+    .max(100, 'Le libellé ne peut pas dépasser 100 caractères.'),
+  kind: z.enum(['chant', 'lecture', 'priere', 'annonce', 'antienne', 'autre']),
+  category_id: z.string(),
+  sunday_only: z.boolean(),
+  allows_song: z.boolean(),
+  allows_text: z.boolean(),
+});
+
+// La structure : 1 à 50 éléments, libellés distincts sans casse ni accents (le
+// back refuse le second avec le même message).
+export const massStructureSchema = z.object({
+  elements: z
+    .array(massStructureElementSchema)
+    .min(1, 'La structure doit avoir au moins un élément.')
+    .max(50, 'La structure ne peut pas dépasser 50 éléments.')
+    .superRefine((elements, context) => {
+      const seen = new Set<string>();
+
+      elements.forEach((element, index) => {
+        const key = getElementLabelKey(element.label);
+
+        if (key !== '' && seen.has(key)) {
+          context.addIssue({
+            code: 'custom',
+            path: [index, 'label'],
+            message: 'Ce libellé est déjà dans la structure.',
+          });
+        }
+
+        seen.add(key);
+      });
+    }),
+});
+
+export type MassStructureFormInput = z.infer<typeof massStructureSchema>;
+export type MassStructureElementFormInput = z.infer<
+  typeof massStructureElementSchema
+>;

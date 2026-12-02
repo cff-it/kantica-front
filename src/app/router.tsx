@@ -36,6 +36,7 @@ import {
   MassLyricsPage,
   MassPage,
   MassProgramRedirectPage,
+  MassesConfigPage,
 } from '@/features/masses';
 import { PreferencesPage, ProfilePage } from '@/features/profile';
 import {
@@ -240,6 +241,18 @@ const routes: RouteObject[] = [
             // modification.
             path: paths.massProgram,
             element: <MassProgramRedirectPage />,
+          },
+          {
+            // « Réglages des messes » (KAN-107) : la structure des messes,
+            // réservée à l'admin et à la secrétaire.
+            element: <RequireRole roles={['admin', 'secretaire']} />,
+            children: [
+              {
+                path: paths.massesConfig,
+                element: <MassesConfigPage />,
+                handle: { title: 'Réglages des messes' },
+              },
+            ],
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la
