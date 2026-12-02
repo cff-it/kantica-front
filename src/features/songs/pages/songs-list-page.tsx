@@ -59,11 +59,15 @@ export function SongsListPage() {
         </RoleGuard>
       </header>
 
-      {/* Web : recherche et livret à gauche, pastilles à droite sur la même
-          ligne (maquette web) ; mobile : livret et pastilles sous la
-          recherche. Un nombre seul trouve la page (KAN-96). */}
-      <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-        <div className="flex flex-col gap-3 lg:shrink-0 lg:flex-row lg:items-center lg:gap-4">
+      {/* Recherche, puis le livret (KAN-96) et la messe chantée (KAN-99) sur la
+          même ligne dès `lg`, qui passe à la ligne quand la place manque (entre
+          1024 et 1280 px avec la barre latérale) ; les pastilles des catégories
+          dessous. La maquette web mettait les pastilles à droite de la
+          recherche : avec trois champs, elles n'y tiennent plus (revue de la PR),
+          en attendant la fenêtre de filtres de KAN-102. Un nombre seul trouve
+          la page (KAN-96). */}
+      <div className="mb-6 flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
           <SearchField
             value={filters.search}
             onChange={filters.setSearch}
@@ -88,7 +92,7 @@ export function SongsListPage() {
               options={massSettings.data}
               value={filters.massSetting}
               onChange={filters.setMassSetting}
-              className="lg:w-96"
+              className="lg:w-80"
             />
           ) : null}
         </div>
@@ -97,7 +101,6 @@ export function SongsListPage() {
             categories={categories.data}
             value={filters.category}
             onChange={filters.setCategory}
-            className="lg:justify-end"
           />
         ) : null}
       </div>

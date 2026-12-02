@@ -1262,12 +1262,17 @@ de saint Boniface »). « Messe chantée » s'écrit toujours en deux mots.
   y sont rattachés : ils resteront au répertoire, sans messe chantée. »), liste rechargée à l'ouverture pour un compte à jour.
 - **Formulaire d'un chant** (`SongMassSettingField`, dans `SongInfoCard` après les livrets) : liste native « Messe chantée
   (facultatif) », « Aucune » puis les messes chantées (« Nom (Compositeur) »). Une messe chantée supprimée pendant la saisie est
-  retirée du formulaire dès que la liste rechargée ne la contient plus (comme une page de livret). `SongLoader` exige
+  retirée du formulaire dès que la liste rechargée ne la contient plus (comme une page de livret), et le retrait est dit sous
+  le champ (« La messe chantée de ce chant vient d'être supprimée : il n'en a plus. », calculé pendant le rendu, revue de la
+  PR). `SongLoader` exige
   `mass_setting` dans la réponse (le PUT est complet).
 - **Fiche** (`SongMassSetting`) : bloc « MESSE CHANTÉE », son nom, « · Compositeur », et les autres chants du groupe en liens.
 - **Répertoire** : choix d'une messe chantée au-dessus de la liste (« Messe chantée : Toutes »), à côté du livret. Les deux
   listes passent par `FilterSelect` (liste native commune, qui remplace `LibrettoSelect` de KAN-96), en attendant la fenêtre
-  de filtres de KAN-102. Choix oublié si la messe chantée disparaît (`useSongsFilters`).
+  de filtres de KAN-102. Choix oublié si la messe chantée disparaît (`useSongsFilters`). Dès `lg`, recherche, livret et messe
+  chantée sont sur une ligne qui passe à la ligne quand la place manque (vérifié à 1024 px : la messe chantée passe dessous,
+  sans défilement horizontal) ; les pastilles des catégories sont dessous, et non plus à droite de la recherche comme sur la
+  maquette web (trois champs ne laissaient plus de place, revue de la PR).
 - **Vérifié contre le vrai back** (branches `feature/kan-99-messes-chantees`, base de dev migrée, compte admin ; messe chantée
   d'essai supprimée ensuite, ses deux chants sans groupe) à 1440 px en clair et à 390 px en sombre : écran vide puis ajout
   (nom et compositeur), rattachement d'un chant depuis son formulaire (PUT `mass_setting_id`), fiche (bloc et lien vers le
