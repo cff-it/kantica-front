@@ -52,7 +52,7 @@ export function SongSectionCard({
     <div data-section-key={fieldKey}>
       <div className="flex items-center gap-2">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground dark:bg-secondary">
-          <span className="sr-only">Section </span>
+          <span className="sr-only">Strophe </span>
           {position}
         </span>
         <SegmentedControl
