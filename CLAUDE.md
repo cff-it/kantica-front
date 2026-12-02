@@ -1948,7 +1948,10 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
   Fonctions d'API, hooks et clés de cache (`massKeys`) prennent l'UUID (`massUuid`) ; la duplication envoie `sourceUuid`.
 - **Mise en page** (`app/layouts/reading-layout.tsx`, `ReadingLayout`, sans guard) : un compte actif lit la messe dans
   l'application (barre d'onglets ou latérale, onglet Messes actif) ; un visiteur ou un compte en attente, dans `PublicLayout`.
-  Les pages font le même choix (`useIsMember`).
+  Les pages font le même choix (`useIsMember`), par la même règle (`isActiveUser` de `features/auth`, revue de la PR). Un
+  compte connecté qu'on n'a pas pu lire (`GET /api/me` en échec, réseau ou serveur) n'est traité ni en visiteur (un brouillon
+  lui serait « pas encore publié ») ni en membre : « Impossible de charger votre compte. » et « Réessayer »
+  (`FullScreenError` de `guards.tsx`, revue de la PR).
 - **Lecture, connecté** (`MassReading`) : retour « Messes », date complète, nom, badges (statut, temps, cycle), « Animation : »
   (s'il y a des animateurs), « Modifier » (bouton plein) et « Partager le programme », puis « Programme des chants »
   (`PublicProgram`, les parties chantées tirées de la composition par `getProgramSongs` : un chant et au moins une strophe
@@ -1970,8 +1973,8 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
   secrétaire et l'admin), puis « Marquer comme prêt » / « Repasser en brouillon », et dès `lg` « Partager le programme » et
   « Générer le PPTX ». Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
   et « Aperçu » (`MassProgramPreview` : aperçu de la 1re diapositive et liste des parties ; sous `lg`, « Générer le PPTX » fixé en
-  bas). La vue est dans l'adresse (`?view=preview`) ; changer de vue remplace l'entrée de l'historique. « Prévisualiser le
-  programme » et sa barre fixée en bas de la composition ont disparu.
+  bas). La vue est dans l'adresse (`?view=preview`) ; changer de vue remplace l'entrée de l'historique et ne touche qu'à ce
+  paramètre (revue de la PR). « Prévisualiser le programme » et sa barre fixée en bas de la composition ont disparu.
 - **Pictogrammes** : `PartIcon` (une note, `Music` de lucide) remplace la pastille numérotée (`PartNumber`, retiré) dans les
   cartes des parties et dans la liste de l'aperçu : pleine quand la partie a un chant, en pointillés sinon. Les numéros
   disparaissent aussi du détail d'une partie (« ENTRÉE » au lieu de « 1 · ENTRÉE ») et du choix d'un chant. La structure des

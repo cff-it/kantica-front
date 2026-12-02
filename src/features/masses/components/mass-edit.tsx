@@ -13,16 +13,28 @@ import { MassProgramLoader } from './mass-program-loader';
 // KAN-19), l'ancien écran « Programme » fusionné ici. La vue est dans l'adresse
 // (`?view=preview`) : l'ancienne adresse du programme y mène, et un
 // rechargement la garde. Changer de vue remplace l'entrée de l'historique : le
-// retour arrière quitte la modification.
+// retour arrière quitte la modification. Seul `view` change, les autres
+// paramètres de l'adresse restent (revue de la PR).
 export function MassEdit({ mass }: { mass: MassCompositionData }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const view: MassEditView =
     searchParams.get('view') === 'preview' ? 'preview' : 'composition';
 
   const changeView = (next: MassEditView) => {
-    setSearchParams(next === 'preview' ? { view: 'preview' } : {}, {
-      replace: true,
-    });
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+
+        if (next === 'preview') {
+          params.set('view', 'preview');
+        } else {
+          params.delete('view');
+        }
+
+        return params;
+      },
+      { replace: true },
+    );
   };
 
   return (

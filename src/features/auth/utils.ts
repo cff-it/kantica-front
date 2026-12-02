@@ -3,6 +3,15 @@ import { isAxiosError } from 'axios';
 import { hasAnyRole } from '@/lib/roles';
 import type { MemberProfile, User, Voice } from '@/types';
 
+// Compte actif : il entre dans l'application (`RequireAuth`). Un visiteur
+// (`null`) ou un compte en attente n'y entre pas ; la lecture d'une messe
+// (KAN-105) leur montre le programme public. Une seule règle pour la mise en
+// page (`ReadingLayout`) et le contenu des pages (`useIsMember` de `masses`),
+// qui doivent toujours être d'accord (revue de la PR).
+export function isActiveUser(user: User | null | undefined): boolean {
+  return user?.status === 'active';
+}
+
 // POST /auth/login répond 401 (AuthenticationException) aussi bien pour un
 // email inconnu que pour un mauvais mot de passe : le front n'a pas à les
 // distinguer, et ne doit pas le faire (on ne révèle pas quels comptes existent).

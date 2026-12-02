@@ -1,9 +1,32 @@
 import { Navigate, Outlet, useLocation, type Location } from 'react-router';
 
+import { Button } from '@/components/ui/button';
+
 import { useCurrentUser } from '@/features/auth';
 import { getPendingPath, paths } from '@/lib/paths';
 import { hasAnyRole } from '@/lib/roles';
 import type { Role } from '@/types';
+
+// Compte connecté qui n'a pas pu être lu (`GET /api/me` en échec : réseau,
+// erreur du serveur ; un 401 donne `null`, sans erreur), plein écran, avec
+// « Réessayer » (`ReadingLayout`, KAN-105).
+export function FullScreenError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center"
+    >
+      <p className="text-destructive">Impossible de charger votre compte.</p>
+      <Button
+        variant="outline"
+        className="h-12 rounded-xl px-5 text-base font-semibold"
+        onClick={onRetry}
+      >
+        Réessayer
+      </Button>
+    </div>
+  );
+}
 
 // Chargement de l'utilisateur courant, plein écran : guards et `ReadingLayout`.
 export function FullScreenLoader() {
