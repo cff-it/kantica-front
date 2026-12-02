@@ -84,9 +84,12 @@ export function CreateMassForm({
   const [debouncedDate, debouncedSunday] = debouncedDayKey.split('|');
   const day = useLiturgicalDay(debouncedDate ?? '', debouncedSunday === '1');
   const suggestion = day.data?.name ?? null;
-  // Le nom proposé ne suit pas encore la date affichée : délai de 400 ms, ou
-  // première lecture du nom en cours (pas une relecture du même jour).
-  const suggestionLate = debouncedDayKey !== dayKey || day.isPending;
+  // Le nom proposé ne suit pas encore la date affichée, complète : délai de
+  // 400 ms, ou première lecture du nom en cours (pas une relecture du même
+  // jour). Une date incomplète garde son propre message d'erreur.
+  const suggestionLate =
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    (debouncedDayKey !== dayKey || day.isPending);
   // Lecture finie sans nom pour la date choisie (AELF muette, jour sans nom,
   // date hors des deux ans) ; pas pendant le chargement du nom suivant.
   const noSuggestion = !day.isPending && suggestion === null;
@@ -134,6 +137,18 @@ export function CreateMassForm({
 
     previousSuggestion.current = suggestion;
   }, [suggestion, noSuggestion, form]);
+
+  // Le nom suit de nouveau la date : le message « un instant » tombe, même
+  // quand la nouvelle date donne le même nom (l'effet ci-dessus ne repasse
+  // alors pas).
+  useEffect(() => {
+    if (
+      !suggestionLate &&
+      form.getFieldState('liturgical_name').error?.type === 'manual'
+    ) {
+      form.clearErrors('liturgical_name');
+    }
+  }, [suggestionLate, form]);
 
   const submit = form.handleSubmit(
     (values) => {
