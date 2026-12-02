@@ -15,5 +15,9 @@ export function useSongs(params: SongsQuery = {}) {
     // d'accueil resterait sur « Chargement… » sans fin. Ici la requête part
     // quand même, et son échec affiche l'erreur et « Réessayer ».
     networkMode: 'always',
+    // Boutons « Partition » (KAN-100) : leurs adresses signées ne valent que
+    // 2 heures. Au retour sur un onglet resté ouvert, la liste est rechargée
+    // (après 30 s, `staleTime`), malgré le réglage général (revue de la PR).
+    refetchOnWindowFocus: true,
   });
 }

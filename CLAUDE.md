@@ -1295,6 +1295,9 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
   (`after:absolute after:inset-0`, ligne `relative`), les boutons sont posés au-dessus (`relative z-10`) : un lien ne peut
   pas en contenir un autre. En web, une colonne sans titre visible (« Écouter et partition » pour les lecteurs d'écran), avant
   le chevron.
+- **Adresses à jour** : `useSongs` (répertoire, choix d'un chant) et `useSong` (fiche, formulaire) sont en
+  `refetchOnWindowFocus: true`, malgré le réglage général : au retour sur un onglet resté ouvert, après 30 s (`staleTime`), la
+  liste et la fiche sont rechargées, avec des adresses signées neuves (revue de la PR). Le formulaire ne relit pas ses valeurs.
 - **nginx** : `client_max_body_size 12m` (`nginx.conf`, `nginx.railway.conf`) : au-dessus des 10 Mo d'une partition et de son
   enveloppe multipart (1 Mo par défaut).
 - **Vérifié contre le vrai back** (branches `feature/kan-100-liens-partitions`, base de dev, compte admin ; liens et
@@ -1311,7 +1314,8 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
   - compte membre (jeton de test supprimé ensuite) : partition masquée absente de la fiche et de la liste, liens présents ;
   - après la revue, à 390 px en sombre : ligne d'une partition sur deux rangées (nom de 80 caractères sur toute la largeur),
     notification d'un envoi de 9 Mo terminé après la sortie du formulaire, affichée sur le répertoire ; partitions lues dans
-    le cache (envoi, masquage avec adresse de l'admin rechargée, démasquage avec le focus gardé sur la case, retrait).
+    le cache (envoi, masquage avec adresse de l'admin rechargée, démasquage avec le focus gardé sur la case, retrait) ;
+    répertoire rechargé au retour sur l'onglet après 30 s, pas avant (`onFocus` du cache de requêtes appelé dans la page).
 
   **Non vérifié** : l'ouverture dans un vrai nouvel onglet (l'adresse a été suivie par `fetch`), un vrai téléphone, un
   lecteur d'écran réel, la préprod (volume Railway).

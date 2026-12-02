@@ -16,11 +16,17 @@ import { songKeys } from '../keys';
 // sections périmées : on recharge toujours à l'ouverture, `SongLoader`
 // attendant ce rechargement avant d'afficher le formulaire. La fiche suit la
 // même règle : elle montre les paroles telles qu'elles sont en base.
+//
+// `refetchOnWindowFocus: true` : les adresses signées des partitions (KAN-100)
+// ne valent que 2 heures, 10 minutes pour l'admin d'une partition masquée. Au
+// retour sur l'onglet, la fiche et le bloc « Partitions » du formulaire les
+// rechargent (revue de la PR). Le formulaire ne relit pas ses valeurs.
 export function useSong(id: number) {
   return useQuery({
     queryKey: songKeys.detail(id),
     queryFn: () => getSong(id),
     networkMode: 'always',
     refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 }
