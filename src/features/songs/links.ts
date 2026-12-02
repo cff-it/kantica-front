@@ -28,6 +28,13 @@ export function isSafeLinkUrl(url: string): boolean {
   return /^https:\/\//i.test(url);
 }
 
+// Adresse d'une partition posable dans un `href` : relative à l'appli (l'adresse
+// signée du back, `/api/scores/12/file?…`, mais pas `//autre-site`) ou https.
+// Même défense en profondeur que pour les liens (revue de la PR).
+export function isSafeScoreUrl(url: string): boolean {
+  return /^\/(?!\/)/.test(url) || isSafeLinkUrl(url);
+}
+
 // Nom court d'un lien : « YouTube », ou le domaine (« partitions.fr »).
 export function getLinkLabel(url: string, type: SongLinkType): string {
   if (type === 'youtube') {

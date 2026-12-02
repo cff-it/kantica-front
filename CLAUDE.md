@@ -1300,9 +1300,10 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
   (`after:absolute after:inset-0`, ligne `relative`), les boutons sont posés au-dessus (`relative z-10`) : un lien ne peut
   pas en contenir un autre. En web, une colonne sans titre visible (« Écouter et partition » pour les lecteurs d'écran), avant
   le chevron.
-- **Adresses sûres** : la fiche et les boutons du répertoire ne posent dans un `href` qu'une adresse https
-  (`isSafeLinkUrl` de `links.ts`) : défense en profondeur contre une adresse `javascript:` restée en base, le back et le
-  formulaire n'acceptant déjà que https (revue de la PR). Vérifié avec un lien `javascript:` posé un instant en base, hors
+- **Adresses sûres** : la fiche, le formulaire et les boutons du répertoire ne posent dans un `href` qu'une adresse sûre
+  (`links.ts`) : https pour un lien (`isSafeLinkUrl`), relative à l'appli ou https pour une partition (`isSafeScoreUrl`) ;
+  défense en profondeur contre une adresse `javascript:` restée en base, le back et le formulaire n'acceptant déjà que https
+  (revue de la PR). Vérifié avec un lien `javascript:` posé un instant en base, hors
   validation : ni bloc « Écouter » sur la fiche, ni bouton dans le répertoire.
 - **Adresses à jour** : `useSongs` (répertoire, choix d'un chant) et `useSong` (fiche, formulaire) sont en
   `refetchOnWindowFocus: true`, malgré le réglage général : au retour sur un onglet resté ouvert, après 30 s (`staleTime`), la

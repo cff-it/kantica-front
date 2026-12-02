@@ -22,6 +22,7 @@ import {
   SCORE_ACCEPT,
   getFileSizeLabel,
   getScoreFileRefusal,
+  isSafeScoreUrl,
 } from '../links';
 import type { SongScore } from '../types';
 import { ScoreIcon } from './score-icon';
@@ -137,15 +138,23 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
                   <div className="flex items-start gap-3">
                     <ScoreIcon mime={score.mime} className="mt-0.5 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
-                      <a
-                        href={score.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block font-semibold wrap-anywhere text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        {score.name}
-                        <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
-                      </a>
+                      {/* Adresse sûre seulement (`links.ts`) : sinon, le nom
+                          sans lien. */}
+                      {isSafeScoreUrl(score.url) ? (
+                        <a
+                          href={score.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block font-semibold wrap-anywhere text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {score.name}
+                          <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
+                        </a>
+                      ) : (
+                        <span className="block font-semibold wrap-anywhere">
+                          {score.name}
+                        </span>
+                      )}
                       <span className="block text-muted-foreground">
                         {getFileSizeLabel(score.size)}
                         {score.is_masked ? ' · Masquée : seul l\'admin la voit' : ''}
