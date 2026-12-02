@@ -1,6 +1,5 @@
 import { FileImage, FileText, Trash2, Upload } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
 import { SheetDialogContent } from '@/components/common/sheet-dialog';
@@ -12,12 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  isForbiddenError,
-  isNotFoundError,
-  isPayloadTooLargeError,
-} from '@/lib/api-errors';
-import { getValidationMessage } from '@/lib/form-errors';
 import { cn } from '@/lib/utils';
 
 import {
@@ -49,7 +42,9 @@ type SongScoresFieldProps = {
 // propres routes. Un nouveau chant doit d'abord être enregistré. Pendant un
 // envoi, les commandes sont `aria-disabled` et non `disabled` : désactivées,
 // elles perdraient le focus du clavier ; après un retrait, le focus passe à
-// « Ajouter une partition » (le bouton qui l'a demandé n'existe plus).
+// « Ajouter une partition » (le bouton qui l'a demandé n'existe plus). Les
+// notifications sont posées par les hooks (`use-song-score-mutations.ts`) :
+// elles s'affichent même si le formulaire est quitté pendant un envoi.
 export function SongScoresField({ songId, initialScores }: SongScoresFieldProps) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,18 +58,6 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
   const upload = useUploadSongScore();
   const update = useUpdateSongScore();
   const remove = useDeleteSongScore();
-
-  const notifyError = (error: unknown, fallback: string) => {
-    if (isForbiddenError(error)) {
-      toast.error('Vous n\'avez pas le droit de modifier les partitions.');
-    } else if (isNotFoundError(error)) {
-      toast.error('Ce chant ou cette partition n\'existe plus.');
-    } else if (isPayloadTooLargeError(error)) {
-      toast.error('La partition est trop lourde pour être envoyée : 10 Mo au plus.');
-    } else {
-      toast.error(getValidationMessage(error, 'file') ?? fallback);
-    }
-  };
 
   const send = (file: File) => {
     if (songId === undefined) {
@@ -92,12 +75,7 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
     upload.mutate(
       { songId, file, onProgress: setProgress },
       {
-        onSuccess: (score) => {
-          setScores((current) => [...current, score]);
-          toast.success(`Partition « ${score.name} » ajoutée.`);
-        },
-        onError: (error) =>
-          notifyError(error, 'Impossible d\'envoyer la partition. Réessayez.'),
+        onSuccess: (score) => setScores((current) => [...current, score]),
         onSettled: () => setProgress(null),
       },
     );
@@ -115,8 +93,6 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
           setScores((current) =>
             current.map((item) => (item.id === saved.id ? saved : item)),
           ),
-        onError: (error) =>
-          notifyError(error, 'Impossible de modifier la partition. Réessayez.'),
       },
     );
   };
@@ -133,14 +109,10 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
           setScores((current) =>
             current.filter((item) => item.id !== removing.id),
           );
-          toast.success('Partition retirée.');
           removedRef.current = true;
           setRemoving(null);
         },
-        onError: (error) => {
-          notifyError(error, 'Impossible de retirer la partition. Réessayez.');
-          setRemoving(null);
-        },
+        onError: () => setRemoving(null),
       },
     );
   };
@@ -161,59 +133,66 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
           {scores.length > 0 ? (
             <ul className="space-y-2">
               {scores.map((score) => (
+                // Deux rangées (revue de la PR) : le nom et sa taille, puis
+                // « Masquer » et « Retirer », sous le nom ; sur une seule
+                // rangée, la colonne étroite du formulaire écrasait le nom.
                 <li
                   key={score.id}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl border px-3 py-2',
+                    'rounded-xl border px-3 pt-2 pb-1',
                     score.is_masked && 'bg-muted/50',
                   )}
                 >
-                  {score.mime === 'application/pdf' ? (
-                    <FileText aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <FileImage aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <a
-                      href={score.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block font-semibold wrap-anywhere text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      {score.name}
-                      <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
-                    </a>
-                    <span className="block text-sm text-muted-foreground">
-                      {getFileSizeLabel(score.size)}
-                      {score.is_masked ? ' · Masquée : seul l\'admin la voit' : ''}
+                  <div className="flex items-start gap-3">
+                    {score.mime === 'application/pdf' ? (
+                      <FileText aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <FileImage aria-hidden className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <a
+                        href={score.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block font-semibold wrap-anywhere text-link underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        {score.name}
+                        <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
+                      </a>
+                      <span className="block text-muted-foreground">
+                        {getFileSizeLabel(score.size)}
+                        {score.is_masked ? ' · Masquée : seul l\'admin la voit' : ''}
+                      </span>
                     </span>
-                  </span>
-                  <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-base">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={score.is_masked}
-                      aria-disabled={update.isPending}
-                      onChange={() => {
-                        if (!update.isPending) {
-                          toggleMask(score);
-                        }
-                      }}
-                      className="size-5 cursor-pointer accent-primary aria-disabled:opacity-50"
-                    />
-                    Masquer
-                    <span className="sr-only">{` « ${score.name} »`}</span>
-                  </label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Retirer la partition « ${score.name} »`}
-                    onClick={() => setRemoving(score)}
-                    className="size-11 shrink-0 rounded-xl text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 aria-hidden className="size-5" />
-                  </Button>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pl-8">
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={score.is_masked}
+                        aria-disabled={update.isPending}
+                        onChange={() => {
+                          if (!update.isPending) {
+                            toggleMask(score);
+                          }
+                        }}
+                        className="size-5 cursor-pointer accent-primary aria-disabled:opacity-50"
+                      />
+                      Masquer
+                      <span className="sr-only">{` « ${score.name} »`}</span>
+                    </label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`Retirer la partition « ${score.name} »`}
+                      onClick={() => setRemoving(score)}
+                      className="-mr-2 h-11 gap-2 rounded-xl px-3 text-base text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 aria-hidden className="size-5" />
+                      Retirer
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -270,7 +249,7 @@ export function SongScoresField({ songId, initialScores }: SongScoresFieldProps)
                   style={{ width: `${Math.round(progress * 100)}%` }}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground">
                 {`Envoi : ${Math.round(progress * 100)} %`}
               </p>
             </div>

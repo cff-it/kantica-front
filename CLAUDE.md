@@ -1274,13 +1274,15 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
 - **Formulaire, bloc « Partitions »** (`SongScoresField`) : les partitions ne partent pas avec « Enregistrer le chant ».
   « Ajouter une partition » ouvre le choix du fichier et l'envoie aussitôt, avec une barre de progression ; un fichier qui
   n'est ni PDF, ni JPEG, ni PNG, ou de plus de 10 Mo, est refusé avant l'envoi (le back lit aussi le contenu : un texte
-  renommé en `.pdf` revient en notification). Chaque partition : son nom (lien vers le fichier, nouvel onglet), sa taille,
-  « Masquée : seul l'admin la voit », la case « Masquer » (`role="switch"`) et la corbeille, avec confirmation (feuille en bas
-  sur mobile). Pendant un envoi, les commandes sont `aria-disabled` et non `disabled` (désactivées, elles perdraient le focus
+  renommé en `.pdf` revient en notification). Chaque partition tient sur deux rangées (revue de la PR : sur une seule, la
+  colonne étroite du formulaire écrasait le nom) : son nom (lien vers le fichier, nouvel onglet), sa taille et « Masquée : seul
+  l'admin la voit », puis la case « Masquer » (`role="switch"`) et « Retirer », avec confirmation (feuille en bas sur
+  mobile). Pendant un envoi, les commandes sont `aria-disabled` et non `disabled` (désactivées, elles perdraient le focus
   du clavier) ; après un retrait, le focus passe à « Ajouter une partition ». Pour un nouveau chant : « Les partitions
-  s'ajoutent une fois le chant enregistré. » Notifications : 403, 404, 413 (refus d'un nginx avant le back,
-  `isPayloadTooLargeError` de `lib/api-errors.ts` : « La partition est trop lourde pour être envoyée : 10 Mo au plus. ») et
-  422 (raison du back).
+  s'ajoutent une fois le chant enregistré. » Les notifications sont posées par les hooks (`use-song-score-mutations.ts`) et
+  non par le formulaire : elles s'affichent même s'il est quitté pendant un envoi (revue de la PR). Échecs : 403, 404, 413
+  (refus d'un nginx avant le back, `isPayloadTooLargeError` de `lib/api-errors.ts` : « La partition est trop lourde pour
+  être envoyée : 10 Mo au plus. ») et 422 (raison du back).
 - **Fiche** (`SongMedia`, sous l'auteur et les pages) : « Écouter · YouTube », « Écouter · partitions-chorale.fr » (le domaine),
   puis les partitions (« nom, 391 Ko », « · masquée » pour l'admin) ; chaque lien s'ouvre dans un nouvel onglet
   (`rel="noopener noreferrer"`, « (nouvel onglet) » lu par les lecteurs d'écran).
@@ -1303,7 +1305,9 @@ partition (PDF, JPEG ou PNG de 10 Mo au plus) pour chaque chant, réservés aux 
     un instant à 1 Mo : notification dédiée) ;
   - fiche et répertoire : liens et partition sur la fiche, boutons du répertoire de 44 px, atteints au-dessus du lien de la
     ligne, lignes de même hauteur, aucun défilement horizontal à 390, 1024 et 1440 px ;
-  - compte membre (jeton de test supprimé ensuite) : partition masquée absente de la fiche et de la liste, liens présents.
+  - compte membre (jeton de test supprimé ensuite) : partition masquée absente de la fiche et de la liste, liens présents ;
+  - après la revue, à 390 px en sombre : ligne d'une partition sur deux rangées (nom de 80 caractères sur toute la largeur),
+    notification d'un envoi de 9 Mo terminé après la sortie du formulaire, affichée sur le répertoire.
 
   **Non vérifié** : l'ouverture dans un vrai nouvel onglet (l'adresse a été suivie par `fetch`), un vrai téléphone, un
   lecteur d'écran réel, la préprod (volume Railway).
