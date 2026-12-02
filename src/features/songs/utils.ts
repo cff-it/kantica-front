@@ -21,6 +21,24 @@ export function getSongAuthorAndCategories(song: {
     .join(' · ');
 }
 
+// Clé de comparaison d'un nom usuel (KAN-98), comme le back (`Str::ascii` en
+// minuscules) : « Minuit, chrétiens » et « MINUIT, CHRETIENS » sont le même nom.
+export function getAliasKey(alias: string): string {
+  return alias
+    .trim()
+    .toLocaleLowerCase('fr')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
+}
+
+// « Aussi appelé « Minuit, chrétiens » » : le nom usuel qui a fait trouver un
+// chant (KAN-98), sous son titre dans le répertoire et le choix d'un chant.
+export function getMatchedAliasLabel(alias: string): string {
+  return `Aussi appelé « ${alias} »`;
+}
+
 // Identifiant d'un cantique lu dans l'adresse : entier positif, rien d'autre.
 // `undefined` sinon : l'écran affiche « introuvable » sans appeler le back.
 export function parseSongId(value: string | undefined): number | undefined {
@@ -28,10 +46,11 @@ export function parseSongId(value: string | undefined): number | undefined {
 }
 
 // Champs où le formulaire affiche une erreur 422 : titre, auteur, cote, la
+// liste des noms usuels (KAN-98, sous le champ), la
 // liste des strophes (« au moins une strophe »), le texte, le numéro et le
 // libellé (KAN-97) de chaque strophe, et la page de chaque livret (KAN-96).
 const SHOWN_FIELD =
-  /^(title|author|reference|sections|sections\.\d+\.(text|number|label)|libretti\.\d+\.page)$/;
+  /^(title|author|reference|aliases|sections|sections\.\d+\.(text|number|label)|libretti\.\d+\.page)$/;
 
 // Premier message d'une 422 sur un champ que le formulaire n'affiche pas (par
 // exemple `sections.2.id` : une section retirée par un autre admin entre-temps).

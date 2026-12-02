@@ -53,7 +53,7 @@ src/
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
-│   │                         # et pages (KAN-96), choix d'un chant
+│   │                         # et pages (KAN-96), noms usuels (KAN-98), choix d'un chant
 │   │                         # (`SongPickerDialog`, exporté pour la composition des messes, KAN-7)
 │   ├── masses/               # Messes : liste et création (KAN-21), composition (KAN-7, KAN-17), programme et PPTX
 │   │                         # (KAN-5, KAN-19), duplication (KAN-24), programme public (KAN-11)
@@ -1242,6 +1242,32 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
 
+## Noms usuels (KAN-98)
+
+Ticket KAN-98 (lot 5, décision du cadrage) : les noms sous lesquels la chorale connaît aussi un chant (« Cantique de Noël »
+pour « Minuit, chrétiens »), 10 au plus.
+
+- **Back** : `aliases` (liste, vide sans nom usuel) dans `SongResource` et dans le corps du POST et du PUT (10 au plus, 255
+  caractères chacun, ni vide ni en double sans casse ni accents ; absent d'un PUT : inchangés). La recherche du répertoire
+  couvre les noms usuels, et chaque ligne porte `matched_alias`, le nom usuel qui a fait trouver le chant (`null` quand le
+  titre ou l'auteur suffisent). Le choix d'un chant dans une messe passe par la même route.
+- **Formulaire** (`SongAliasesField`, sous le titre dans `SongInfoCard`) : saisie à étiquettes. Entrée ou « Ajouter » ajoute
+  le nom tapé (Entrée n'envoie jamais le formulaire du chant depuis ce champ), et un nom tapé sans Entrée est ajouté quand le
+  champ perd le focus, par exemple sur « Enregistrer le chant ». La croix d'une étiquette (« Retirer « … » ») la retire et
+  rend le focus au champ. Nom vide ignoré ; doublon sans casse ni accents refusé (`getAliasKey`, comme `Str::ascii` du back :
+  « « cantique de noel » est déjà dans la liste. ») ; à dix, le champ et « Ajouter » sont désactivés, avec la raison. Schéma :
+  `aliases` (10 au plus, en filet). Une 422 sur `aliases` s'affiche sous le champ (`SHOWN_FIELD`).
+- **Fiche** (`SongDetailView`) : « Aussi appelé : Cantique de Noël · O Holy Night » sous le titre.
+- **Répertoire et choix d'un chant** : « Aussi appelé « O Holy Night » » en italique sous le titre de la ligne trouvée par un
+  nom usuel (`getMatchedAliasLabel`), en mobile, en web et dans `SongPickerDialog`. Nom accessible de la recherche :
+  « Rechercher un titre, un nom usuel, un auteur ou une page ».
+- **Vérifié contre le vrai back** (branches `feature/kan-98-noms-usuels`, base de dev migrée, compte admin ; noms d'essai
+  retirés ensuite du chant « Minuit, chrétiens ») à 1440 px en clair et à 390 px en sombre : ajout par Entrée, doublon
+  « cantique de noel » refusé (aucune requête), nom tapé sans Entrée ajouté à l'enregistrement (PUT `["Cantique de Noël",
+  "O Holy Night"]`), fiche « Aussi appelé », recherche « holy » dans le répertoire et dans le choix d'un chant d'une messe
+  (rien n'y a été choisi), retrait des deux noms (focus rendu au champ, PUT `[]`). **Non vérifié** : la limite de dix à l'écran
+  (couverte par le schéma et le back), un lecteur d'écran réel.
+
 ## Livrets (KAN-96)
 
 Ticket KAN-96 (lot 5, décisions du cadrage) : la page d'un chant dans chaque livret de la chorale.
@@ -2133,3 +2159,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      glisser-déposer dans le formulaire, libellés au-dessus des strophes de la fiche (voir « Strophes d'un chant »)
    - [x] KAN-96 : livrets (écran « Livrets »), page d'un chant dans chaque livret (formulaire, liste, fiche), choix d'un
      livret trié par page, recherche d'une page (voir « Livrets »)
+   - [x] KAN-98 : noms usuels (champ à étiquettes, « Aussi appelé » sur la fiche et sous le titre d'un chant trouvé par un
+     nom usuel ; voir « Noms usuels »)

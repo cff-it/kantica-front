@@ -59,7 +59,7 @@ export function SongsListPage() {
             value={filters.search}
             onChange={filters.setSearch}
             placeholder="Titre, auteur ou page"
-            label="Rechercher un titre, un auteur ou une page"
+            label="Rechercher un titre, un nom usuel, un auteur ou une page"
             className="lg:w-80"
           />
           {libretti.data && libretti.data.length > 0 ? (

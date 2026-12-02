@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { FormField } from '@/components/common/form-field';
 
 import { useSongForm } from '../hooks/use-song-form';
+import { SongAliasesField } from './song-aliases-field';
 import { SongCategoriesField } from './song-categories-field';
 import { SongLibrettiField } from './song-libretti-field';
 
@@ -10,7 +11,8 @@ import { SongLibrettiField } from './song-libretti-field';
 // cantique »). Deux mises en page, une seule bascule (`lg`) :
 // - mobile : champs à plat, Auteur et Cote sur une même ligne ;
 // - web : carte « Informations » à gauche des strophes, champs empilés.
-// Puis les catégories (KAN-95, `SongCategoriesField`), rangées par famille, et
+// Sous le titre, les noms usuels (KAN-98, `SongAliasesField`). Puis les
+// catégories (KAN-95, `SongCategoriesField`), rangées par famille, et
 // la page du chant dans chaque livret (KAN-96, `SongLibrettiField`).
 export function SongInfoCard() {
   const titleId = useId();
@@ -38,6 +40,7 @@ export function SongInfoCard() {
           error={errors.title?.message}
           {...register('title')}
         />
+        <SongAliasesField />
         <div className="flex gap-3 lg:flex-col lg:gap-5">
           <div className="min-w-0 flex-1 lg:flex-none">
             <FormField

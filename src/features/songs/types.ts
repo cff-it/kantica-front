@@ -8,6 +8,9 @@ export type SongListItem = {
   title: string;
   author: string | null;
   reference: string | null;
+  // Nom usuel qui a fait trouver le chant pendant une recherche (KAN-98),
+  // affiché sous le titre ; null quand le titre ou l'auteur suffisent.
+  matched_alias: string | null;
   // Relations conditionnelles côté back (`whenLoaded`) : toujours chargées par
   // la liste.
   categories?: SongCategory[];
@@ -133,6 +136,9 @@ export type Song = {
   author: string | null;
   reference: string | null;
   notes: string | null;
+  // Noms usuels (KAN-98), dans l'ordre de saisie : « Aussi appelé » sur la
+  // fiche. Toujours renvoyés (colonne du chant), liste vide sans nom usuel.
+  aliases: string[];
   // Catégories (KAN-95), dans l'ordre de l'écran « Catégories » : temps
   // liturgiques, ordinaire de la liturgie, thèmes.
   categories?: SongCategory[];
@@ -161,6 +167,8 @@ export type SongInput = {
   author: string | null;
   reference: string | null;
   notes: string | null;
+  // Noms usuels (KAN-98) : la liste remplace les précédents.
+  aliases: string[];
   // Catégories (KAN-95) : la liste remplace les précédentes, vide pour n'en
   // garder aucune.
   category_ids: number[];

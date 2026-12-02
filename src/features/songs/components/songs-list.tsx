@@ -6,6 +6,7 @@ import { getSongPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 import { getLibrettoPageLabel, getShownPage } from '../libretti';
+import { getMatchedAliasLabel } from '../utils';
 import type { SongCategory, SongLibretto, SongListItem } from '../types';
 import { CategoryBadges } from './category-badges';
 import { CategoryDot } from './category-dot';
@@ -94,6 +95,11 @@ function SongsRows({ songs, librettoId }: SongsListProps) {
                 <p className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
                   {song.title}
                 </p>
+                {song.matched_alias ? (
+                  <p className="wrap-anywhere text-muted-foreground italic">
+                    {getMatchedAliasLabel(song.matched_alias)}
+                  </p>
+                ) : null}
                 <SongRowDetails
                   author={song.author}
                   categories={song.categories ?? []}
@@ -154,6 +160,11 @@ function SongsTable({ songs, librettoId }: SongsListProps) {
                   >
                     {song.title}
                   </Link>
+                  {song.matched_alias ? (
+                    <span className="block wrap-anywhere text-muted-foreground italic">
+                      {getMatchedAliasLabel(song.matched_alias)}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-5 py-3">{song.author ?? EMPTY_VALUE}</td>
                 <td className="px-5 py-3">
