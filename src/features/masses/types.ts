@@ -178,7 +178,10 @@ export type PublicMass = {
 // sections chantées dans l'ordre de la messe (un refrain répété revient), avec
 // le numéro de la pastille d'un couplet.
 export type PublicLyricsSection = {
-  type: 'couplet' | 'refrain' | 'pont' | null;
+  // Libellé affiché au-dessus de la strophe (« Couplet 2 », « Refrain »,
+  // « Pont », KAN-97).
+  label: string;
+  type: 'couplet' | 'refrain' | 'autre' | null;
   number: number | null;
   text: string;
 };

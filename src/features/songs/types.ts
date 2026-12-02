@@ -64,23 +64,26 @@ export type SongsQuery = {
   page?: number;
 };
 
-// Valeurs de l'enum SectionType du back. L'interface ne propose que couplet et
-// refrain (maquette 04-Edition-cantique-admin) ; `pont` existe côté back et
-// reste lisible et conservé s'il est déjà enregistré.
-export type SectionType = 'couplet' | 'refrain' | 'pont';
+// Valeurs de l'enum SectionType du back (KAN-97) : couplet, refrain, ou
+// « autre » avec un libellé saisi à la main (« Pont », « Coda », « Antienne »).
+// L'ancien type « pont » est devenu un « autre » libellé « Pont ».
+export type SectionType = 'couplet' | 'refrain' | 'autre';
 
 // Calqué sur les sections de `SongResource` (champs en snake_case, comme
 // renvoyés par l'API). `number` est le numéro saisi (Couplet 1, 2, 3), null
-// s'il n'y en a pas : c'est lui que relit le formulaire. `display_number` est
-// le numéro de la pastille de la fiche (KAN-25), calculé par le back : le
-// numéro saisi, sinon la suite du couplet précédent ; null pour un refrain ou
-// un pont. `position` est le rang dans le cantique.
+// s'il n'y en a pas, et `label` le libellé saisi d'une strophe « autre » : ce
+// sont eux que relit le formulaire. `display_number` et `display_label` sont
+// calculés par le back (KAN-97) : le numéro et le libellé affichés au-dessus de
+// la strophe (« Couplet 2 », « Refrain », « Refrain 2 », « Pont »).
+// `position` est le rang dans le chant.
 export type SongSection = {
   id: number;
   uuid: string;
   type: SectionType;
+  label: string | null;
   number: number | null;
   display_number: number | null;
+  display_label: string;
   text: string;
   position: number;
 };
@@ -139,6 +142,9 @@ export type UpdateSongVariables = {
 export type SongSectionPayload = {
   id?: number;
   type: SectionType;
+  // Libellé d'une strophe « autre » ; absent pour un couplet ou un refrain (le
+  // back le refuse).
+  label?: string;
   number: number | null;
   text: string;
 };

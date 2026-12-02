@@ -455,9 +455,10 @@ héritent de la charte sans retouche.
   (KAN-95, ancien thème de KAN-23) est une **donnée** choisie par l'admin, ou la couleur liturgique fixe d'un temps
   (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
-  (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`), `verse-badge` et
-  `verse-badge-foreground` (contour et numéro de la pastille d'un couplet, `#C8CCD4` / `#3A4150` et `#4A505C` /
-  `#B9BECA`). Les deux modes sont relevés sur les maquettes, identiques sur les maquettes sombres mobile et web.
+  (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`) et `verse-label`
+  (libellé « COUPLET 2 » d'une strophe hors refrain, KAN-97, `#4A505C` / `#B9BECA` : la couleur du numéro de l'ancienne
+  pastille d'un couplet, `verse-badge-foreground`, retirée avec son contour `verse-badge`). Les deux modes sont relevés sur
+  les maquettes, identiques sur les maquettes sombres mobile et web.
 
 ### Navigation par rôle
 
@@ -927,8 +928,8 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   liste déroulante à choix unique de la maquette (voir « Catégories de chants ») ; le titre de l'ajout est « Nouveau chant »
   (libellé du ticket).
 - **Champ invisible** : `section_id` (et non `id`, réservé par `useFieldArray`) voyage avec la section sans être
-  affiché. Sans lui, le PUT recréerait chaque section. Le type `pont` du back n'est pas proposé par le sélecteur : une
-  section `pont` existante est conservée, sans segment coché.
+  affiché. Sans lui, le PUT recréerait chaque section. Types, libellés et numéros affichés : voir « Strophes d'un chant
+  (KAN-97) » (le type `pont` n'existe plus).
 - **Champ « Numéro »** (revue de la PR) : le back garde `number` tel quel (Couplet 1, 2, 3), sans jamais le calculer ni
   le renuméroter. Un numéro caché deviendrait faux dès qu'on déplace une carte ou qu'on change son type : il est donc
   affiché, sous le texte de chaque carte, et l'admin le corrige. Facultatif ; entier de 1 à 999 comme le back, message
@@ -941,10 +942,9 @@ les réponses du 29 novembre, référence unique et au moins une section, sont r
   390 px. Flèche haut désactivée sur la première carte, flèche bas sur la dernière. État vide (« Aucune strophe »).
   « + Couplet » et « + Refrain » aussi en mobile (la maquette mobile est coupée avant).
 - **Accessibilité** : les cartes sont posées dans la liste triable commune (`SortableList`, KAN-93, voir « Listes
-  triables »), **glisser-déposer coupé** (`dragDisabled`) jusqu'à la nouvelle carte d'une strophe (KAN-97) : les flèches,
-  leur annonce (« « Couplet » passe en position 2 sur 5. » : la carte est nommée par son type lu dans le formulaire, pas par
-  son rang, qui ne la désignerait plus après le déplacement) et le retour du focus sur la flèche utilisée sont ceux de la liste
-  commune. Après une suppression, le focus passe au texte de la section voisine (carte retrouvée par son attribut
+  triables »), avec la poignée de glisser-déposer depuis KAN-97 : le glissement, les flèches, leurs annonces (« « Couplet 2 »
+  passe en position 2 sur 5. » : la carte est nommée par son titre calculé, pas par son rang, qui ne la désignerait plus après
+  le déplacement) et le retour du focus sont ceux de la liste commune. Après une suppression, le focus passe au texte de la section voisine (carte retrouvée par son attribut
   `data-section-key`, propre au formulaire) ; un ajout focalise son texte. Le focus est rendu par un `useEffect` qui dépend de
   `fields` et ne vide sa demande qu'une fois l'élément trouvé : un rendu intermédiaire ne la consomme pas. Une région
   `role="status"` annonce chaque action ; deux annonces identiques de suite (« Section déplacée en position 3 sur 4 »
@@ -1188,9 +1188,10 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
 `web/02-Fiche-cantique` et `02-Mode-sombre-et-charte/web/03-Fiche-cantique-sombre`. Ticket KAN-25 (US-05).
 
 - **Back** : `GET /api/songs/{id}` (`SongDetailResource`, type `SongDetail`), lu par `useSong` comme le formulaire de
-  modification : titre, auteur, référence, sections triées et `can.update`. Chaque section porte `display_number`, le
-  numéro de sa pastille, **calculé par le back** : le numéro saisi, sinon la suite du couplet précédent (1 pour le
-  premier) ; `null` pour un refrain ou un pont. `number` reste le numéro saisi, que relit le formulaire. `SongLoader`
+  modification : titre, auteur, référence, sections triées et `can.update`. Chaque strophe porte `display_label`
+  (« Couplet 2 », « Refrain 2 », « Pont ») et `display_number`, **calculés par le back** (KAN-97, voir « Strophes d'un
+  chant ») : le numéro saisi, sinon la suite du couplet précédent (1 pour le premier) ; un refrain n'est numéroté que si le
+  chant en a plusieurs. `number` reste le numéro saisi, que relit le formulaire. `SongLoader`
   gère le chargement, le cantique introuvable (404, ou identifiant illisible sans appel), le 403 et l'erreur avec
   « Réessayer », comme pour la modification.
 - **Deux mises en page** (`SongDetailView`, bascule `lg`) : en mobile, barre collée en haut (`SongDetailToolbar` : retour
@@ -1200,15 +1201,15 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   « Auteur · Cote 041 » (`SongMeta`, chaque partie omise si elle manque, la ligne entière si les deux manquent).
 - **Paroles** (`SongLyrics`) : les sections dans l'ordre, **telles que saisies : un refrain saisi une fois n'est pas
   répété** après chaque couplet (décision du cadrage, 30 novembre 2026 ; la maquette de la fiche le répète alors que la
-  maquette d'édition n'en saisit qu'un). Refrain : bloc `bg-chorus`, étiquette « REFRAIN » (13 px), paroles en
-  demi-gras. Couplet : pastille ronde de 32 px (36 px en web) portant `display_number`, posée sur la ligne de base du
-  premier vers (`items-baseline`, à toutes les tailles) ; un lecteur d'écran entend « Couplet 2 » (`sr-only`). Pont
-  (type que seul le back connaît) : comme un couplet, sans pastille. Retours à la ligne conservés
-  (`whitespace-pre-line`), mot trop long coupé. Sans section : « Aucune parole saisie pour ce chant. »
-  **Libellés sous 16 px, voulus** : l'étiquette « REFRAIN » (13 px, capitales espacées) et le numéro de la pastille
-  (14 px) sont des repères relevés sur la maquette, comme les en-têtes de colonnes du répertoire ; la règle des 16 px
-  vise le texte courant, et les paroles ne descendent jamais sous 16 px.
-- **Taille du texte** (`useLyricsSize`) : « A− » et « A+ » ne changent que les paroles (l'étiquette et la pastille
+  maquette d'édition n'en saisit qu'un). Chaque strophe porte au-dessus son libellé (`display_label` : « COUPLET 2 »,
+  « REFRAIN 2 », « PONT », 13 px en capitales espacées) : **la pastille ronde du numéro a disparu** (KAN-97, voir
+  « Strophes d'un chant »). Refrain : bloc `bg-chorus`, paroles en demi-gras ; les autres strophes gardent le même retrait
+  que le texte du refrain, pour que les libellés soient alignés. Retours à la ligne conservés (`whitespace-pre-line`), mot
+  trop long coupé. Sans strophe : « Aucune parole saisie pour ce chant. »
+  **Libellés sous 16 px, voulus** : le libellé (13 px, capitales espacées) reprend l'étiquette « REFRAIN » relevée sur la
+  maquette, un repère comme les en-têtes de colonnes du répertoire ; la règle des 16 px vise le texte courant, et les
+  paroles ne descendent jamais sous 16 px.
+- **Taille du texte** (`useLyricsSize`) : « A− » et « A+ » ne changent que les paroles (les libellés des strophes
   restent fixes, comme sur la maquette sombre, dessinée un cran au-dessus), de 2 px par cran autour de la maquette
   (22 px en mobile, 26 px en web, variable `--lyrics-base`, en rem) : de 16 à 30 px en mobile, de 20 à 34 px en web
   (crans -3 à +4). Le cran est gardé dans le navigateur (clé `kantica-lyrics-size`, copie en mémoire si le stockage est
@@ -1237,6 +1238,53 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Strophes d'un chant (KAN-97)
+
+Ticket KAN-97 (lot 5, décisions du 1er décembre 2026 et du cadrage du lot) : titres parlants, type « Autre », glisser-déposer.
+
+- **Back** : trois types (`couplet`, `refrain`, `autre`) ; une strophe « autre » porte un libellé saisi (`label`, 50
+  caractères, obligatoire pour ce type et refusé pour les autres : le front ne l'envoie que pour elle, `toSectionsPayload`).
+  Chaque strophe reçoit `display_label` (« Couplet 2 », « Refrain », ou « Refrain 2 » quand le chant en a plusieurs,
+  « Pont ») et `display_number`, calculés par le back ; les paroles publiques renvoient `label`, le libellé affiché.
+  `GET /api/songs/section-labels` (admin) : les libellés « autre » déjà utilisés, du plus utilisé au moins utilisé,
+  regroupés sans casse ni accents. L'ancien type `pont` est devenu un « autre » libellé « Pont » (migration du back).
+- **Carte d'une strophe** (`SongSectionCard`) : poignée de glisser-déposer, titre (`h3` en Cormorant Garamond, chiffres
+  alignés `lining-nums`, sinon « Couplet 1 » se lirait « Couplet ı » ; bleu pour un refrain), flèches ; type en trois
+  segments (Couplet, Refrain, Autre) ; pour « Autre », champ « Libellé » (indication « Pont, Coda, Antienne… ») qui
+  propose les libellés déjà utilisés (un seul `<datalist>`, posé par l'éditeur ; `useSectionLabels`,
+  `songKeys.sectionLabels()`, rechargé avec le répertoire) ; texte ; « Numéro » et « Supprimer ». **La pastille de rang a
+  disparu** : la carte est un groupe (`role="group"`) nommé par son titre, et ses champs le citent (« Texte de « Couplet 2 » »,
+  « Numéro de « Couplet 2 » (facultatif) », « Supprimer « Couplet 2 » », « Type de « Couplet 2 » »).
+- **Titres et numéros** (`getSectionTitles`, `getDisplayNumbers` de `sections.ts`) : calculés dans le formulaire comme le
+  back (`VerseNumbering`, `SectionLabels`), pour suivre la saisie : le numéro saisi l'emporte ; sinon un couplet suit le
+  couplet précédent, un refrain suit le refrain précédent seulement si le chant en a plusieurs, une strophe « autre » n'a que
+  son numéro saisi. **Numéro automatique en gris** : le champ « Numéro » vide l'affiche en indication (`placeholder`) ;
+  saisi, le numéro reste attaché à la strophe quand elle est déplacée.
+- **Validation** (`songSectionSchema`, `superRefine`) : libellé obligatoire pour « Autre » (« Le libellé d'une strophe
+  « Autre » est obligatoire. », message du back) et 50 caractères au plus ; l'erreur s'affiche sous le champ, qui prend le
+  focus.
+- **Glisser-déposer** : par la poignée (souris, doigt, clavier), en plus des flèches. La copie qui suit le pointeur montre le
+  titre et le premier vers (`renderPreview`, `getFirstLine`), sans champs : elle est posée hors du formulaire. Annonces de la
+  liste commune, avec le titre (« Fin du déplacement : « Coda » en position 2 sur 6. ») ; après une suppression, « Strophe
+  « Couplet 2 » supprimée. »
+- **Fiche et programme public** (`SongLyrics`) : le libellé au-dessus de chaque strophe, en capitales de 13 px
+  (« COUPLET 2 », « REFRAIN 2 », « PONT ») ; **plus de numéro cerclé**. Refrain dans son bloc (`chorus-label`), autres
+  strophes en `verse-label`, avec le même retrait que le texte du refrain : tous les libellés sont alignés.
+- **Composition** : chaque ligne de l'ordre de chant porte `display_label` (`getSectionLabel`) ; le résumé (« Coda · R1 · R2 ·
+  C5 · Pont · C6 ») et les surtitres du programme et du PPTX (« Entrée · Couplet 5 ») viennent du back. « Refrain entre les
+  couplets » répète le premier refrain, comme avant.
+- **Vérifié contre le vrai back** (branches `feature/kan-97-strophes`, base de dev migrée, compte admin, chant et messe
+  d'essai supprimés ensuite) : formulaire à 1440 px en clair et à 390 px en sombre, fiche à 1440 px en clair et en sombre et à
+  390 px en clair, composition et paroles publiques à 390 px en sombre. Titres « Refrain 1 », « Couplet 1 », « Refrain 2 »,
+  « Couplet 5 », « Pont », « Couplet 6 » identiques à ceux du back ; numéros automatiques en gris ; glissement à la souris
+  (« Couplet 1 » passé en tête) et au clavier (Espace, flèche, Espace : annonce, focus rendu à la poignée) ; « Autre » puis
+  « Coda » (titre mis à jour à la saisie, suggestion « Pont ») ; libellé vide refusé sous le champ (focus, aucune requête) ;
+  PUT avec `label` pour les seules strophes « autre » ; fiche, composition (« Coda · R1 · R2 · C5 · Pont · C6 »), programme
+  (« Entrée · Coda ») et paroles publiques ; aucun défilement horizontal à 390 px. Le glisser-déposer au clavier échoue quand
+  le panneau du navigateur intégré est masqué (images ralenties : les positions ne sont pas mesurées) ; il réussit panneau
+  affiché. **Non vérifié** : un vrai écran tactile, un lecteur d'écran réel, le choix d'une suggestion dans la liste native
+  du `<datalist>` (chaque navigateur mobile l'affiche à sa façon).
 
 ## Catégories de chants
 
@@ -1804,8 +1852,8 @@ ailleurs »). Une seule implémentation, utilisée partout où une liste se réo
   retour en arrière après un échec, élément ajouté). Un geste fait pendant ce relais est ignoré, et annoncé (« Déplacement
   précédent en cours d'enregistrement : réessayez dans un instant. ») : ses rangs porteraient sur une liste qui n'a pas encore
   le déplacement précédent (revue de la PR). Avec `dragDisabled`, ni capteur ni copie flottante.
-- **Usages** : ordre de chant d'une partie de messe (premier usage, avec poignée) ; sections du formulaire d'un chant (flèches
-  seules, `dragDisabled`, jusqu'à KAN-97). À venir : structure de messe (lot 6), types d'événements (lot 8), diapositives
+- **Usages** : ordre de chant d'une partie de messe (premier usage, avec poignée) ; strophes du formulaire d'un chant (avec
+  poignée depuis KAN-97). À venir : structure de messe (lot 6), types d'événements (lot 8), diapositives
   (lot 9).
 - **Vérifié contre le vrai back** (branche `feature/kan-93-glisser-deposer`, base de dev, compte admin, messe « Veillée de
   Noël », ordre remis en état ensuite) à 1440 px en clair et en sombre et à 375 px en clair et en sombre : glissement à la souris
