@@ -117,7 +117,7 @@ export function CreateMassForm({
             Nouvelle messe
           </DialogTitle>
           <DialogDescription className="text-base text-muted-foreground">
-            Vous choisirez les cantiques à l'étape suivante.
+            Vous choisirez les chants à l'étape suivante.
           </DialogDescription>
         </DialogHeader>
         <MassFields

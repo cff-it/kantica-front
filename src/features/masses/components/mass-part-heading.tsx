@@ -15,12 +15,12 @@ function getSummaryLabel(part: MassPart): string {
 
   return (part.song?.sections ?? []).length === 0
     ? 'Aucune parole saisie'
-    : 'Aucune section chantée';
+    : 'Aucune strophe chantée';
 }
 
 // Contenu de la carte d'une partie (maquettes 03-Composition-messe) : pastille
 // numérotée, nom de la partie en capitales, titre du cantique et résumé, ou
-// « Aucun cantique choisi ».
+// « Aucun chant choisi ».
 export function MassPartHeading({ part, index }: MassPartHeadingProps) {
   return (
     <>
@@ -40,7 +40,7 @@ export function MassPartHeading({ part, index }: MassPartHeadingProps) {
           </>
         ) : (
           <span className="block text-muted-foreground italic">
-            Aucun cantique choisi
+            Aucun chant choisi
           </span>
         )}
       </span>

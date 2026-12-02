@@ -152,12 +152,12 @@ export const router = createBrowserRouter([
               {
                 path: paths.songNew,
                 element: <SongCreatePage />,
-                handle: { title: 'Ajouter un cantique' },
+                handle: { title: 'Ajouter un chant' },
               },
               {
                 path: paths.songEdit,
                 element: <SongEditPage />,
-                handle: { title: 'Modifier le cantique' },
+                handle: { title: 'Modifier le chant' },
               },
               {
                 // Thèmes liturgiques (KAN-23) : ouverts par « Thèmes » du
@@ -173,7 +173,7 @@ export const router = createBrowserRouter([
             // ligne du répertoire.
             path: paths.song,
             element: <SongDetailPage />,
-            handle: { title: 'Fiche du cantique' },
+            handle: { title: 'Fiche du chant' },
           },
           {
             // Messes (KAN-21) : tous les rôles listent et créent les messes.

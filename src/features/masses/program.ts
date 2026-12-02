@@ -36,8 +36,8 @@ export function getIgnoredPartLabel(part: MassProgramPart): string | null {
   }
 
   return part.song
-    ? 'Aucune section chantée : partie ignorée'
-    : 'Aucun cantique : partie ignorée';
+    ? 'Aucune strophe chantée : partie ignorée'
+    : 'Aucun chant : partie ignorée';
 }
 
 // Message d'un échec de la génération du PPTX : 422, la raison du back (messe

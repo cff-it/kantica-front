@@ -26,13 +26,13 @@ export const songSectionSchema = z.object({
   type: z.enum(SECTION_TYPES),
   number: sectionNumberSchema,
   // Même message que le back (`sections.*.text.required`).
-  text: z.string().trim().min(1, 'Le texte de la section est obligatoire.'),
+  text: z.string().trim().min(1, 'Le texte de la strophe est obligatoire.'),
 });
 
 // Message de la règle « au moins une section » du back (`sections.required` et
 // `sections.min` de SongRequest, KAN-13).
 const SECTIONS_REQUIRED_MESSAGE =
-  'Un cantique doit avoir au moins une section.';
+  'Un chant doit avoir au moins une strophe.';
 
 // Liste ordonnée des sections : un cantique a au moins une section, à l'ajout
 // comme à la modification (le back refuse une liste vide en 422 sur `sections`).
@@ -59,7 +59,7 @@ export const songFormSchema = z.object({
   reference: z
     .string()
     .trim()
-    .max(50, 'Référence trop longue (50 caractères au plus).'),
+    .max(50, 'Cote trop longue (50 caractères au plus).'),
   theme_ids: z.array(z.number()),
   sections: songSectionsSchema,
 });

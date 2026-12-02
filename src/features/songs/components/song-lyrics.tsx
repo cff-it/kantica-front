@@ -25,7 +25,7 @@ export function SongLyrics({ sections, step }: SongLyricsProps) {
   if (sections.length === 0) {
     return (
       <p className="mx-auto mt-6.5 max-w-180 text-muted-foreground lg:mt-8">
-        Aucune parole saisie pour ce cantique.
+        Aucune parole saisie pour ce chant.
       </p>
     );
   }

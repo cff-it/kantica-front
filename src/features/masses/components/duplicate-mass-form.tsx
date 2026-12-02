@@ -102,7 +102,7 @@ export function DuplicateMassForm({
         {isWeb ? (
           <DialogDescription className="text-base text-muted-foreground">
             À partir de « <span className="lining-nums">{name}</span> » : les
-            cantiques et l'ordre des sections sont repris.
+            chants et l'ordre des strophes sont repris.
           </DialogDescription>
         ) : (
           <div className="mt-2.5 flex items-center gap-3.5 rounded-2xl bg-muted px-4 py-2.5 dark:bg-secondary">
@@ -113,7 +113,7 @@ export function DuplicateMassForm({
               <span className="whitespace-nowrap">
                 ({formatDayMonth(source.date)}).
               </span>{' '}
-              Les cantiques et l'ordre des sections sont repris.
+              Les chants et l'ordre des strophes sont repris.
             </DialogDescription>
           </div>
         )}

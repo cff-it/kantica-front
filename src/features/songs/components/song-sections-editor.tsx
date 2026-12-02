@@ -15,8 +15,10 @@ import { SongSectionCard } from './song-section-card';
 
 const TEXT = 'textarea';
 
+// Hauteur minimale de 48 px : sur un écran très étroit (320 px), le libellé
+// passe à la ligne au lieu de déborder du bouton (revue de la PR).
 const ADD_BUTTON_CLASS =
-  'h-12 gap-2 rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
+  'h-auto min-h-12 gap-2 py-2 whitespace-normal rounded-2xl border-dashed border-primary/40 bg-transparent text-base font-semibold text-link hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary';
 
 // Liste des sections d'un cantique (maquette 03-Repertoire-et-voix, « Édition
 // cantique ») : une carte par section dans la liste triable commune (KAN-93 :
@@ -123,7 +125,7 @@ export function SongSectionsEditor() {
       : () => addButtonRef.current;
     remove(index);
     announce(
-      `Section ${index + 1} supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
+      `Strophe ${index + 1} supprimée. ${getSectionCountLabel(fields.length - 1)}.`,
     );
   };
 
@@ -134,7 +136,7 @@ export function SongSectionsEditor() {
           id={titleId}
           className="text-3xl lg:font-sans lg:text-xs lg:font-bold lg:tracking-wider lg:text-muted-foreground lg:uppercase"
         >
-          Sections
+          Paroles
         </h2>
         <p className="text-base text-muted-foreground lg:text-sm">
           {getSectionCountLabel(fields.length)}
@@ -178,7 +180,7 @@ export function SongSectionsEditor() {
         </div>
       ) : (
         <p className="rounded-2xl border border-dashed p-6 text-center text-base text-muted-foreground">
-          Aucune section. Ajoutez un couplet ou un refrain.
+          Aucune strophe. Ajoutez un couplet ou un refrain.
         </p>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -186,22 +188,20 @@ export function SongSectionsEditor() {
           ref={addButtonRef}
           type="button"
           variant="outline"
-          aria-label="Ajouter un couplet"
           onClick={() => addSection('couplet')}
           className={ADD_BUTTON_CLASS}
         >
           <Plus aria-hidden className="size-5" />
-          Couplet
+          Ajouter un couplet
         </Button>
         <Button
           type="button"
           variant="outline"
-          aria-label="Ajouter un refrain"
           onClick={() => addSection('refrain')}
           className={ADD_BUTTON_CLASS}
         >
           <Plus aria-hidden className="size-5" />
-          Refrain
+          Ajouter un refrain
         </Button>
       </div>
       <p role="status" className="sr-only">

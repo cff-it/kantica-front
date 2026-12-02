@@ -34,7 +34,7 @@ export function DeleteSectionDialog({
         <Button
           type="button"
           variant="ghost"
-          aria-label={`Supprimer la section ${position}`}
+          aria-label={`Supprimer la strophe ${position}`}
           className="h-11 gap-2 rounded-xl px-3 text-base font-semibold text-muted-foreground hover:text-destructive"
         >
           <Trash2 aria-hidden className="size-5" />
@@ -44,10 +44,10 @@ export function DeleteSectionDialog({
       <SheetDialogContent>
         <DialogHeader className="gap-2">
           <DialogTitle className="text-2xl font-semibold md:text-3xl">
-            Supprimer la section ?
+            Supprimer la strophe ?
           </DialogTitle>
           <DialogDescription className="text-base">
-            {`La section ${position} sera retirée du cantique à l'enregistrement. Son texte sera perdu.`}
+            {`La strophe ${position} sera retirée du chant à l'enregistrement. Son texte sera perdu.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3 sm:items-center">

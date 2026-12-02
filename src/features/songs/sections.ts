@@ -77,5 +77,5 @@ export function parseSectionNumber(value: unknown): number | string | null {
 
 // « 0 section », « 1 section », « 3 sections » : le pluriel dès deux.
 export function getSectionCountLabel(count: number): string {
-  return `${count} section${count > 1 ? 's' : ''}`;
+  return `${count} strophe${count > 1 ? 's' : ''}`;
 }

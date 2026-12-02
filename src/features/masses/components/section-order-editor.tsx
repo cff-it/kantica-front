@@ -75,7 +75,7 @@ export function SectionOrderEditor({
             getCompositionErrorMessage(
               error,
               'items',
-              "Impossible d'enregistrer l'ordre des sections. Réessayez.",
+              "Impossible d'enregistrer l'ordre des strophes. Réessayez.",
             ),
           ),
       },
@@ -93,7 +93,7 @@ export function SectionOrderEditor({
   if (items.length === 0) {
     return (
       <p className="text-muted-foreground">
-        Aucune parole saisie pour ce cantique.
+        Aucune parole saisie pour ce chant.
       </p>
     );
   }

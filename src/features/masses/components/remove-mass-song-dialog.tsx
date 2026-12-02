@@ -42,11 +42,11 @@ export function RemoveMassSongDialog({
       <SheetDialogContent>
         <DialogHeader className="gap-2 text-left md:pr-12">
           <DialogTitle className="text-2xl font-semibold md:text-3xl">
-            Retirer ce cantique ?
+            Retirer ce chant ?
           </DialogTitle>
           <DialogDescription className="text-base text-muted-foreground">
             « {songTitle} » quittera la partie « {partName} », avec l'ordre de
-            ses sections. Le cantique reste au répertoire.
+            ses strophes. Le chant reste au répertoire.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-3 sm:items-center">

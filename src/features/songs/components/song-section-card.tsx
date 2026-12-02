@@ -52,12 +52,12 @@ export function SongSectionCard({
     <div data-section-key={fieldKey}>
       <div className="flex items-center gap-2">
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm font-bold text-muted-foreground dark:bg-secondary">
-          <span className="sr-only">Section </span>
+          <span className="sr-only">Strophe </span>
           {position}
         </span>
         <SegmentedControl
           name={`${fieldKey}-type`}
-          legend={`Type de la section ${position}`}
+          legend={`Type de la strophe ${position}`}
           options={SECTION_TYPE_OPTIONS}
           value={type}
           onChange={(value) =>
@@ -71,7 +71,7 @@ export function SongSectionCard({
       </div>
       <div className="mt-3">
         <FormTextarea
-          label={`Texte de la section ${position}`}
+          label={`Texte de la strophe ${position}`}
           hideLabel
           rows={5}
           error={errors.sections?.[index]?.text?.message}
@@ -90,7 +90,7 @@ export function SongSectionCard({
             <Input
               inputMode="numeric"
               autoComplete="off"
-              aria-label={`Numéro de la section ${position} (facultatif)`}
+              aria-label={`Numéro de la strophe ${position} (facultatif)`}
               aria-invalid={numberError ? true : undefined}
               aria-describedby={numberError ? numberErrorId : undefined}
               className="h-11 w-20 rounded-xl px-3 text-center text-base md:text-base"
