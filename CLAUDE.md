@@ -544,8 +544,10 @@ pas non plus la position quittée.
 - **Fonctionnement** :
   - une position par entrée de l'historique, sous la clé `location.key` (la première entrée chargée sans état porte la
     clé « default », complétée par l'adresse) ;
-  - la position est notée à chaque défilement, et rangée dans `sessionStorage` (`kantica-scroll-positions`) quand la page
-    se ferme ou se recharge (`pagehide`). Une valeur relue qui n'est pas un nombre positif est ignorée ;
+  - la position est notée à chaque défilement, et rangée dans `sessionStorage` (`kantica-scroll-positions`) dès que l'onglet
+    passe en arrière-plan (`visibilitychange`), et quand la page se ferme ou se recharge (`pagehide`). Sur un téléphone, un
+    onglet supprimé par le système ne reçoit pas toujours `pagehide` (revue de la PR). Une valeur relue qui n'est pas un
+    nombre positif est ignorée ;
   - la table garde les 200 dernières entrées. Une entrée remplacée (frappe dans la recherche du répertoire, redirection)
     n'existe plus dans l'historique : sa position est oubliée (revue de la PR) ;
   - la clé change dans un effet de mise en page, pendant le rendu du nouvel écran. Le défilement ramené par une page plus
@@ -556,10 +558,15 @@ pas non plus la position quittée.
   Un écran qui recharge ses données à l'ouverture n'a pas encore sa hauteur à ce moment, comme la fiche d'un chant
   (`SongLoader`, `useSong` en `refetchOnMount: 'always'`). La page retombait alors à 0 : constaté avec une fiche quittée à
   350 px, rouverte en haut par « avancer ». Le hook rétablit, puis réessaie à chaque agrandissement de la page
-  (`ResizeObserver` sur `body`). Il s'arrête quand la position est atteinte, au premier geste de la personne (molette,
-  toucher, clavier, clic) ou au bout de 4 s. Pendant cette attente, les défilements de l'écran ne sont pas notés : bornés par
-  une page encore courte, ils remplaceraient la position visée, qui serait perdue si l'on repart avant la fin du chargement
-  (revue de la PR).
+  (`ResizeObserver` sur `body`). Il s'arrête dans quatre cas :
+  - la position est atteinte ;
+  - la personne fait un geste (molette, toucher, clavier, clic) ;
+  - la page défile sans que le hook l'ait demandé (barre de défilement tirée à la souris, que les gestes écoutés ne
+    signalent pas ; revue de la PR) ;
+  - 10 s se sont écoulées, délai large pour un réseau mobile lent.
+
+  Pendant cette attente, les défilements de l'écran ne sont pas notés : bornés par une page encore courte, ils
+  remplaceraient la position visée, qui serait perdue si l'on repart avant la fin du chargement (revue de la PR).
 - **Focus rendu sans défilement** : à la fermeture de la fenêtre « Filtrer », et après le retrait d'une pastille de filtre,
   le focus revient au bouton « Filtrer » ou à la pastille voisine avec `focus({ preventScroll: true })`.
   - Ces cibles sont en haut de la page, souvent dans sa marge haute de 96 px (`scroll-padding-top`, posée pour les barres
@@ -579,11 +586,14 @@ pas non plus la position quittée.
   - « Suivant » de la pagination remonte en haut ;
   - formulaire d'un chant modifié : « Rester » garde la position et la saisie ; « Quitter sans enregistrer » ouvre l'écran
     suivant en haut, sans aucun PUT ;
-  - rechargement : position retrouvée ; nouvelle navigation vers la même adresse : en haut.
+  - rechargement : position retrouvée ; nouvelle navigation vers la même adresse : en haut ;
+  - position visée hors d'atteinte (5000 px injectés avant un rechargement) : la page va au bas (580 px). Un défilement à
+    100 px, qui ne vient pas du hook, arrête l'attente : la page agrandie ensuite de 3000 px reste à 100 ;
+  - positions rangées au passage en arrière-plan : au rechargement, `visibilitychange` (déclenché après `pagehide`) range
+    bien la table.
 
   **Non vérifié** :
-  - un onglet tué par le système d'un téléphone : les positions ne sont rangées qu'au `pagehide`, qui n'est alors pas
-    toujours déclenché, et le rechargement repart en haut ;
+  - un onglet supprimé par le système d'un vrai téléphone (positions rangées au passage en arrière-plan) ;
   - le programme public (même racine, aucune messe partagée dans la base de dev) ;
   - un vrai téléphone (geste « retour », clavier virtuel) ;
   - le retour arrière depuis un autre site ;

@@ -7,8 +7,9 @@ import { useLocation, useNavigationType, type Location } from 'react-router';
 const STORAGE_KEY = 'kantica-scroll-positions';
 
 // Temps laissé à un écran pour afficher son contenu (données rechargées) avant
-// de renoncer à la position gardée.
-const RESTORE_TIMEOUT_MS = 4000;
+// de renoncer à la position gardée : large, pour un réseau mobile lent. Un
+// geste ou un défilement de la personne arrête l'attente bien avant.
+const RESTORE_TIMEOUT_MS = 10_000;
 
 // Gestes de la personne : pendant l'attente, ils l'emportent sur la position
 // gardée.
@@ -106,7 +107,7 @@ function getScrollKey(location: Location): string {
 
 // Ramène la page à `top`. Si l'écran est encore trop court (données en cours
 // de chargement), réessaie à chaque agrandissement de la page, jusqu'à
-// l'atteindre, jusqu'à un geste de la personne ou au bout de 4 s ; pendant
+// l'atteindre, jusqu'à un geste de la personne ou au bout de 10 s ; pendant
 // l'attente, la position gardée sous `key` reste `top`. Renvoie de quoi
 // arrêter l'attente.
 function restoreScroll(key: string, top: number): () => void {
@@ -117,14 +118,24 @@ function restoreScroll(key: string, top: number): () => void {
   }
 
   restoringKey = key;
+  // Position où ce hook a laissé la page : un défilement qui s'en écarte vient
+  // de la personne, y compris la barre de défilement tirée à la souris, que les
+  // gestes écoutés ne signalent pas (revue de la PR).
+  let applied = window.scrollY;
 
   const observer = new ResizeObserver(() => {
     window.scrollTo(0, top);
+    applied = window.scrollY;
 
-    if (Math.abs(window.scrollY - top) < 1) {
+    if (Math.abs(applied - top) < 1) {
       stop();
     }
   });
+  const onScroll = () => {
+    if (Math.abs(window.scrollY - applied) >= 1) {
+      stop();
+    }
+  };
   let timer = 0;
   const stop = () => {
     if (restoringKey === key) {
@@ -133,11 +144,13 @@ function restoreScroll(key: string, top: number): () => void {
 
     observer.disconnect();
     window.clearTimeout(timer);
+    window.removeEventListener('scroll', onScroll);
     USER_EVENTS.forEach((type) => window.removeEventListener(type, stop));
   };
 
   observer.observe(document.body);
   timer = window.setTimeout(stop, RESTORE_TIMEOUT_MS);
+  window.addEventListener('scroll', onScroll, { passive: true });
   USER_EVENTS.forEach((type) =>
     window.addEventListener(type, stop, { passive: true }),
   );
@@ -169,7 +182,10 @@ export function useScrollPositions() {
         savePosition(currentKey, window.scrollY);
       }
     };
-    const onPageHide = () => {
+    // Rangées à la fermeture ou au rechargement de la page, et dès que
+    // l'onglet passe en arrière-plan : sur un téléphone, un onglet supprimé
+    // par le système ne reçoit pas toujours `pagehide` (revue de la PR).
+    const savePositions = () => {
       try {
         sessionStorage.setItem(
           STORAGE_KEY,
@@ -180,13 +196,20 @@ export function useScrollPositions() {
         // rechargement.
       }
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        savePositions();
+      }
+    };
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pagehide', savePositions);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pagehide', savePositions);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
