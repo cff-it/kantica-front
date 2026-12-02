@@ -1,6 +1,10 @@
 import { cn } from '@/lib/utils';
 
-import { getIgnoredPartLabel } from '../program';
+import {
+  getIgnoredPartLabel,
+  getProjectedTextLabel,
+  isActionableSkip,
+} from '../program';
 import type { MassProgramPart } from '../types';
 import { PartIcon } from './part-icon';
 
@@ -11,18 +15,20 @@ type ProgramPartsProps = {
   variant: 'web' | 'mobile';
 };
 
-// Parties du programme (KAN-5, maquettes 04-Previsualisation-PPTX) :
-// pictogramme du type de l'élément (KAN-105, à la place du numéro), nom de la
-// partie en capitales, titre du chant et résumé de l'ordre de chant (« R · C1 ·
-// R · C2 », « Texte complet »). Une partie que le PPTX ignore (sans chant, ou
-// sans strophe cochée) est sur fond ambré, avec la raison.
+// Éléments du programme (KAN-5, maquettes 04-Previsualisation-PPTX ; tous les
+// éléments depuis KAN-112) : pictogramme du type de l'élément, libellé en
+// capitales, titre du chant et résumé de l'ordre de chant (« R · C1 · R · C2 »,
+// « Texte complet »), ou ce qui est projeté sans chant (refrain du psaume, texte
+// d'une annonce cochée). Un élément que le PPTX ne projette pas dit pourquoi ;
+// il est sur fond ambré quand il manque quelque chose (un chant, une strophe,
+// un texte, un refrain), pas pour une lecture ou une annonce non cochée.
 export function ProgramParts({ parts, variant }: ProgramPartsProps) {
   const web = variant === 'web';
 
   return (
     <section
       aria-labelledby={web ? 'program-parts-title' : undefined}
-      aria-label={web ? undefined : 'Programme des chants'}
+      aria-label={web ? undefined : 'Programme'}
       className="overflow-hidden rounded-2xl border bg-card"
     >
       {web ? (
@@ -30,12 +36,14 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
           id="program-parts-title"
           className="border-b px-5 pt-[15px] pb-3.5 font-sans text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase"
         >
-          Programme des chants
+          Programme
         </h2>
       ) : null}
       <ul className="divide-y">
         {parts.map((part) => {
           const ignored = getIgnoredPartLabel(part);
+          const projectedText = getProjectedTextLabel(part);
+          const actionable = isActionableSkip(part);
 
           return (
             <li
@@ -43,12 +51,10 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
               className={cn(
                 'flex items-center gap-4',
                 web ? 'min-h-[75px] px-5 py-3' : 'min-h-[84px] px-4 py-2.5',
-                ignored && 'bg-warning/70',
+                actionable && 'bg-warning/70',
               )}
             >
-              {/* Le programme ne liste encore que les éléments qui acceptent un
-                  chant (KAN-107) : note de musique pour tous. */}
-              <PartIcon kind="chant" filled={part.song !== null} />
+              <PartIcon kind={part.kind} filled={part.slides_count > 0} />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                   {part.name}
@@ -66,17 +72,22 @@ export function ProgramParts({ parts, variant }: ProgramPartsProps) {
                 {ignored ? (
                   <p
                     className={cn(
-                      'text-base text-warning-foreground italic',
+                      'text-base italic',
+                      actionable ? 'text-warning-foreground' : 'text-muted-foreground',
                       part.song ? 'mt-1' : 'mt-0.5',
                     )}
                   >
                     {ignored}
                   </p>
+                ) : projectedText ? (
+                  <p className="mt-0.5 text-base text-muted-foreground">
+                    {projectedText}
+                  </p>
                 ) : web ? null : (
                   <p className="text-sm text-muted-foreground">{part.summary}</p>
                 )}
               </div>
-              {web && !ignored ? (
+              {web && !ignored && part.summary ? (
                 <p className="shrink-0 text-sm text-muted-foreground">
                   {part.summary}
                 </p>

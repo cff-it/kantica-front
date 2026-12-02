@@ -167,6 +167,9 @@ export type MassPart = {
   allows_song: boolean;
   allows_text: boolean;
   text: string | null;
+  // « Projeter » (KAN-112) : une annonce, une prière ou une antienne a ses
+  // diapositives dans le PPTX.
+  projected: boolean;
   // Lecture du jour (KAN-109) : laquelle l'élément reçoit, sa référence (« Is
   // 40, 1-5.9-11 ») et son titre (le refrain pour le psaume) ; le texte va
   // dans `text`.
@@ -213,6 +216,8 @@ export type AddMassPartInput = {
 export type UpdateMassPartInput = {
   label?: string;
   text?: string | null;
+  // « Projeter » (KAN-112), pour une annonce, une prière ou une antienne.
+  projected?: boolean;
 };
 
 export type UpdateMassPartVariables = {
@@ -235,16 +240,33 @@ export type SetMassSectionOrderVariables = {
 // dans l'ordre liturgique, son nom, son cantique (titre seul) et le résumé de
 // l'ordre de chant. `slides_count` vaut 0 pour une partie ignorée par le PPTX
 // (sans cantique, ou sans section cochée).
+// Pourquoi un élément n'a pas de diapositive (enum ProgramSkipReason du back,
+// KAN-112).
+export type ProgramSkipReason =
+  | 'no_song'
+  | 'no_section'
+  | 'reading'
+  | 'not_projected'
+  | 'no_text'
+  | 'no_refrain'
+  | 'not_projectable';
+
+// Élément du programme (KAN-5 ; tous les éléments depuis KAN-112) : son type,
+// « Projeter », son chant, le nombre de diapositives et, sans diapositive, la
+// raison.
 export type MassProgramPart = {
   id: number;
   number: number;
   name: string;
+  kind: MassElementKind;
+  projected: boolean;
   song: {
     id: number;
     title: string;
   } | null;
   summary: string | null;
   slides_count: number;
+  skip_reason: ProgramSkipReason | null;
 };
 
 // Diapositive du PPTX (KAN-19), calculée par le back : surtitre (« Entrée ·

@@ -2195,6 +2195,34 @@ les chants qui conviennent viennent d'abord.
   feuille sans défilement horizontal. **Non vérifié** : le groupe des chants qui ont les deux (catégorie et temps) à
   l'écran (couvert par les tests du back), un lecteur d'écran réel.
 
+## Programme et PPTX sur tous les éléments (KAN-112)
+
+Ticket KAN-112 (lot 6, décisions du cadrage du 2 décembre 2026) : le PPTX suit le programme, qui contient désormais des
+lectures et des annonces.
+
+- **Back** : le programme (`GET /api/masses/{uuid}/program`) liste **tous les éléments** dans leur ordre, chacun avec `kind`,
+  `projected`, `slides_count` et, sans diapositive, `skip_reason` (`no_song`, `no_section`, `reading`, `not_projected`,
+  `no_text`, `no_refrain`, `not_projectable`). Diapositives : les chants comme avant ; le refrain du psaume (« Psaume ·
+  Refrain ») sans chant ; le texte d'une annonce, d'une prière ou d'une antienne cochée « Projeter » ; jamais une lecture.
+  Un élément de messe porte `projected`, que `PUT …/parts/{part}` reçoit (annonce, prière, antienne seulement).
+- **Types** : `MassProgramPart` gagne `kind`, `projected`, `skip_reason` (`ProgramSkipReason`) ; `MassPart` et
+  `UpdateMassPartInput` gagnent `projected`.
+- **Composition** : « Projeter » dans le détail d'une annonce, d'une prière ou d'une antienne (`MassPartProjectToggle`,
+  `isProjectableKind`), enregistré dès l'appui (`useUpdateMassPart`, file de la composition), avec l'aide « Son texte aura
+  sa diapositive dans le PPTX, sous son libellé. » ; un échec ouvre une notification.
+- **Aperçu** (`ProgramParts`, titre « Programme ») : chaque élément avec le pictogramme de son type (plein quand il est
+  projeté), son chant et son résumé, ou ce qui est projeté sans chant (« Refrain projeté · 1 diapositive », « Texte projeté ·
+  2 diapositives », `getProjectedTextLabel` ; aussi sous un chant sans strophe cochée, dont seul le texte est projeté), ou la raison (`getIgnoredPartLabel`) : « Aucun chant choisi : non projeté »,
+  « Aucune strophe chantée : non projeté », « Lecture : jamais projetée », « Non projeté : cochez « Projeter » dans la
+  composition », « « Projeter » est coché, mais aucun texte n'est saisi », « Ni chant ni refrain : … », « Ne se projette
+  pas ». Fond ambré seulement quand il manque quelque chose (chant, strophe, texte, refrain, `isActionableSkip`), pas pour
+  une lecture ni une annonce non cochée.
+- **Vérifié contre le vrai back** (branches `feature/kan-112-pptx`, base de dev, messe d'essai avec lectures de l'AELF et une
+  annonce, supprimée ensuite) à 1440 px en sombre et à 390 px en clair : « Projeter » coché (PUT 200) ; aperçu de 22
+  éléments avec leurs raisons, refrain du psaume en première diapositive, annonce « Texte projeté » ; PPTX généré (200,
+  49 Ko) pour une messe sans chant. **Non vérifié** : le PPTX ouvert dans PowerPoint (aperçu macOS seulement pour KAN-19),
+  un lecteur d'écran réel.
+
 ## Composition d'une messe
 
 Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la
