@@ -256,7 +256,9 @@ const onSubmit = form.handleSubmit((values) =>
 Zod est en version 4 : on écrit `z.email()` et non `z.string().email()` (déprécié).
 
 Les erreurs de validation 422 de Laravel sont mappées sur les champs **uniquement** via `lib/form-errors.ts`.
-Sans champ concerné, le message est posé sur `form.formState.errors.root.server`.
+Sans champ concerné, le message est posé sur `form.formState.errors.root.server`. Un formulaire qui ne montre pas tous
+les champs que le back peut citer prend `applyShownServerErrors` (champs montrés posés, message d'un autre champ rendu
+pour une notification ; structure des messes, KAN-107).
 
 ### 6. Les rôles sont gérés à deux niveaux
 
@@ -2035,7 +2037,8 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   `fresh`, soit `refetchOnMount: 'always'`, puis `isFetchedAfterMount`) : l'envoi est complet. Une catégorie absente du menu (reclassée hors de l'ordinaire entre-temps) n'est pas reprise dans le formulaire
   (`toStructureFormValues`), que le back refuserait sinon. Schéma `massStructureSchema` (libellé obligatoire, 100 caractères, unique sans
   casse ni accents comme le back) ; une 422 sur un libellé est posée sous le champ, une autre (élément retiré entre-temps) part
-  en notification. Corps du `PUT` : `toStructureInput` (ce qu'accepte un élément ramené à son type, catégorie envoyée
+  en notification (`applyShownServerErrors` de `lib/form-errors.ts`, qui lit aussi la 422 sans faire confiance à son corps :
+  un champ sans message n'est pas posé, pour tous les formulaires ; revue de la PR). Corps du `PUT` : `toStructureInput` (ce qu'accepte un élément ramené à son type, catégorie envoyée
   seulement s'il accepte un chant).
 - **Composition** (`MassComposition`) : les éléments de la messe, dans leur ordre, nommés par leur libellé (`getPartLabel`), dans
   la liste triable commune (KAN-93 : poignée de glisser-déposer, flèches, annonces) ; un déplacement envoie la liste complète

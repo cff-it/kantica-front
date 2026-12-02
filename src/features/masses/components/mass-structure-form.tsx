@@ -1,14 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { isAxiosError } from 'axios';
 import { Plus } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import {
-  FormProvider,
-  useFieldArray,
-  useForm,
-  useWatch,
-  type FieldPath,
-} from 'react-hook-form';
+import { FormProvider, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
@@ -17,6 +10,7 @@ import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog
 import { Button } from '@/components/ui/button';
 import type { SongCategory } from '@/features/songs';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
+import { applyShownServerErrors } from '@/lib/form-errors';
 
 import { useUpdateMassStructure } from '../hooks/use-update-mass-structure';
 import {
@@ -125,36 +119,23 @@ export function MassStructureForm({ structure, categories }: MassStructureFormPr
       // La structure enregistrée devient l'état de départ : les nouveaux
       // éléments ont maintenant leur identifiant.
       onSuccess: (saved) => form.reset(toStructureFormValues(saved, categories)),
+      // Les erreurs que l'écran montre (un libellé, la liste) sont posées sous
+      // leur champ, la première avec le focus ; les autres (un élément retiré
+      // de la structure entre-temps, `elements.N.id`) n'ont pas de champ à
+      // l'écran : leur raison part en notification. Les deux peuvent venir
+      // ensemble (revue de la PR). Lecture de la 422 par `lib/form-errors.ts`.
       onError: (error) => {
-        if (!isAxiosError(error) || error.response?.status !== 422) {
+        const result = applyShownServerErrors(error, form.setError, (field) =>
+          SHOWN_FIELD.test(field),
+        );
+
+        if (!result) {
           return;
         }
 
-        const fieldErrors = Object.entries(
-          (error.response.data as { errors?: Record<string, string[]> }).errors ?? {},
-        );
-        // Les erreurs que l'écran montre (un libellé, la liste) sont posées sous
-        // leur champ, la première avec le focus ; les autres (un élément retiré
-        // de la structure entre-temps, `elements.N.id`) n'ont pas de champ à
-        // l'écran : leur raison part en notification. Les deux peuvent venir
-        // ensemble (revue de la PR).
-        const shown = fieldErrors.filter(([field]) => SHOWN_FIELD.test(field));
-        const hiddenMessage = fieldErrors
-          .filter(([field]) => !SHOWN_FIELD.test(field))
-          .flatMap(([, messages]) => messages)
-          .find((message) => typeof message === 'string' && message !== '');
-
-        shown.forEach(([field, messages], index) =>
-          form.setError(
-            field as FieldPath<MassStructureFormInput>,
-            { type: 'server', message: messages[0] },
-            { shouldFocus: index === 0 },
-          ),
-        );
-
-        if (hiddenMessage) {
-          toast.error(hiddenMessage);
-        } else if (shown.length === 0) {
+        if (result.hiddenMessage) {
+          toast.error(result.hiddenMessage);
+        } else if (result.shownCount === 0) {
           toast.error("Impossible d'enregistrer la structure. Réessayez.");
         }
       },
