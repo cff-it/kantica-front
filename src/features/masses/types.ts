@@ -70,10 +70,48 @@ export type MassInput = {
   is_sunday_mass?: boolean;
 };
 
+// Calendriers liturgiques de l'AELF (KAN-109).
+export type AelfZone =
+  | 'afrique'
+  | 'belgique'
+  | 'canada'
+  | 'france'
+  | 'luxembourg'
+  | 'monaco'
+  | 'romain'
+  | 'suisse';
+
 // Réglages de la chorale (`ChoirSettingsResource`, KAN-106) : l'heure
-// habituelle des messes (« 10:00 »), ou null tant qu'elle n'est pas réglée.
+// habituelle des messes (« 10:00 »), ou null tant qu'elle n'est pas réglée ; le
+// calendrier des lectures du jour (KAN-109, `afrique` par défaut).
 export type ChoirSettings = {
   mass_time: string | null;
+  aelf_zone: AelfZone;
+};
+
+// Issue de la récupération des lectures du jour à la création ou à la
+// duplication (`meta.readings`, KAN-109) : copiées ; l'AELF n'a pas répondu ;
+// aucune lecture ce jour-là ; aucun élément qui en reçoive.
+export type MassReadingsStatus =
+  | 'fetched'
+  | 'unavailable'
+  | 'missing'
+  | 'not_needed'
+  // La date de la messe a changé pendant l'appel à l'AELF : rien n'est écrit
+  // (une modification arrivée entre-temps ; jamais à la création en pratique).
+  | 'outdated';
+
+// Messe créée ou copie, avec l'issue de ses lectures du jour.
+export type CreatedMass = {
+  mass: Mass;
+  readings: MassReadingsStatus;
+};
+
+// Jour liturgique selon l'AELF (`LiturgicalDayResource`, KAN-109) : la date des
+// lectures et le nom proposé pour la messe, ou null.
+export type LiturgicalDay = {
+  date: string;
+  name: string | null;
 };
 
 // Corps du PATCH : seules les clés envoyées changent.
@@ -111,6 +149,15 @@ export type MassElementKind =
 // (`SongResource`, avec ses strophes dans l'ordre du répertoire et ses
 // catégories ; null sans chant), l'ordre de chant et son résumé (« R · C1 · R ·
 // C2 », null sans chant).
+// Lecture du jour que reçoit un élément (enum MassReading du back, KAN-109),
+// récupérée de l'AELF.
+export type MassReadingCode =
+  | 'lecture_1'
+  | 'psaume'
+  | 'lecture_2'
+  | 'acclamation'
+  | 'evangile';
+
 export type MassPart = {
   id: number;
   position: number;
@@ -120,6 +167,12 @@ export type MassPart = {
   allows_song: boolean;
   allows_text: boolean;
   text: string | null;
+  // Lecture du jour (KAN-109) : laquelle l'élément reçoit, sa référence (« Is
+  // 40, 1-5.9-11 ») et son titre (le refrain pour le psaume) ; le texte va
+  // dans `text`.
+  reading: MassReadingCode | null;
+  reference: string | null;
+  title: string | null;
   song: Song | null;
   order: MassOrderItem[];
   summary: string | null;
@@ -151,6 +204,8 @@ export type AddMassPartInput = {
   category_id: number | null;
   allows_song: boolean;
   allows_text: boolean;
+  // Lecture du jour de l'élément de la structure repris (KAN-109).
+  reading?: MassReadingCode | null;
 };
 
 // Libellé et texte d'un élément (`UpdateMassPartRequest`, KAN-107) : l'un ou
@@ -243,7 +298,14 @@ export type ShareableProgram = Pick<
 export type PublicMassPart = {
   id: number;
   name: string;
-  title: string;
+  // Le chant projeté (lien « Paroles »), ou null.
+  title: string | null;
+  // Lecture du jour (KAN-109) : référence et titre (le refrain pour le
+  // psaume) ; le texte seulement pour un membre connecté (programme tiré de la
+  // composition), jamais dans le programme public.
+  reference: string | null;
+  reading_title: string | null;
+  text?: string | null;
 };
 
 export type PublicMass = {
@@ -295,6 +357,9 @@ export type MassStructureElement = {
   sunday_only: boolean;
   allows_song: boolean;
   allows_text: boolean;
+  // Lecture du jour reçue de l'AELF (KAN-109), une fois au plus dans la
+  // structure.
+  reading: MassReadingCode | null;
 };
 
 // Corps du `PUT /api/mass-structure` : la liste complète, dans l'ordre ; un
@@ -307,6 +372,7 @@ export type MassStructureElementInput = {
   sunday_only: boolean;
   allows_song: boolean;
   allows_text: boolean;
+  reading: MassReadingCode | null;
 };
 
 // Ancien lien de partage (KAN-11) : l'UUID de sa messe (`PublicMassLinkResource`,

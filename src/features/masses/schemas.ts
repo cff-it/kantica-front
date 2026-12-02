@@ -35,6 +35,22 @@ export const choirSettingsSchema = z.object({
   mass_time: massTimeSchema,
 });
 
+// Calendrier des lectures du jour (KAN-109), un de ceux de l'AELF.
+export const aelfZoneSchema = z.object({
+  aelf_zone: z.enum([
+    'afrique',
+    'belgique',
+    'canada',
+    'france',
+    'luxembourg',
+    'monaco',
+    'romain',
+    'suisse',
+  ]),
+});
+
+export type AelfZoneFormInput = z.infer<typeof aelfZoneSchema>;
+
 export type ChoirSettingsFormInput = z.infer<typeof choirSettingsSchema>;
 
 // Clé de comparaison d'un libellé : sans casse ni accents, comme le back
@@ -63,6 +79,8 @@ export const massStructureElementSchema = z.object({
   sunday_only: z.boolean(),
   allows_song: z.boolean(),
   allows_text: z.boolean(),
+  // Lecture du jour reçue de l'AELF (KAN-109) : '' pour aucune.
+  reading: z.enum(['', 'lecture_1', 'psaume', 'lecture_2', 'acclamation', 'evangile']),
 });
 
 // Nombre d'éléments de la structure au plus, comme `UpdateMassStructureRequest`
@@ -70,7 +88,8 @@ export const massStructureElementSchema = z.object({
 export const MASS_STRUCTURE_MAX_ELEMENTS = 50;
 
 // La structure : 1 à 50 éléments, libellés distincts sans casse ni accents (le
-// back refuse le second avec le même message).
+// back refuse le second avec le même message) ; une lecture du jour reçue une
+// fois au plus (KAN-109).
 export const massStructureSchema = z.object({
   elements: z
     .array(massStructureElementSchema)
@@ -81,6 +100,7 @@ export const massStructureSchema = z.object({
     )
     .superRefine((elements, context) => {
       const seen = new Set<string>();
+      const readings = new Set<string>();
 
       elements.forEach((element, index) => {
         const key = getElementLabelKey(element.label);
@@ -94,6 +114,16 @@ export const massStructureSchema = z.object({
         }
 
         seen.add(key);
+
+        if (element.reading !== '' && readings.has(element.reading)) {
+          context.addIssue({
+            code: 'custom',
+            path: [index, 'reading'],
+            message: 'Cette lecture est déjà reçue par un autre élément.',
+          });
+        }
+
+        readings.add(element.reading);
       });
     }),
 });

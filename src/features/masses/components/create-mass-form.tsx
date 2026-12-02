@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type FormEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useRef, type FormEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
@@ -11,11 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useDebounce } from '@/hooks/use-debounce';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { isForbiddenError } from '@/lib/api-errors';
 import { applyServerErrors } from '@/lib/form-errors';
 
 import { useCreateMass } from '../hooks/use-create-mass';
+import { useLiturgicalDay } from '../hooks/use-mass-readings';
+import { getCreatedReadingsWarning } from '../readings';
 import { massSchema, type MassFormInput } from '../schemas';
 import type { Mass } from '../types';
 import { getMassDefaults, toMassInput } from '../utils';
@@ -43,6 +46,12 @@ type CreateMassFormProps = {
 // et cycle, coché d'après la date. Monté à l'ouverture de la fenêtre : il
 // repart toujours des valeurs par défaut.
 //
+// Nom liturgique (KAN-109) : l'AELF propose celui du jour choisi (le dimanche
+// pour une messe dominicale du samedi) ; il remplit le champ tant qu'il est
+// vide ou porte la proposition précédente : un nom tapé à la main est gardé.
+// L'AELF muette ne change rien. Après la création, un avertissement dit si les
+// lectures du jour n'ont pas pu être récupérées.
+//
 // Mobile : écran plein, « Annuler » en haut à gauche, « Créer et modifier » en
 // bas (« Créer et composer » avant KAN-105, comme « Dupliquer et modifier »). Web : Date et Nom liturgique sur une ligne, boutons à droite en bas.
 export function CreateMassForm({
@@ -64,6 +73,82 @@ export function CreateMassForm({
   // ouvrirait le clavier, qui cacherait la date, le cycle et le bouton (revue
   // de la PR). Sans lui, Radix place le focus sur le premier bouton.
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
+  const date = useWatch({ control: form.control, name: 'date' });
+  const isSundayMass = useWatch({ control: form.control, name: 'is_sunday_mass' });
+  const name = useWatch({ control: form.control, name: 'liturgical_name' });
+  // Date et case attendues ensemble : changer l'une puis l'autre ne demande le
+  // nom qu'une fois, sans appel intermédiaire (limite commune des appels à
+  // l'AELF, revue de la PR).
+  const dayKey = `${date}|${isSundayMass ? '1' : '0'}`;
+  const debouncedDayKey = useDebounce(dayKey, 400);
+  const [debouncedDate, debouncedSunday] = debouncedDayKey.split('|');
+  const day = useLiturgicalDay(debouncedDate ?? '', debouncedSunday === '1');
+  const suggestion = day.data?.name ?? null;
+  // Le nom proposé ne suit pas encore la date affichée, complète : délai de
+  // 400 ms, ou première lecture du nom en cours (pas une relecture du même
+  // jour). Une date incomplète garde son propre message d'erreur.
+  const suggestionLate =
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    (debouncedDayKey !== dayKey || day.isPending);
+  // Lecture finie sans nom pour la date choisie (AELF muette, jour sans nom,
+  // date hors des deux ans) ; pas pendant le chargement du nom suivant.
+  const noSuggestion = !day.isPending && suggestion === null;
+  const previousSuggestion = useRef<string | null>(null);
+
+  useEffect(() => {
+    const current = form.getValues('liturgical_name');
+    // Le message « un instant » de l'envoi retenu (plus bas) tombe dès que le
+    // nom suit la date affichée.
+    const clearWaitingMessage = () => {
+      if (form.getFieldState('liturgical_name').error?.type === 'manual') {
+        form.clearErrors('liturgical_name');
+      }
+    };
+
+    if (!suggestion) {
+      // Le nom proposé pour l'ancienne date ne reste pas sous une date qui n'en
+      // a pas (« 2e dimanche de l'Avent » pour un mercredi) : il est retiré
+      // s'il n'a pas été retouché (revue de la PR).
+      if (noSuggestion) {
+        if (
+          previousSuggestion.current !== null &&
+          current === previousSuggestion.current
+        ) {
+          clearWaitingMessage();
+          form.setValue('liturgical_name', '', {
+            shouldDirty: true,
+            shouldValidate: form.formState.isSubmitted,
+          });
+        }
+
+        previousSuggestion.current = null;
+      }
+
+      return;
+    }
+
+    if (current.trim() === '' || current === previousSuggestion.current) {
+      clearWaitingMessage();
+      form.setValue('liturgical_name', suggestion, {
+        shouldDirty: true,
+        shouldValidate: form.formState.isSubmitted,
+      });
+    }
+
+    previousSuggestion.current = suggestion;
+  }, [suggestion, noSuggestion, form]);
+
+  // Le nom suit de nouveau la date : le message « un instant » tombe, même
+  // quand la nouvelle date donne le même nom (l'effet ci-dessus ne repasse
+  // alors pas).
+  useEffect(() => {
+    if (
+      !suggestionLate &&
+      form.getFieldState('liturgical_name').error?.type === 'manual'
+    ) {
+      form.clearErrors('liturgical_name');
+    }
+  }, [suggestionLate, form]);
 
   const submit = form.handleSubmit(
     (values) => {
@@ -73,8 +158,15 @@ export function CreateMassForm({
         !usualTimeKnown && !form.getFieldState('time').isDirty;
 
       createMass.mutate(toMassInput(values, keepDefaultTime), {
-        onSuccess: (mass) => {
+        onSuccess: ({ mass, readings }) => {
           toast.success('Messe créée.');
+
+          const warning = getCreatedReadingsWarning(readings);
+
+          if (warning) {
+            toast.warning(warning);
+          }
+
           onCreated(mass);
         },
         onError: (error) => {
@@ -103,6 +195,28 @@ export function CreateMassForm({
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (busy) {
       event.preventDefault();
+
+      return;
+    }
+
+    // Le champ porte encore le nom proposé pour l'ancienne date : il ne part
+    // pas avec la nouvelle. Le message s'efface quand le nom suit (l'effet
+    // ci-dessus revalide le champ) ; un nom tapé à la main n'est pas retenu
+    // (revue de la PR).
+    if (
+      suggestionLate &&
+      previousSuggestion.current !== null &&
+      form.getValues('liturgical_name') === previousSuggestion.current
+    ) {
+      event.preventDefault();
+      form.setError(
+        'liturgical_name',
+        {
+          type: 'manual',
+          message: 'Le nom proposé se met à jour pour la nouvelle date : un instant.',
+        },
+        { shouldFocus: true },
+      );
 
       return;
     }
@@ -141,6 +255,11 @@ export function CreateMassForm({
           disabled={saving}
           autoFocusName={isWeb}
           sundayHint={sundayHint}
+          nameHint={
+            suggestion !== null && name === suggestion
+              ? "Nom proposé par l'AELF pour ce jour."
+              : null
+          }
           className="mt-5 lg:mt-4"
         />
         {errors.root?.server ? (

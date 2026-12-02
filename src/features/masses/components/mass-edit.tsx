@@ -8,9 +8,11 @@ import { MassEditHeader } from './mass-edit-header';
 import { MassPartDraftsProvider } from './mass-part-drafts-provider';
 import { MassProgramPreview } from './mass-program';
 import { MassProgramLoader } from './mass-program-loader';
+import { MassReadingsBar } from './mass-readings-bar';
 
 // Modification d'une messe (KAN-105, `/masses/:uuid/edit`) : l'en-tête, puis la
-// composition (KAN-7, KAN-17) ou l'aperçu du programme et son PPTX (KAN-5,
+// composition (KAN-7, KAN-17), précédée des lectures du jour (KAN-109), ou
+// l'aperçu du programme et son PPTX (KAN-5,
 // KAN-19), l'ancien écran « Programme » fusionné ici. La vue est dans l'adresse
 // (`?view=preview`) : l'ancienne adresse du programme y mène, et un
 // rechargement la garde. Changer de vue remplace l'entrée de l'historique : le
@@ -48,7 +50,10 @@ export function MassEdit({ mass }: { mass: MassCompositionData }) {
           {(program) => <MassProgramPreview program={program} />}
         </MassProgramLoader>
       ) : (
-        <MassComposition mass={mass} />
+        <>
+          <MassReadingsBar mass={mass} />
+          <MassComposition mass={mass} />
+        </>
       )}
     </MassPartDraftsProvider>
   );

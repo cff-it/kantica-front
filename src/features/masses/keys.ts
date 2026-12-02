@@ -25,6 +25,9 @@ export const massKeys = {
   structure: () => [...massKeys.all, 'structure'] as const,
   // Réglages de la chorale (KAN-106) : heure habituelle des messes.
   choirSettings: () => [...massKeys.all, 'choir-settings'] as const,
+  // Nom du jour selon l'AELF (KAN-109).
+  liturgicalDay: (date: string, isSundayMass: boolean) =>
+    [...massKeys.all, 'liturgical-day', date, isSundayMass] as const,
   // Ancien lien de partage (KAN-11) : l'UUID de sa messe.
   legacyLink: (token: string) => [...massKeys.all, 'legacy', token] as const,
 };

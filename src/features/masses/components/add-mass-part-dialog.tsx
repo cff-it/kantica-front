@@ -90,6 +90,8 @@ export function AddMassPartDialog({
           category_id: chosen.category?.id ?? null,
           allows_song: chosen.allows_song,
           allows_text: chosen.allows_text,
+          // La lecture du jour de l'élément repris (KAN-109)
+          reading: chosen.reading,
         }
       : {
           label: label.trim(),

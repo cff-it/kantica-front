@@ -8,6 +8,7 @@ import type { SongCategory } from '@/features/songs';
 
 import { MASS_ELEMENT_KIND_OPTIONS, isSongKind } from '../elements';
 import { useStructureForm } from '../hooks/use-structure-form';
+import { MASS_READING_OPTIONS } from '../readings';
 import type { MassElementKind } from '../types';
 import { PartIcon } from './part-icon';
 
@@ -32,7 +33,8 @@ type MassStructureElementCardProps = {
 // du type, libellé, flèches ; type et catégorie de l'ordinaire (pour un élément
 // qui accepte un chant) ; « Dimanche seulement », et ce que l'élément accepte en
 // plus de son contenu : un chant pour un élément non chanté (psaume, prière
-// universelle), un texte pour un chant (Credo, Pater récités) ; « Retirer ».
+// universelle), un texte pour un chant (Credo, Pater récités) ; la lecture du
+// jour qu'il reçoit de l'AELF (KAN-109) ; « Retirer ».
 export function MassStructureElementCard({
   fieldKey,
   index,
@@ -50,6 +52,7 @@ export function MassStructureElementCard({
   const element = useWatch({ control, name: `elements.${index}` });
   const ids = useId();
   const labelError = errors.elements?.[index]?.label?.message;
+  const readingError = errors.elements?.[index]?.reading?.message;
   const song = isSongKind(element?.kind ?? 'chant');
   const acceptsSong = song || Boolean(element?.allows_song);
   const name = element?.label?.trim() || 'Nouvel élément';
@@ -134,6 +137,31 @@ export function MassStructureElementCard({
             </select>
           </div>
         ) : null}
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-reading`} className="text-sm font-semibold">
+            Lecture du jour (AELF){' '}
+            <span className="font-normal text-muted-foreground">(facultatif)</span>
+          </label>
+          <select
+            id={`${ids}-reading`}
+            className={SELECT_CLASS}
+            aria-invalid={readingError ? true : undefined}
+            aria-describedby={readingError ? `${ids}-reading-error` : undefined}
+            {...register(`elements.${index}.reading`)}
+          >
+            <option value="">Aucune</option>
+            {MASS_READING_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {readingError ? (
+            <p id={`${ids}-reading-error`} role="alert" className="text-sm text-destructive">
+              {readingError}
+            </p>
+          ) : null}
+        </div>
       </div>
       <div className="flex flex-wrap gap-x-6">
         <label className={CHECK_CLASS}>

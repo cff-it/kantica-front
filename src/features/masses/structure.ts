@@ -31,6 +31,7 @@ export function toStructureFormValues(
       sunday_only: element.sunday_only,
       allows_song: element.allows_song,
       allows_text: element.allows_text,
+      reading: element.reading ?? '',
     })),
   };
 }
@@ -45,6 +46,7 @@ export function createEmptyElement(): MassStructureElementFormInput {
     sunday_only: false,
     allows_song: true,
     allows_text: false,
+    reading: '',
   };
 }
 
@@ -58,8 +60,8 @@ export function acceptsSong(
 
 // Corps du `PUT` : ce qu'un élément accepte est ramené à son type, comme le
 // back (un chant accepte toujours un chant, un autre élément toujours un
-// texte), et la catégorie n'est envoyée que pour un élément qui accepte un
-// chant.
+// texte, et un élément qui reçoit une lecture du jour son texte, KAN-109), et
+// la catégorie n'est envoyée que pour un élément qui accepte un chant.
 export function toStructureInput(
   values: MassStructureFormInput,
 ): MassStructureElementInput[] {
@@ -73,7 +75,9 @@ export function toStructureInput(
       category_id: song && element.category_id !== '' ? Number(element.category_id) : null,
       sunday_only: element.sunday_only,
       allows_song: song,
-      allows_text: !isSongKind(element.kind) || element.allows_text,
+      allows_text:
+        !isSongKind(element.kind) || element.allows_text || element.reading !== '',
+      reading: element.reading === '' ? null : element.reading,
     };
   });
 }

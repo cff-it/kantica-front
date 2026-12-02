@@ -2113,6 +2113,64 @@ heure habituelle, messe dominicale ou non). L'heure par défaut est un réglage 
   horizontal ; date et heure alignées dès `lg`. **Non vérifié** : la création quand les réglages n'ont pas pu être lus (heure
   laissée au back), un lecteur d'écran réel, un vrai téléphone (sélecteurs natifs de date et d'heure).
 
+## Lectures du jour de l'AELF (KAN-109)
+
+Ticket KAN-109 (lot 6, décisions du cadrage du 2 décembre 2026) : les lectures du jour arrivent de l'AELF dans le programme,
+copiées dans la messe ; le texte reste aux membres, le public voit la référence et le titre.
+
+- **Back** : un élément de messe porte `reading` (`lecture_1`, `psaume`, `lecture_2`, `acclamation`, `evangile`, ou null),
+  `reference` et `title` (le refrain pour le psaume) ; le texte va dans `text`. `POST /api/masses/{uuid}/readings` les
+  récupère (503 `AELF_UNAVAILABLE` si l'AELF ne répond pas, 422 sur `readings` sans lecture ce jour-là) ; la création et la
+  duplication aussi, et `meta.readings` dit l'issue (`fetched`, `unavailable`, `missing`, `not_needed`) : `createMass` et
+  `duplicateMass` rendent `{mass, readings}` (`CreatedMass`). `GET /api/liturgical-days/{date}?is_sunday_mass=` : le nom du
+  jour proposé. Réglage de la chorale `aelf_zone` (calendrier, `afrique` par défaut). Le programme public
+  (`PublicMassPart`) a `title` (le chant, ou null), `reference` et `reading_title`, jamais le texte. Depuis la revue de la PR
+  back : le jour liturgique ne vaut que pour une date à moins de deux ans (422 sinon : aucun nom proposé) ; les routes qui
+  appellent l'AELF (jour liturgique, récupération, création, duplication) partagent une limite de 30 appels par minute et
+  par compte (429) ; après un échec, l'AELF n'est plus appelée pendant une minute (503 aussitôt) ; `meta.readings` peut
+  valoir `outdated` (date changée pendant l'appel, rien d'écrit ; sans avertissement à l'écran).
+- **Fichiers** : `api/mass-readings.ts` (`fetchMassReadings`, `getLiturgicalDay`), `hooks/use-mass-readings.ts`
+  (`useFetchMassReadings`, dans la file de la composition ; `useLiturgicalDay`, sans nouvel essai, gardé 24 h),
+  `readings.ts` (libellés des lectures et des calendriers, `isAelfUnavailableError`, `getReadingsErrorMessage`,
+  `getCreatedReadingsWarning`, `hasReadingContent`), `massKeys.liturgicalDay`.
+- **« Lectures du jour »** (`MassReadingsBar`, au-dessus de la composition, seulement si la messe a un élément de lecture) :
+  « Pas encore récupérées de l'AELF. » ou « Récupérées de l'AELF : … », et « Récupérer les lectures du jour » (bouton plein
+  sans lecture, à contour sinon). Avec des lectures déjà là, confirmation d'abord (`ReplaceReadingsDialog` : leur texte, même
+  retouché, sera remplacé ; une saisie non enregistrée sur un élément de lecture aussi, oubliée par le hook avant que la
+  réponse ne remonte les éditeurs). Toasts du hook : « Lectures du jour récupérées. », ou la raison de l'échec (« L'AELF ne répond pas
+  pour l'instant : réessayez dans un moment. », raison du 422) ; le bouton reste pour réessayer.
+- **Composition** : la carte d'un élément de lecture montre le début de son titre plutôt que celui de son texte, et sa
+  référence en dessous ; son détail, un encadré « Lecture du jour (AELF) » (référence, titre) au-dessus du libellé et du texte.
+- **« Nouvelle messe »** : le nom liturgique est proposé par l'AELF pour la date choisie (le dimanche pour une messe
+  dominicale du samedi), après 400 ms sans changement de date ni de case (attendues ensemble : un seul appel quand on change
+  l'une puis l'autre, revue de la PR) ; il remplit le champ tant qu'il est vide ou porte la
+  proposition précédente (un nom tapé est gardé), avec l'aide « Nom proposé par l'AELF pour ce jour. ». AELF muette : rien
+  de proposé ; une date sans nom (AELF muette, date à plus de deux ans) retire le nom proposé pour l'ancienne date, s'il n'a
+  pas été retouché ; un envoi pendant que le nom suit encore l'ancienne date est retenu (« Le nom proposé se met à jour pour
+  la nouvelle date : un instant. », effacé dès que le nom suit ; revue de la PR).
+  Après la création ou une duplication, `meta.readings` à `unavailable` ajoute l'avertissement « Les lectures du jour n'ont
+  pas été récupérées : l'AELF ne répond pas. Réessayez avec « Récupérer les lectures du jour ». » (`missing` : « L'AELF ne
+  donne pas de lectures pour ce jour. »). La duplication garde le nom de la source (KAN-24).
+- **Programme** (`PublicProgram`, titre « Programme » au lieu de « Programme des chants ») : à leur place, les lectures avec
+  leur référence et leur titre ; pour un membre (`getProgramParts`, tiré de la composition), « Lire le texte » ouvre le texte
+  sous la ligne (`aria-expanded`). Le psaume chanté garde son lien « Paroles ». Programme vide : « Rien n'est encore prévu
+  pour cette messe. »
+- **Structure** : « Lecture du jour (AELF) » (facultatif) sur chaque élément, une lecture une seule fois (même message que le
+  back) ; envoyée dans le `PUT` (`reading`), un élément qui en reçoit une accepte un texte. « Ajouter un élément » reprend la
+  lecture d'un élément de la structure.
+- **« Réglages des messes »** : section « Lectures du jour » (`AelfZoneSetting`) : « Calendrier liturgique » (Afrique, dont
+  Madagascar, par défaut ; Belgique, Canada, France, Luxembourg, Monaco, Romain, Suisse) et « Enregistrer le calendrier ».
+  Un nouveau calendrier oublie les noms déjà proposés (`removeQueries` sur `liturgical-day` : ils en dépendent, revue de la PR).
+- **Vérifié contre le vrai back** (branches `feature/kan-109-lectures`, base de dev migrée, AELF réelle jointe par le back ;
+  messes d'essai supprimées ensuite) à 1440 px en sombre et à 390 px en clair et en sombre : réglages (calendrier Afrique,
+  cinq éléments de la structure avec leur lecture) ; « Nouvelle messe » avec « 2e dimanche de l'Avent » proposé, puis
+  « Mercredi de la 2e semaine de l'Avent » au mercredi 9, nom tapé gardé après « Dimanche prochain » ; création avec les
+  lectures (cartes et encadré du détail, texte dans l'éditeur) ; nouvelle récupération confirmée (POST 200, toast) ;
+  programme d'un membre avec « Lire le texte » ; programme public sans texte (compte retiré le temps de l'essai) ; AELF
+  coupée côté back (`KANTICA_AELF_ENABLED=false` le temps de l'essai) : 503 et toast, lectures gardées ; création sans
+  lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. **Non vérifié** : la
+  préprod, un lecteur d'écran réel, un vrai téléphone.
+
 ## Composition d'une messe
 
 Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la

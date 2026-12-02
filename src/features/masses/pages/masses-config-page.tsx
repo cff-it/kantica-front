@@ -3,14 +3,15 @@ import { Link } from 'react-router';
 
 import { paths } from '@/lib/paths';
 
+import { AelfZoneSetting } from '../components/aelf-zone-setting';
 import { MassStructureForm } from '../components/mass-structure-form';
 import { MassStructureLoader } from '../components/mass-structure-loader';
 import { MassTimeSetting } from '../components/mass-time-setting';
 
 // « Réglages des messes » (KAN-107, admin et secrétaire), ouvert par
 // « Réglages » de la liste des messes : l'heure habituelle des messes
-// (KAN-106), puis la structure des messes de la chorale. Le calendrier des
-// lectures (KAN-109) y viendra.
+// (KAN-106), le calendrier des lectures du jour (KAN-109), puis la structure
+// des messes de la chorale.
 export function MassesConfigPage() {
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -23,6 +24,7 @@ export function MassesConfigPage() {
       </Link>
       <h1 className="mt-1 mb-5 text-4xl lg:mb-6">Réglages des messes</h1>
       <MassTimeSetting />
+      <AelfZoneSetting />
       <MassStructureLoader>
         {(structure, categories) => (
           <MassStructureForm structure={structure} categories={categories} />

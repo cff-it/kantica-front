@@ -27,6 +27,8 @@ type MassFieldsProps = {
   // qu'elle ajoute ; à la duplication, le rappel que les éléments sont ceux de
   // la messe copiée.
   sundayHint?: string | null;
+  // Phrase sous le nom liturgique (KAN-109 : nom proposé par l'AELF).
+  nameHint?: string | null;
   className?: string;
 };
 
@@ -45,6 +47,7 @@ export function MassFields({
   autoFocusName,
   compactCycle = false,
   sundayHint,
+  nameHint,
   className,
 }: MassFieldsProps) {
   const { errors } = form.formState;
@@ -168,6 +171,11 @@ export function MassFields({
           readOnly={disabled}
           placeholder="Ex. 1er dimanche de l'Avent"
           error={errors.liturgical_name?.message}
+          hint={
+            nameHint ? (
+              <p className="text-sm text-muted-foreground">{nameHint}</p>
+            ) : undefined
+          }
           {...form.register('liturgical_name')}
         />
       </div>

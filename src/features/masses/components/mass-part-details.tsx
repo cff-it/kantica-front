@@ -29,7 +29,8 @@ type MassPartDetailsProps = {
 // « Auteur · Catégories », « Changer de chant », puis les strophes ; mobile,
 // dans la carte dépliée, « Strophes à chanter, dans l'ordre » et « Changer » ;
 // sans chant, « Choisir un chant » ; « Retirer ce chant » (non maquetté, validé
-// au cadrage). Puis, pour tout élément, son libellé et son texte s'il en porte
+// au cadrage). Puis, pour tout élément, sa lecture du jour (KAN-109 : référence
+// et titre, lus de l'AELF), son libellé et son texte s'il en porte
 // (`MassPartEditor`), et « Retirer l'élément ».
 export function MassPartDetails({
   massUuid,
@@ -134,6 +135,19 @@ export function MassPartDetails({
         </div>
       ) : null}
       <div className="space-y-4 border-t pt-5">
+        {part.reference || part.title ? (
+          <div className="space-y-1 rounded-xl bg-muted px-4 py-3 dark:bg-secondary">
+            <p className="text-sm font-semibold text-muted-foreground">
+              Lecture du jour (AELF)
+            </p>
+            {part.reference ? (
+              <p className="font-semibold lining-nums">{part.reference}</p>
+            ) : null}
+            {part.title ? (
+              <p className="whitespace-pre-line italic">{part.title}</p>
+            ) : null}
+          </div>
+        ) : null}
         <MassPartEditor
           key={`${part.id}-${part.label}-${part.text ?? ''}`}
           massUuid={massUuid}
