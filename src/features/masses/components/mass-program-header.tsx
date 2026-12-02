@@ -6,13 +6,16 @@ import { getMassPath } from '@/lib/paths';
 import { formatProgramDate } from '../program';
 import type { MassProgram } from '../types';
 import { GeneratePptxButton } from './generate-pptx-button';
+import { MassStatusBadge } from './mass-status-badge';
+import { MassStatusButton } from './mass-status-button';
 import { ShareProgramButton } from './share-program-button';
 
 const UNNAMED_MASS = 'Messe sans nom';
 
 // En-tête du programme sous `lg` (maquette mobile 04-Previsualisation-PPTX) :
 // barre collée en haut (retour à la composition, « Programme », partage du
-// programme, KAN-11), puis le nom de la messe et « Dim. 29 nov. · Année B ».
+// programme, KAN-11), puis le nom de la messe, « Dim. 29 nov. · Année B », le
+// statut du programme et son changement (KAN-110).
 export function MassProgramMobileHeader({ program }: { program: MassProgram }) {
   return (
     <>
@@ -39,15 +42,19 @@ export function MassProgramMobileHeader({ program }: { program: MassProgram }) {
         <p className="text-base text-muted-foreground">
           {formatProgramDate(program.date, program.prayer_cycle)}
         </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <MassStatusBadge status={program.status} />
+          <MassStatusButton massId={program.id} status={program.status} />
+        </div>
       </header>
     </>
   );
 }
 
 // En-tête du programme dès `lg` (maquette web 04-Previsualisation-PPTX) :
-// retour « Composition », « Programme · 1er dimanche de l'Avent », la date et
-// le cycle, puis « Partager le programme » (KAN-11) et « Générer le PPTX » à
-// droite.
+// retour « Composition », « Programme · 1er dimanche de l'Avent », la date, le
+// cycle et le statut (KAN-110), puis le changement de statut, « Partager le
+// programme » (KAN-11) et « Générer le PPTX » à droite.
 export function MassProgramWebHeader({ program }: { program: MassProgram }) {
   return (
     <header className="flex items-end justify-between gap-6 pb-6">
@@ -62,11 +69,13 @@ export function MassProgramWebHeader({ program }: { program: MassProgram }) {
         <h1 className="-mt-2 text-4xl leading-tight wrap-anywhere lining-nums">
           Programme · {program.liturgical_name ?? UNNAMED_MASS}
         </h1>
-        <p className="mt-0.5 text-base text-muted-foreground">
+        <p className="mt-0.5 flex flex-wrap items-center gap-3 text-base text-muted-foreground">
           {formatProgramDate(program.date, program.prayer_cycle)}
+          <MassStatusBadge status={program.status} />
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-4">
+        <MassStatusButton massId={program.id} status={program.status} />
         <ShareProgramButton program={program} variant="web" />
         <GeneratePptxButton massId={program.id} className="h-11 w-auto gap-2 px-5" />
       </div>

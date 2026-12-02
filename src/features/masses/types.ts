@@ -18,6 +18,14 @@ export type LiturgicalSeason =
 // « Passées ».
 export type MassPeriod = 'upcoming' | 'past';
 
+// Statut du programme d'une messe (enum MassStatus du back, KAN-110) :
+// brouillon, prêt, ou terminé, calculé par le back (un programme prêt l'est le
+// lendemain de la messe).
+export type MassStatus = 'draft' | 'ready' | 'done';
+
+// Statuts qu'on choisit : « Terminé » se constate.
+export type SettableMassStatus = Exclude<MassStatus, 'done'>;
+
 // Calqué sur MassResource (`GET` et `POST /api/masses`, KAN-21). `date` est un
 // jour sans heure (« 2026-11-29 »). Les parties et les rôles (relations
 // conditionnelles) ne servent pas encore : la composition est KAN-7.
@@ -28,7 +36,8 @@ export type Mass = {
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
   notes: string | null;
-  is_public: boolean;
+  // Statut du programme (KAN-110) ; il remplace « partagé ou non » (KAN-11).
+  status: MassStatus;
   // Comptés par la liste seulement (`whenCounted`) : parties de la messe, et
   // celles qui ont un cantique (« 5 / 7 parties »).
   parts_count?: number;
@@ -144,17 +153,19 @@ export type MassProgram = {
   liturgical_name: string | null;
   prayer_cycle: LiturgicalCycle | null;
   liturgical_season: LiturgicalSeason;
-  // Jeton du lien public (KAN-11) quand la messe est partagée, `null` sinon.
+  // Statut du programme (KAN-110).
+  status: MassStatus;
+  // Jeton du lien public (KAN-11), `null` pour un brouillon.
   share_token: string | null;
   parts: MassProgramPart[];
   slides: MassProgramSlide[];
 };
 
-// Partage d'une messe (`MassShareResource`, KAN-11) : son état et le jeton de
-// son lien, `null` une fois le partage arrêté.
+// Réponse du changement de statut (`MassShareResource`, KAN-110) : le statut
+// affiché et le jeton du lien, `null` pour un brouillon.
 export type MassShare = {
   id: number;
-  is_public: boolean;
+  status: MassStatus;
   share_token: string | null;
 };
 

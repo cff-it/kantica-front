@@ -2040,17 +2040,13 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
-- **Partager le programme** (KAN-11, `ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
-  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. La messe est publiée (`POST
-  /api/masses/{id}/publish`, sauf si le programme porte déjà `share_token` : aucune requête ; le programme est rechargé à chaque
-  ouverture de l'écran et au retour sur la fenêtre, pour ne jamais partager le lien d'un partage arrêté ailleurs), puis le lien
-  (`/public/masses/{jeton}`) part dans la feuille de partage du téléphone (`navigator.share`, pointeur tactile) ou est copié
-  (toast « Lien du programme copié. »). Partage natif refusé (iOS l'exige au moment du geste, perdu après la requête) : copie ;
-  copie refusée : toast « Lien du programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Toasts posés par le
-  hook. Limite connue : le **premier** partage d'une messe passe par une requête, après laquelle iOS refuse la feuille de partage
-  native : il aboutit à la copie (ou au toast « Copier ») ; les partages suivants, sans requête, ouvrent la feuille native.
-  Publier dès l'ouverture de l'écran éviterait cela, mais rendrait la messe publique sans geste de l'utilisateur (revue de la
-  PR). Arrêter le partage n'a pas d'écran (aucune maquette) : route du back seulement.
+- **Partager le programme** (`ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
+  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. Depuis KAN-110, le lien
+  (`/public/masses/{jeton}`) d'un programme prêt ou terminé part sans requête dans la feuille de partage du téléphone
+  (`navigator.share`, pointeur tactile) ou est copié (toast « Lien du programme copié. ») ; copie refusée : toast « Lien du
+  programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Un brouillon n'a pas de lien : voir « Statuts du
+  programme ». Historique : KAN-11 publiait la messe au premier partage (`POST /api/masses/{id}/publish`, retiré par KAN-110),
+  ce qui faisait perdre à iOS le geste exigé par sa feuille de partage native.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale).
@@ -2061,6 +2057,56 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   programme » de la composition en web et en mobile (dernière partie visible au-dessus de la barre). **Non vérifié** : un compte
   membre ou secrétaire à l'écran (droits couverts par les tests du back), le hors-ligne, un lecteur d'écran réel.
 
+## Statuts du programme (KAN-110)
+
+Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme d'une messe est **Brouillon, Prêt ou Terminé**.
+
+- **Back** : `status` (`MassStatus` : `draft`, `ready`, `done`) dans `MassResource` (liste, composition) et dans le programme
+  (`MassProgram`, avec `share_token`, `null` pour un brouillon) ; `PUT /api/masses/{id}/status` avec `{status: "draft" |
+  "ready"}` (`setMassStatus`, réponse `MassShare` : `id`, `status`, `share_token`). « Terminé » est calculé par le back : un
+  programme prêt l'est le lendemain de la messe ; un brouillon reste un brouillon. Une nouvelle messe et une copie sont des
+  brouillons. `is_public` a disparu (type `Mass`), `publishMass` et `POST /publish` aussi.
+- **Badge** `MassStatusBadge` (« Brouillon » sur `warning`, « Prêt » sur `success-soft`, « Terminé » en gris, `secondary` en
+  sombre ; « Statut : » pour les lecteurs d'écran ; `statuses.ts`) : premier badge des cartes de la liste sous `lg` ; dans le
+  tableau, colonne « Statut » dès `xl` (1280 px) et, entre 1024 et 1280 px, badge sous le nom de la messe : avec une colonne de
+  plus, le tableau débordait de sa carte à 1024 px (730 px pour 678, revue de la PR) ; ligne des badges de la composition, à
+  côté de la date du programme.
+- **Changement de statut** `MassStatusButton` (`useSetMassStatus`) : « Marquer comme prêt » pour un brouillon, « Repasser en
+  brouillon » sinon ; dans la composition (à gauche de « Prévisualiser le programme » dès `lg`, sous l'animation en mobile) et
+  dans le programme (à gauche de « Partager le programme » dès `lg`, sous la date en mobile). Ouvert à toute personne qui peut
+  modifier la messe (décision du cadrage) : pas de `RoleGuard`, le back l'ouvre aux trois rôles. Pendant l'envoi,
+  `aria-disabled` et un indicateur de chargement ; l'état de l'envoi est lu par sa clé (`massKeys.status`, `useIsMutating`),
+  partagé par les deux boutons de la composition (mobile et web, revue de la PR). Le programme en
+  cache reçoit aussitôt statut et jeton, la composition son statut (son badge change avec la notification), puis
+  `massKeys.all` est rechargé en arrière-plan : la mutation ne l'attend pas, et un échec de ce rechargement n'affiche pas
+  l'échec d'un changement fait (revue de la PR). Notifications : « Programme prêt : il est lisible par
+  son lien. », « Programme repassé en brouillon : son lien ne mène plus nulle part. », « Programme terminé : il reste lisible
+  par son lien. » ; échecs 404, 403 et autres en notification.
+- **Partager** (`useShareProgram`) : partage ou copie le lien d'un programme prêt ou terminé, sans requête (la feuille de partage
+  native d'iOS s'ouvre donc dès le premier partage, ce que la publication de KAN-11 empêchait). Pour un brouillon, le bouton
+  est grisé (`aria-disabled`, il garde le focus), avec son explication en info-bulle et en description pour les lecteurs
+  d'écran (`aria-describedby` vers un texte `sr-only`, l'info-bulle n'apparaissant pas au toucher, revue de la PR) ; un appui
+  ouvre « Ce programme est un brouillon. Marquez-le comme prêt pour partager son lien. ». Un programme prêt sans jeton (réponse
+  incomplète : le back en donne toujours un) affiche « Le lien de ce programme est indisponible. Rechargez la page. », et non le
+  message du brouillon (revue de la PR). Le programme est rechargé à chaque
+  ouverture de l'écran et à chaque retour sur la fenêtre, même dans les 30 s du `staleTime` (`useMassProgram`,
+  `refetchOnWindowFocus: 'always'`) : un statut changé ailleurs y est repris avant un nouveau partage ; seul un écran resté au
+  premier plan pendant ce changement garde l'ancien lien (relire le programme au moment du partage casserait le partage natif
+  d'iOS, qui exige le geste lui-même).
+- **Écarts avec les maquettes** (antérieures au lot 6) : badge et changement de statut ajoutés sous la date du programme et
+  dans la composition (en mobile, une ligne de plus sous l'animation) ; colonne « Statut » dans la liste.
+- **Vérifié contre le vrai back** (branches `feature/kan-110-statuts`, base de dev migrée, compte admin) à 1440 px en sombre
+  et en clair et à 390 px en sombre : colonne « Statut » (messes à venir en brouillon, passées terminées), cartes mobiles,
+  « Marquer comme prêt » depuis la composition (notification, badge « Prêt », bouton inversé), programme avec « Partager »
+  actif, « Repasser en brouillon » depuis le programme (« Partager » grisé avec son info-bulle, notification au clic), aucun
+  défilement horizontal à 390 px. La messe d'essai est revenue en brouillon, son état d'avant. Après la revue : tableau de la
+  liste sans défilement à 1024 px (678 px pour 678, statut sous le nom) et colonne « Statut » à 1440 px ; explication du bouton
+  grisé reliée par `aria-describedby`, barre mobile inchangée (44, 278 et 44 px). Après la deuxième revue, à 1440 px : lecture
+  de la composition retardée de 4 s dans la page, « Marquer comme prêt » passe le badge à « Prêt » avant son retour, et le
+  bouton (« Repasser en brouillon ») n'est plus en chargement pendant ce rechargement ; messe remise en brouillon ensuite.
+  **Non vérifié** : un vrai partage natif sur un téléphone, un lecteur d'écran réel, le message d'un programme prêt sans
+  jeton (le back en donne toujours un ; déduit du code).
+
 ## Programme public d'une messe
 
 Routes `/public/masses/:token` (`paths.publicMass`, `getPublicMassPath`, `PublicMassPage`) et `/public/masses/:token/parts/:partId`
@@ -2069,10 +2115,12 @@ ni barre latérale, filigrane en bas à droite). Un membre connecté voit la mê
 06-Programme-public`, ticket KAN-11 (US-22). Le lien se partage depuis l'écran « Programme » (voir « Programme d'une messe et
 PPTX »).
 
+- **Depuis KAN-110** : le lien d'un programme **prêt ou terminé** mène à cette page ; un brouillon donne le 404 (plus de
+  « messe privée » ni de « partage arrêté » : voir « Statuts du programme »).
 - **Back** : `GET /api/public/masses/{jeton}` (type `PublicMass` : date, nom, cycle, temps, `parts` `{id, name, title}`, les
   parties que le PPTX projette) et `GET /api/public/masses/{jeton}/parts/{partie}` (`PublicMassLyrics` : `part`, `song`
-  `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour une messe privée, un partage
-  arrêté, un jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
+  `{title, author}`, `sections` `{type, number, text}` dans l'ordre de chant de la messe). 404 pour un brouillon (KAN-110), un
+  jeton inconnu ou une partie non montrée ; 60 appels par minute (429, jamais rejouée automatiquement :
   `NO_RETRY_STATUSES` de `lib/query-client.ts`). `usePublicMass`, `usePublicMassLyrics`
   (`massKeys.publicProgram`, `networkMode: 'always'`). Le jeton, lu dans l'adresse, est encodé dans les chemins (lien trafiqué).
 - **Page du programme** : marque (logo au-dessus du nom sous `lg`, à sa gauche dès `lg`), date complète (« Dimanche 29 novembre
@@ -2556,3 +2604,6 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      filtres actifs en pastilles, filtres dans l'adresse ; aussi dans le choix d'un chant (voir « Filtres du répertoire »)
    - [x] KAN-103 : écran « Préférences » (informations de la liste du répertoire, thème, taille du texte), suivies par le
      compte ; « Modifier ma fiche » dans le Profil (voir « Préférences »)
+8. Lot 6 (messes v2)
+   - [x] KAN-110 : statuts du programme Brouillon, Prêt, Terminé (badge, changement de statut, partage d'un programme prêt ;
+     voir « Statuts du programme »)
