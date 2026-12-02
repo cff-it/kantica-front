@@ -10,6 +10,9 @@ export const massKeys = {
   // retiré, ordre de chant) : `isMutating` dit si une réponse plus récente est
   // attendue (voir `composition-mutation.ts`).
   composition: (id: number) => [...massKeys.all, 'composition', id] as const,
+  // Changement de statut du programme (KAN-110) : les deux boutons de la
+  // composition (mobile et web) partagent l'état de l'envoi.
+  status: (id: number) => [...massKeys.all, 'status', id] as const,
   // Programme d'une messe (KAN-5) : parties numérotées et diapositives du PPTX.
   program: (id: number) => [...massKeys.all, 'program', id] as const,
   // Programme public (KAN-11), par le jeton du lien de partage.

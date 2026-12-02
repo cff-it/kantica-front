@@ -2078,14 +2078,18 @@ Ticket KAN-110 (lot 6, décisions du cadrage du 2 décembre 2026) : le programme
 - **Changement de statut** `MassStatusButton` (`useSetMassStatus`) : « Marquer comme prêt » pour un brouillon, « Repasser en
   brouillon » sinon ; dans la composition (à gauche de « Prévisualiser le programme » dès `lg`, sous l'animation en mobile) et
   dans le programme (à gauche de « Partager le programme » dès `lg`, sous la date en mobile). Ouvert à toute personne qui peut
-  modifier la messe (décision du cadrage). Pendant l'envoi, `aria-disabled` et un indicateur de chargement. Le programme en
+  modifier la messe (décision du cadrage) : pas de `RoleGuard`, le back l'ouvre aux trois rôles. Pendant l'envoi,
+  `aria-disabled` et un indicateur de chargement ; l'état de l'envoi est lu par sa clé (`massKeys.status`, `useIsMutating`),
+  partagé par les deux boutons de la composition (mobile et web, revue de la PR). Le programme en
   cache reçoit aussitôt statut et jeton, puis `massKeys.all` est rechargé. Notifications : « Programme prêt : il est lisible par
   son lien. », « Programme repassé en brouillon : son lien ne mène plus nulle part. », « Programme terminé : il reste lisible
   par son lien. » ; échecs 404, 403 et autres en notification.
 - **Partager** (`useShareProgram`) : partage ou copie le lien d'un programme prêt ou terminé, sans requête (la feuille de partage
   native d'iOS s'ouvre donc dès le premier partage, ce que la publication de KAN-11 empêchait). Pour un brouillon, le bouton
-  est grisé (`aria-disabled`, il garde le focus ; info-bulle) et un appui ouvre « Ce programme est un brouillon. Marquez-le
-  comme prêt pour partager son lien. ».
+  est grisé (`aria-disabled`, il garde le focus), avec son explication en info-bulle et en description pour les lecteurs
+  d'écran (`aria-describedby` vers un texte `sr-only`, l'info-bulle n'apparaissant pas au toucher, revue de la PR) ; un appui
+  ouvre « Ce programme est un brouillon. Marquez-le comme prêt pour partager son lien. ». Le programme est rechargé à chaque
+  ouverture de l'écran et au retour sur la fenêtre (`useMassProgram`) : un statut changé ailleurs y est vite repris.
 - **Vérifié contre le vrai back** (branches `feature/kan-110-statuts`, base de dev migrée, compte admin) à 1440 px en sombre
   et en clair et à 390 px en sombre : colonne « Statut » (messes à venir en brouillon, passées terminées), cartes mobiles,
   « Marquer comme prêt » depuis la composition (notification, badge « Prêt », bouton inversé), programme avec « Partager »

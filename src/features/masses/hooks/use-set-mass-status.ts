@@ -29,6 +29,7 @@ export function useSetMassStatus(massId: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: massKeys.status(massId),
     mutationFn: (status: SettableMassStatus) => setMassStatus(massId, status),
     networkMode: 'always',
     onSuccess: (share) => {

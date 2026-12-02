@@ -1,4 +1,5 @@
 import { Share } from 'lucide-react';
+import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -15,43 +16,58 @@ type ShareProgramButtonProps = {
 
 // Partage du programme (KAN-11, KAN-110) : partage ou copie le lien public d'un
 // programme prêt ou terminé (`useShareProgram`). Pour un brouillon, le bouton
-// est grisé (`aria-disabled` : il garde le focus du clavier) et un appui dit de
-// marquer le programme comme prêt.
+// est grisé (`aria-disabled` : il garde le focus du clavier) ; son explication
+// est une info-bulle à la souris et une description pour les lecteurs d'écran
+// (`aria-describedby`, l'info-bulle n'apparaissant ni au toucher ni de façon
+// fiable à l'écoute, revue de la PR), et un appui la redit en notification.
 export function ShareProgramButton({ program, variant }: ShareProgramButtonProps) {
   const share = useShareProgram(program);
+  const hintId = useId();
   const draft = program.status === 'draft';
   const hint = draft
-    ? 'Brouillon : marquez le programme comme prêt pour le partager'
+    ? 'Brouillon : marquez le programme comme prêt pour le partager.'
     : undefined;
+  const common = {
+    type: 'button' as const,
+    'aria-disabled': draft || undefined,
+    'aria-describedby': draft ? hintId : undefined,
+    title: hint,
+    onClick: () => void share(),
+  };
+  const description = hint ? (
+    <span id={hintId} className="sr-only">
+      {hint}
+    </span>
+  ) : null;
 
   if (variant === 'mobile') {
     return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Partager le programme"
-        aria-disabled={draft || undefined}
-        title={hint}
-        onClick={() => void share()}
-        className="size-11 rounded-full aria-disabled:opacity-50"
-      >
-        <Share aria-hidden className="size-6" />
-      </Button>
+      <>
+        <Button
+          {...common}
+          variant="ghost"
+          size="icon"
+          aria-label="Partager le programme"
+          className="size-11 rounded-full aria-disabled:opacity-50"
+        >
+          <Share aria-hidden className="size-6" />
+        </Button>
+        {description}
+      </>
     );
   }
 
   return (
-    <Button
-      type="button"
-      variant="outline"
-      aria-disabled={draft || undefined}
-      title={hint}
-      onClick={() => void share()}
-      className="h-11 gap-2 rounded-xl px-5 text-base font-semibold text-link aria-disabled:opacity-50"
-    >
-      <Share aria-hidden className="size-5" />
-      Partager le programme
-    </Button>
+    <>
+      <Button
+        {...common}
+        variant="outline"
+        className="h-11 gap-2 rounded-xl px-5 text-base font-semibold text-link aria-disabled:opacity-50"
+      >
+        <Share aria-hidden className="size-5" />
+        Partager le programme
+      </Button>
+      {description}
+    </>
   );
 }

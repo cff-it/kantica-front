@@ -1,9 +1,11 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 import { useSetMassStatus } from '../hooks/use-set-mass-status';
+import { massKeys } from '../keys';
 import type { MassStatus } from '../types';
 
 type MassStatusButtonProps = {
@@ -15,13 +17,17 @@ type MassStatusButtonProps = {
 // Changement de statut du programme (KAN-110) : « Marquer comme prêt » pour un
 // brouillon, « Repasser en brouillon » pour un programme prêt ou terminé.
 // Pendant l'envoi, le bouton tourne et ne répond plus (`aria-disabled` : il
-// garde le focus du clavier).
+// garde le focus du clavier). L'état de l'envoi est lu par sa clé
+// (`useIsMutating`) : la composition monte un bouton par mise en page, et les
+// deux le partagent (revue de la PR).
 export function MassStatusButton({
   massId,
   status,
   className,
 }: MassStatusButtonProps) {
-  const { mutate, isPending } = useSetMassStatus(massId);
+  const { mutate } = useSetMassStatus(massId);
+  const isPending =
+    useIsMutating({ mutationKey: massKeys.status(massId) }) > 0;
   const draft = status === 'draft';
 
   return (
