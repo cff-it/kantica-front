@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { useController } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,26 @@ export function SongLibrettiField() {
   const libretti = useLibretti();
   const baseId = useId();
   const entries = field.value;
+  const { onChange } = field;
+
+  // Livret supprimé (par un autre admin) pendant que le formulaire est ouvert :
+  // sa page n'a plus de ligne pour être vue ou effacée, et chaque
+  // enregistrement serait refusé (422 sur `libretti.N.libretto_id`). Dès que
+  // la liste rechargée ne le contient plus, sa page est retirée du formulaire
+  // (revue de la PR). Un effet, et non un ajustement pendant le rendu : la
+  // valeur appartient à React Hook Form, pas à ce composant.
+  useEffect(() => {
+    if (!libretti.data) {
+      return;
+    }
+
+    const known = new Set(libretti.data.map(({ id }) => id));
+    const kept = entries.filter(({ libretto_id }) => known.has(libretto_id));
+
+    if (kept.length !== entries.length) {
+      onChange(kept);
+    }
+  }, [libretti.data, entries, onChange]);
   // Première page refusée : React Hook Form y pose le focus quand
   // « Enregistrer » est refusé (sa référence est celle du champ `libretti`),
   // sinon le bouton semblerait ne rien faire, le message étant hors écran.
@@ -98,11 +118,14 @@ export function SongLibrettiField() {
               <li key={libretto.id}>
                 <div className="flex items-center gap-3">
                   <CategoryDot color={libretto.color} className="size-3.5" />
+                  {/* Le nom accessible commence par le nom visible (commande
+                      vocale), suivi de « page » pour les lecteurs d'écran. */}
                   <label
                     htmlFor={inputId}
                     className="min-w-0 flex-1 text-base wrap-anywhere"
                   >
                     {libretto.name}
+                    <span className="sr-only">, page (facultatif)</span>
                   </label>
                   <span aria-hidden className="text-muted-foreground">
                     p.
@@ -120,7 +143,6 @@ export function SongLibrettiField() {
                       setPage(libretto.id, event.target.value)
                     }
                     onBlur={field.onBlur}
-                    aria-label={`Page dans « ${libretto.name} » (facultatif)`}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
                     className="h-11 w-20 shrink-0 rounded-xl px-3 text-center text-base tabular-nums md:text-base"

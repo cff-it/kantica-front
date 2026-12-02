@@ -454,7 +454,9 @@ héritent de la charte sans retouche.
   constantes relevées sur la maquette de l'affiche, **exception voulue** à la règle des tokens : elles décrivent une image
   exportée, pas l'interface. La couleur d'une catégorie de chants
   (KAN-95, ancien thème de KAN-23) est une **donnée** choisie par l'admin, ou la couleur liturgique fixe d'un temps
-  (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci.
+  (`#rrggbb` validé par le back), affichée en style en ligne par `CategoryDot` : aucun token possible, et la règle « pas de couleur en dur » vise les couleurs de l'interface, pas celles-ci. Il en va de même de la couleur d'un livret (KAN-96, sa couverture), et de la valeur
+  de départ proposée par le sélecteur à l'ajout d'une catégorie ou d'un livret (`#3a6fc9`, le Bleu CFF) : une donnée au format
+  `#rrggbb` qu'exige `<input type="color">`, pas un style (un token `oklch` ne s'y lirait pas).
 - Tokens de la fiche du cantique (KAN-25) : `chorus` (fond du refrain, `#F1F5FC` / `#182033`), `chorus-foreground`
   (paroles du refrain, `#1D3566` / `#CFDDF8`), `chorus-label` (« REFRAIN », `#2F5DAE` / `#93B5F0`) et `verse-label`
   (libellé « COUPLET 2 » d'une strophe hors refrain, KAN-97, `#4A505C` / `#B9BECA` : la couleur du numéro de l'ancienne

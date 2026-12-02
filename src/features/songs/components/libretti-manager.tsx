@@ -31,6 +31,11 @@ export function LibrettiManager() {
   const libretti = useLibretti();
   const [form, setForm] = useState<FormState>({ open: false });
   const [deleting, setDeleting] = useState<Libretto | null>(null);
+  // Livret à supprimer, lu dans la liste rechargée à l'ouverture de la
+  // confirmation : elle annonce le nombre de chants à jour (revue de la PR).
+  const deletingNow = deleting
+    ? (libretti.data?.find(({ id }) => id === deleting.id) ?? deleting)
+    : null;
 
   return (
     // Dès `lg`, l'écran garde la largeur de la liste.
@@ -128,7 +133,10 @@ export function LibrettiManager() {
                 <Button
                   variant="ghost"
                   className="h-11 gap-2 px-3 text-base font-semibold text-muted-foreground hover:text-destructive"
-                  onClick={() => setDeleting(libretto)}
+                  onClick={() => {
+                    setDeleting(libretto);
+                    void libretti.refetch();
+                  }}
                 >
                   <Trash2 aria-hidden className="size-5 lg:hidden" />
                   <span className="max-lg:sr-only">Supprimer</span>
@@ -150,7 +158,7 @@ export function LibrettiManager() {
         libretto={form.libretto}
       />
       <DeleteLibrettoDialog
-        libretto={deleting}
+        libretto={deletingNow}
         onClose={() => setDeleting(null)}
       />
     </div>
