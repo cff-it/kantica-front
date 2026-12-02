@@ -5,6 +5,7 @@ import type { MassEditView } from '@/lib/paths';
 import type { MassComposition as MassCompositionData } from '../types';
 import { MassComposition } from './mass-composition';
 import { MassEditHeader } from './mass-edit-header';
+import { MassPartDraftsProvider } from './mass-part-drafts-provider';
 import { MassProgramPreview } from './mass-program';
 import { MassProgramLoader } from './mass-program-loader';
 
@@ -14,7 +15,9 @@ import { MassProgramLoader } from './mass-program-loader';
 // (`?view=preview`) : l'ancienne adresse du programme y mène, et un
 // rechargement la garde. Changer de vue remplace l'entrée de l'historique : le
 // retour arrière quitte la modification. Seul `view` change, les autres
-// paramètres de l'adresse restent (revue de la PR).
+// paramètres de l'adresse restent (revue de la PR). Les saisies non enregistrées
+// des éléments (KAN-107) sont gardées d'une vue à l'autre, et retiennent la
+// sortie de l'écran (`MassPartDraftsProvider`).
 export function MassEdit({ mass }: { mass: MassCompositionData }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const view: MassEditView =
@@ -38,7 +41,7 @@ export function MassEdit({ mass }: { mass: MassCompositionData }) {
   };
 
   return (
-    <>
+    <MassPartDraftsProvider>
       <MassEditHeader mass={mass} view={view} onViewChange={changeView} />
       {view === 'preview' ? (
         <MassProgramLoader uuid={mass.uuid}>
@@ -47,6 +50,6 @@ export function MassEdit({ mass }: { mass: MassCompositionData }) {
       ) : (
         <MassComposition mass={mass} />
       )}
-    </>
+    </MassPartDraftsProvider>
   );
 }

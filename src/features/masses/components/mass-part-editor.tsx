@@ -1,11 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 import { FormField } from '@/components/common/form-field';
 import { FormTextarea } from '@/components/common/form-textarea';
 import { Button } from '@/components/ui/button';
 
-import { getCompositionErrorMessage } from '../composition';
+import {
+  getCompositionErrorMessage,
+  getPartEditorValues,
+  isPartDraftChanged,
+} from '../composition';
+import { useMassPartDrafts } from '../hooks/use-mass-part-drafts';
 import { useUpdateMassPart } from '../hooks/use-mass-parts';
 import type { MassPart, UpdateMassPartInput } from '../types';
 
@@ -21,11 +26,19 @@ type MassPartEditorProps = {
 // retiré. Libellé et texte sont comparés et envoyés sans les blancs autour,
 // comme le back les range (revue de la PR). À monter avec une clé qui change
 // avec les valeurs enregistrées (`MassPartDetails`) : les champs repartent de
-// la réponse du back.
+// la réponse du back, sauf une saisie non enregistrée qui en diffère encore.
+// Celle-ci est gardée hors de l'éditeur (`useMassPartDrafts`) : changer
+// d'élément, replier la carte ou passer à l'aperçu ne la perd pas, et quitter
+// l'écran demande confirmation (revue de la PR).
 export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
   const update = useUpdateMassPart(massUuid);
-  const [label, setLabel] = useState(part.label);
-  const [text, setText] = useState(part.text ?? '');
+  const drafts = useMassPartDrafts();
+  const [label, setLabel] = useState(
+    () => getPartEditorValues(part, drafts.get(part.id)).label,
+  );
+  const [text, setText] = useState(
+    () => getPartEditorValues(part, drafts.get(part.id)).text,
+  );
   const trimmedText = text.trim();
   const labelChanged = label.trim() !== part.label;
   const textChanged = part.allows_text && trimmedText !== (part.text ?? '');
@@ -34,6 +47,13 @@ export function MassPartEditor({ massUuid, part }: MassPartEditorProps) {
   // de la PR). Pendant un envoi, les champs sont en lecture seule : la réponse
   // remonte l'éditeur et effacerait une saisie faite entre-temps.
   const canSave = (labelChanged || textChanged) && !labelError;
+  const changed = isPartDraftChanged(part, { label, text });
+
+  // La saisie qui diffère de ce qui est enregistré est gardée ; enregistrée ou
+  // revenue à l'identique, elle est oubliée.
+  useEffect(() => {
+    drafts.set(part.id, changed ? { label, text } : null);
+  }, [drafts, part.id, changed, label, text]);
 
   const save = () => {
     if (labelError || update.isPending) {

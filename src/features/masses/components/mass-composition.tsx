@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 
 import { getCompositionErrorMessage, getPartLabel } from '../composition';
 import { useAssignMassSong } from '../hooks/use-assign-mass-song';
+import { useMassPartDrafts } from '../hooks/use-mass-part-drafts';
 import { useRemoveMassPart, useSetMassPartOrder } from '../hooks/use-mass-parts';
 import { useRemoveMassSong } from '../hooks/use-remove-mass-song';
 import type { MassComposition as MassCompositionData, MassPart } from '../types';
@@ -201,6 +202,7 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
   const assign = useAssignMassSong(mass.uuid);
   const remove = useRemoveMassSong(mass.uuid);
   const removeElement = useRemoveMassPart(mass.uuid);
+  const drafts = useMassPartDrafts();
   const reorder = useSetMassPartOrder(mass.uuid);
   const [selectedId, setSelectedId] = useState<number | null>(
     mass.parts[0]?.id ?? null,
@@ -300,6 +302,8 @@ export function MassComposition({ mass }: { mass: MassCompositionData }) {
 
     removeElement.mutate(elementToRemove.id, {
       onSuccess: () => {
+        // Sa saisie non enregistrée part avec lui.
+        drafts.set(elementToRemove.id, null);
         toast.success(`« ${label} » retiré de la messe.`);
         setRemoveElementId(null);
         setSelectedId(neighbor?.id ?? null);

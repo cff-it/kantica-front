@@ -2043,7 +2043,9 @@ saisit le texte de ceux qui en portent. Les deux temps prévus au cadrage sont l
   l'ordre de ses strophes, ou « Choisir un chant » ; puis, pour tout élément, son libellé et son texte s'il en porte
   (`MassPartEditor` : « Enregistrer l'élément » n'envoie que ce qui a changé, libellé et texte sans les blancs autour, comme le
   back les range ; un texte vidé, ou fait de seuls blancs, est retiré ; bouton grisé tant que le libellé est vide, champs en
-  lecture seule pendant l'envoi, la réponse remontant l'éditeur) et « Retirer
+  lecture seule pendant l'envoi, la réponse remontant l'éditeur ; une saisie non enregistrée est gardée hors de l'éditeur,
+  `MassPartDraftsProvider` autour de la modification et `useMassPartDrafts` : changer d'élément, replier la carte ou passer
+  à l'aperçu ne la perd pas, et quitter l'écran avec une saisie en attente demande confirmation, revue de la PR) et « Retirer
   l'élément » (confirmation, `RemoveMassPartDialog` : il part avec son chant et son texte, la structure ne change pas). Sous
   `lg`, toucher un élément vide l'ouvre (le choix du chant est dans le détail), au lieu d'ouvrir directement le choix.
   « Ajouter un élément » sous la liste (`AddMassPartDialog`) : un élément de la structure ou un nouvel élément (libellé et

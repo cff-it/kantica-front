@@ -216,3 +216,29 @@ export function toggleChorusBetweenVerses(
 
   return result;
 }
+
+// Saisie de l'éditeur d'un élément (KAN-107) : libellé et texte tels que tapés,
+// gardés tant qu'ils ne sont pas enregistrés (`MassPartDraftsProvider`).
+export type MassPartDraft = { label: string; text: string };
+
+// La saisie diffère de ce qui est enregistré, blancs autour ignorés (le back les
+// retire) ; le texte ne compte que pour un élément qui en porte un.
+export function isPartDraftChanged(part: MassPart, draft: MassPartDraft): boolean {
+  return (
+    draft.label.trim() !== part.label ||
+    (part.allows_text && draft.text.trim() !== (part.text ?? ''))
+  );
+}
+
+// Valeurs de départ de l'éditeur : la saisie gardée si elle diffère encore de
+// ce qui est enregistré ; sinon (enregistrée entre-temps), les valeurs du back.
+export function getPartEditorValues(
+  part: MassPart,
+  draft: MassPartDraft | undefined,
+): MassPartDraft {
+  if (draft && isPartDraftChanged(part, draft)) {
+    return draft;
+  }
+
+  return { label: part.label, text: part.text ?? '' };
+}
