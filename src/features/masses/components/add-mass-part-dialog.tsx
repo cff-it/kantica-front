@@ -60,8 +60,12 @@ export function AddMassPartDialog({
   const [submitted, setSubmitted] = useState(false);
   const elements = structure.data ?? [];
   const chosen = elements.find((element) => String(element.id) === choice);
+  // Un élément coché qui n'est plus dans la structure relue (retiré par un
+  // autre admin entre-temps) : retour à « Nouvel élément », pour que « Ajouter »
+  // ne reste pas sans effet (revue de la PR).
+  const selected = chosen ? choice : NEW;
   const labelError =
-    choice === NEW && submitted && label.trim() === ''
+    selected === NEW && submitted && label.trim() === ''
       ? 'Le libellé est obligatoire.'
       : undefined;
 
@@ -168,7 +172,7 @@ export function AddMassPartDialog({
                 type="radio"
                 name={`${ids}-choice`}
                 value={NEW}
-                checked={choice === NEW}
+                checked={selected === NEW}
                 onChange={() => setChoice(NEW)}
                 className="size-5 accent-primary"
               />
@@ -183,7 +187,7 @@ export function AddMassPartDialog({
                   type="radio"
                   name={`${ids}-choice`}
                   value={String(element.id)}
-                  checked={choice === String(element.id)}
+                  checked={selected === String(element.id)}
                   onChange={() => setChoice(String(element.id))}
                   className="size-5 accent-primary"
                 />
@@ -224,7 +228,7 @@ export function AddMassPartDialog({
               </div>
             ) : null}
           </fieldset>
-          {choice === NEW ? (
+          {selected === NEW ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField
                 label="Libellé"
