@@ -2171,6 +2171,30 @@ copiées dans la messe ; le texte reste aux membres, le public voit la référen
   lectures avec l'avertissement et « Pas encore récupérées », puis récupération après rétablissement. **Non vérifié** : la
   préprod, un lecteur d'écran réel, un vrai téléphone.
 
+## Suggestions de chants (KAN-108)
+
+Ticket KAN-108 (lot 6, décisions du cadrage du 2 décembre 2026) : dans le choix d'un chant pour un élément d'une messe,
+les chants qui conviennent viennent d'abord.
+
+- **Back** : `GET /api/songs` reçoit `suggest_category` (la catégorie de l'ordinaire de l'élément) et `suggest_season` (le
+  temps liturgique de la messe) ; les chants qui ont les deux viennent d'abord, puis ceux qui ont l'un des deux, puis le
+  reste ; avec une recherche, son rang passe d'abord ; les thèmes ne comptent pas. Chaque ligne porte `suggested`.
+- **Types** : `SongSuggestionContext` (`categoryId`, ou null ; `season`), exporté par `features/songs` ; `suggested?` dans
+  `SongListItem`, `suggest_category?` et `suggest_season?` dans `SongsQuery`.
+- **Choix d'un chant** (`SongPickerDialog`, prop `suggestFor`) : la requête porte le contexte (le cache le suit) ; un
+  repère « Suggéré » (pastille `bg-secondary`, `text-link`) suit le titre des chants suggérés, et « Chanté le 15 nov. 2026 »
+  (`formatLastSung`) s'affiche sous l'auteur et les catégories, sans changer l'ordre. La composition passe la catégorie de
+  l'élément et le temps de la messe. Le répertoire n'en a pas. La catégorie n'est envoyée que si elle est encore dans
+  l'ordinaire (catégories lues par le choix d'un chant) : copiée dans l'élément à la création de la messe, elle a pu être
+  reclassée en thème depuis, et le back la refuserait (422), laissant la liste en erreur ; tant que les catégories se lisent,
+  la liste part sans elle, puis se reclasse.
+- **Vérifié contre le vrai back** (branches `feature/kan-108-suggestions`, base de dev, messe « 1 er Dimanche de l'avent »,
+  rien choisi ni modifié) à 1440 px en sombre et à 390 px en sombre et en clair : chant d'entrée, les six chants de l'Avent
+  « Suggéré » en tête (aucun chant de la base n'a la catégorie « Entrée »), puis les autres dans l'ordre du répertoire,
+  « Chanté le … » sous les chants déjà chantés ; recherche « kyrie » : Kyrie XVII (Avent, suggéré) avant Kyrie VIII ;
+  feuille sans défilement horizontal. **Non vérifié** : le groupe des chants qui ont les deux (catégorie et temps) à
+  l'écran (couvert par les tests du back), un lecteur d'écran réel.
+
 ## Composition d'une messe
 
 Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la

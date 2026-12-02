@@ -19,8 +19,12 @@ import { useMassSettings } from '../hooks/use-mass-settings';
 import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
-import type { SongListItem } from '../types';
-import { getSongAuthorAndCategories, PICKER_DETAILS } from '../utils';
+import type { SongListItem, SongSuggestionContext } from '../types';
+import {
+  formatLastSung,
+  getSongAuthorAndCategories,
+  PICKER_DETAILS,
+} from '../utils';
 import { ActiveSongFilters } from './active-song-filters';
 import { SongFiltersButton } from './song-filters-button';
 import { SongFiltersDialog } from './song-filters-dialog';
@@ -35,12 +39,15 @@ type SongPickerDialogProps = {
   currentSongId?: number | null;
   // Choix en cours d'enregistrement : la liste ne répond plus.
   pending?: boolean;
+  // Suggestions (KAN-108) : la catégorie de l'élément et le temps de la messe ;
+  // les chants qui les ont viennent d'abord, avec le repère « Suggéré ».
+  suggestFor?: SongSuggestionContext;
   onSelect: (song: SongListItem) => void;
 };
 
 type SongPickerResultsProps = Pick<
   SongPickerDialogProps,
-  'currentSongId' | 'pending' | 'onSelect'
+  'currentSongId' | 'pending' | 'onSelect' | 'suggestFor'
 >;
 
 // Recherche dans tout le chant (KAN-101), bouton « Filtrer » et filtres actifs
@@ -52,6 +59,7 @@ function SongPickerResults({
   currentSongId,
   pending = false,
   onSelect,
+  suggestFor,
 }: SongPickerResultsProps) {
   const categories = useSongCategories();
   const libretti = useLibretti();
@@ -62,7 +70,25 @@ function SongPickerResults({
     massSettings: massSettings.data,
   };
   const filters = useSongsFilters(lists);
-  const songs = useSongs(filters.query);
+  // Suggestions (KAN-108) : le back classe la liste ; avec une recherche, son
+  // ordre passe d'abord. Rien n'est retiré du répertoire. La catégorie de
+  // l'élément n'est envoyée que si elle est encore dans l'ordinaire : reclassée
+  // en thème depuis la création de la messe, le back la refuserait (422) et la
+  // liste ne s'afficherait plus. Tant que les catégories se lisent, la liste
+  // part sans elle, puis se reclasse.
+  const suggestCategory =
+    suggestFor?.categoryId != null &&
+    categories.data?.some(
+      (category) =>
+        category.id === suggestFor.categoryId && category.family === 'ordinary',
+    )
+      ? suggestFor.categoryId
+      : undefined;
+  const songs = useSongs({
+    ...filters.query,
+    suggest_category: suggestCategory,
+    suggest_season: suggestFor?.season,
+  });
   usePageInRange(songs.data?.meta, filters.query.page ?? 1, filters.setPage);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
@@ -171,13 +197,25 @@ function SongPickerResults({
                       className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block font-heading text-xl leading-tight font-semibold wrap-anywhere">
-                          {song.title}
+                        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                          <span className="font-heading text-xl leading-tight font-semibold wrap-anywhere">
+                            {song.title}
+                          </span>
+                          {song.suggested ? (
+                            <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 font-sans text-sm font-semibold text-link">
+                              Suggéré
+                            </span>
+                          ) : null}
                         </span>
                         <SongMatchDetails song={song} shown={PICKER_DETAILS} />
                         {details ? (
                           <span className="block text-muted-foreground wrap-anywhere">
                             {details}
+                          </span>
+                        ) : null}
+                        {song.last_sung_at ? (
+                          <span className="block text-sm text-muted-foreground">
+                            Chanté le {formatLastSung(song.last_sung_at)}
                           </span>
                         ) : null}
                       </span>
@@ -210,13 +248,17 @@ function SongPickerResults({
 // « Changer »). Aucune maquette : feuille en bas sur mobile, fenêtre centrée
 // dès `md`, avec la recherche et les pastilles de thème du répertoire
 // (décision du cadrage). Un appui choisit le cantique ; la fenêtre se ferme
-// quand l'appelant a enregistré le choix.
+// quand l'appelant a enregistré le choix. Avec `suggestFor` (KAN-108), les
+// chants suggérés viennent d'abord, marqués « Suggéré » ; chaque ligne dit
+// aussi quand le chant a été chanté pour la dernière fois, sans changer
+// l'ordre.
 export function SongPickerDialog({
   open,
   onOpenChange,
   description,
   currentSongId,
   pending,
+  suggestFor,
   onSelect,
 }: SongPickerDialogProps) {
   return (
@@ -234,6 +276,7 @@ export function SongPickerDialog({
           <SongPickerResults
             currentSongId={currentSongId}
             pending={pending}
+            suggestFor={suggestFor}
             onSelect={onSelect}
           />
         ) : null}
