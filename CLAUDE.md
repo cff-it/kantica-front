@@ -1375,7 +1375,9 @@ ensemble (décision du cadrage, 30 novembre 2026).
 - **Ordre de chant** (`SectionOrderEditor`, « Sections à chanter, dans l'ordre ») : une ligne par élément, poignée de
   glisser-déposer (KAN-93, liste triable commune `SortableList` : voir « Listes triables »), case à cocher (chantée ou non),
   « Refrain » en bleu ou « Couplet N », début des paroles (première ligne, coupée, « … » si d'autres suivent), flèches haut et
-  bas. Chaque ligne a une clé stable pour le glisser-déposer (`getOrderItemKeys` : « 12-0 », « 12-1 » pour un refrain répété). Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
+  bas. Chaque ligne a une clé stable pour le glisser-déposer (`getOrderItemKeys` : « 12-0 », « 12-1 » pour un refrain répété) ;
+  après un déplacement, chaque ligne garde la sienne (`movedKeys`, tant que la suite des sections reçue est celle attendue) :
+  un refrain répété passé au-dessus de son jumeau garde sa clé et son focus (revue de la PR). Refrain sur fond `chorus`, ligne décochée grisée ; en sombre, les lignes prennent `secondary` (`muted` est le gris
   des cartes). **« Refrain entre les couplets »** (décision du cadrage, l'ordre par défaut étant celui du répertoire) place le
   refrain avant chaque couplet qui n'en a pas juste avant (R · C1 · R · C2 · R · C3), puis, au second appui, retire ses
   répétitions (`aria-pressed`). Chaque changement envoie la liste complète (`useSetMassSectionOrder`) et l'écran change tout de
@@ -1725,8 +1727,9 @@ ailleurs »). Une seule implémentation, utilisée partout où une liste se réo
 - **Ordre déposé gardé le temps que la liste suive** : la composition d'une messe met son cache à jour de façon asynchrone
   (`onMutate` attend `cancelQueries`) ; sans relais, la liste reviendrait une image à l'ancien ordre au dépôt. `useSortableList`
   montre l'ordre déposé tant que la liste reçue n'a pas changé (800 ms au plus), et le lâche dès qu'elle change (nouvel ordre,
-  retour en arrière après un échec, élément ajouté). Un geste fait pendant ce relais est ignoré : ses rangs porteraient sur une
-  liste qui n'a pas encore le déplacement précédent (revue de la PR). Avec `dragDisabled`, ni capteur ni copie flottante.
+  retour en arrière après un échec, élément ajouté). Un geste fait pendant ce relais est ignoré, et annoncé (« Déplacement
+  précédent en cours d'enregistrement : réessayez dans un instant. ») : ses rangs porteraient sur une liste qui n'a pas encore
+  le déplacement précédent (revue de la PR). Avec `dragDisabled`, ni capteur ni copie flottante.
 - **Usages** : ordre de chant d'une partie de messe (premier usage, avec poignée) ; sections du formulaire d'un chant (flèches
   seules, `dragDisabled`, jusqu'à KAN-97). À venir : structure de messe (lot 6), types d'événements (lot 8), diapositives
   (lot 9).

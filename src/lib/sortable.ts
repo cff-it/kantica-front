@@ -37,7 +37,7 @@ export function hasSameMembers(a: readonly string[], b: readonly string[]): bool
   return b.every((id) => members.has(id));
 }
 
-export function haveSameOrder(a: readonly string[], b: readonly string[]): boolean {
+export function haveSameOrder<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
@@ -49,6 +49,11 @@ export function getMovedAnnouncement(
 ): string {
   return `« ${label} » passe en position ${position} sur ${count}.`;
 }
+
+// Geste fait pendant que la liste reçue rattrape le précédent : ignoré, mais
+// annoncé.
+export const MOVE_PENDING_ANNOUNCEMENT =
+  'Déplacement précédent en cours d\'enregistrement : réessayez dans un instant.';
 
 export const SORTABLE_INSTRUCTIONS: ScreenReaderInstructions = {
   draggable:

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 
 import { SortableList } from '@/components/common/sortable-list';
 import { Button } from '@/components/ui/button';
-import { moveItem } from '@/lib/sortable';
+import { haveSameOrder, moveItem } from '@/lib/sortable';
 import { cn } from '@/lib/utils';
 
 import {
@@ -47,7 +47,21 @@ export function SectionOrderEditor({
 }: SectionOrderEditorProps) {
   const setOrder = useSetMassSectionOrder(massId);
   const items = getEditorItems(part);
-  const keys = getOrderItemKeys(items);
+  // Clés posées par le dernier déplacement : chaque ligne garde la sienne, même
+  // un refrain répété passé au-dessus de son jumeau (les clés calculées d'après
+  // le rang d'occurrence s'échangeraient, et le focus partirait sur le jumeau,
+  // revue de la PR). Valables tant que la suite des sections reçue est celle
+  // attendue ; sinon (refrain ajouté ou retiré, autre cantique), les clés
+  // repartent du rang d'occurrence.
+  const [movedKeys, setMovedKeys] = useState<{
+    sections: number[];
+    keys: string[];
+  } | null>(null);
+  const sectionIds = items.map((item) => item.section_id);
+  const keys =
+    movedKeys !== null && haveSameOrder(movedKeys.sections, sectionIds)
+      ? movedKeys.keys
+      : getOrderItemKeys(items);
   const rows: Row[] = items.map((item, index) => ({ ...item, key: keys[index] }));
   const chorus = getChorus(items);
   const [announcement, setAnnouncement] = useState('');
@@ -92,7 +106,15 @@ export function SectionOrderEditor({
         items={rows}
         getId={(row) => row.key}
         getLabel={(row) => getSectionLabel(row.section)}
-        onMove={(from, to) => save(moveItem(items, from, to))}
+        onMove={(from, to) => {
+          const next = moveItem(items, from, to);
+
+          setMovedKeys({
+            sections: next.map((item) => item.section_id),
+            keys: moveItem(keys, from, to),
+          });
+          save(next);
+        }}
         aria-labelledby={labelledBy}
         className="space-y-2"
         itemClassName={(row) =>

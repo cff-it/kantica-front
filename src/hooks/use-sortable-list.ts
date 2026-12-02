@@ -2,6 +2,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import { useEffect, useRef, useState } from 'react';
 
 import {
+  MOVE_PENDING_ANNOUNCEMENT,
   getMovedAnnouncement,
   getSortableAnnouncements,
   hasSameMembers,
@@ -115,6 +116,8 @@ export function useSortableList<T>({
   // millisecondes en pratique.
   const commit = (activeId: string, overId: string) => {
     if (relaying) {
+      announce(MOVE_PENDING_ANNOUNCEMENT);
+
       return false;
     }
 
