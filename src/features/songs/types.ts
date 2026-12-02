@@ -26,6 +26,10 @@ export type SongListItem = {
   first_score?: { id: number; name: string; url: string } | null;
   // Recherche (KAN-101) : où le chant a été trouvé ; null sans recherche.
   match?: SongSearchMatch | null;
+  // Dernière fois chanté (KAN-103) : date de la messe la plus récente, jusqu'au
+  // jour de la chorale compris (`AAAA-MM-JJ`) ; null s'il n'a jamais été
+  // chanté. Toujours renvoyée ; affichée si le compte l'a choisie.
+  last_sung_at?: string | null;
 };
 
 // Champ où la recherche a trouvé un chant (KAN-101).

@@ -55,6 +55,9 @@ export const paths = {
   // « Mon historique de présence » (KAN-22), ouvert depuis le Profil : sous
   // `profile`, pour que l'onglet Profil reste actif.
   attendanceHistory: '/profile/attendances',
+  // « Préférences » (KAN-103), ouvert depuis le Profil : liste du répertoire,
+  // thème, taille du texte des paroles.
+  preferences: '/profile/preferences',
   // Choix de l'événement dont on saisit les présences, et création d'un
   // événement (KAN-12, secrétaire et admin) : ouvert depuis « Présences et
   // Classements ». Sous `rankings`, pour que l'onglet reste actif.

@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 
 import { useCurrentUser } from '@/features/auth';
+import { usePreferencesSync } from '@/features/profile';
 import { useRouteTitle } from '@/hooks/use-route-title';
 import { hasAnyRole } from '@/lib/roles';
 import { cn } from '@/lib/utils';
@@ -13,9 +14,11 @@ import { NAV_ITEMS } from './nav-items';
 //   mobile prioritaire) ; le thème se règle dans Profil (« Mode sombre ») ;
 // - dès `lg` (web) : barre latérale à gauche (`AppSidebar`, maquettes web),
 //   contenu sur fond grisé, bouton de thème dans la barre latérale.
-// Les entrées affichées dépendent du rôle.
+// Les entrées affichées dépendent du rôle. Le thème et la taille du texte des
+// paroles suivent le compte (KAN-103, `usePreferencesSync`).
 export function AppLayout() {
   useRouteTitle();
+  usePreferencesSync();
 
   const { data: user } = useCurrentUser();
   const items = NAV_ITEMS.filter(

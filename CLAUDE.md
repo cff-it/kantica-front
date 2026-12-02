@@ -50,7 +50,8 @@ src/
 │   │   ├── types.ts          # Types de la feature
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
-│   ├── profile/              # « Mon profil » (identité, réglages, déconnexion)
+│   ├── profile/              # « Mon profil » (identité, réglages, déconnexion) ; « Préférences » et préférences du
+│   │                         # compte (KAN-103) : informations de la liste du répertoire, thème, taille du texte
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
 │   │                         # fiche du chant (KAN-25), catégories de chants (KAN-95, anciens thèmes de KAN-23), livrets
 │   │                         # et pages (KAN-96), noms usuels (KAN-98), messes chantées (KAN-99), liens et partitions
@@ -81,7 +82,8 @@ src/
 │                             # « Mode sombre » du Profil), SegmentedControl (choix unique en segments :
 │                             # Couplet / Refrain, onglets des messes), UnsavedChangesDialog (confirmation avant de quitter un
 │                             # formulaire modifié, avec `useUnsavedChangesGuard`), SortableList (liste triable : poignée de
-│                             # glisser-déposer, flèches, annonces, KAN-93)
+│                             # glisser-déposer, flèches, annonces, KAN-93), TextSizeButtons (« A− » et « A+ » de la
+│                             # taille des paroles : fiche d'un chant et « Préférences », KAN-103)
 │
 ├── lib/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
@@ -104,13 +106,15 @@ src/
 │   ├── phone.ts              # Téléphones : liste des pays et drapeaux, saisie vers E.164, validation, affichage international
 │   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (members et auth)
 │   ├── sortable.ts           # Listes triables : moveItem(), annonces en français, consignes du clavier (KAN-93)
+│   ├── lyrics-size.ts        # Cran de la taille des paroles : gardé dans le navigateur, abonnements (KAN-25, KAN-103)
 │   └── utils.ts              # cn(), formatage de dates et d'heures (formatShortDate, formatTime)
 │
 ├── assets/brand/             # Logo et filigranes (PNG transparents, voir Points d'attention)
 ├── hooks/                    # Hooks génériques sans métier (useDebounce, useMediaQuery, useRouteTitle,
 │                             # usePageInRange : retour à la dernière page d'une liste qui a rétréci,
 │                             # useUnsavedChangesGuard : bloque la navigation d'un formulaire modifié,
-│                             # useSortableList : déplacement, annonce et focus des listes triables, KAN-93)
+│                             # useSortableList : déplacement, annonce et focus des listes triables, KAN-93 ;
+│                             # useLyricsSize : « A− » et « A+ » de la taille des paroles, KAN-25 et KAN-103)
 └── types/                    # Types partagés : User, Role, Voice, Paginated<T>
 ```
 
@@ -321,8 +325,8 @@ chemin n'est écrit en dur ailleurs.
   sous `RequireAuth` et `AppLayout` (barre d'onglets, « Profil » en surbrillance). Même formulaire, sans le suivi
   d'étapes, avec une flèche de retour. `ProfileForm` reçoit `returnTo` : l'écran d'origine est lu dans
   `location.state.from` (le lien d'entrée doit le poser : `<Link to={paths.profileEdit} state={{ from: ... }}>`),
-  avec le Profil en repli (adresse saisie à la main). **Aucun lien d'entrée n'existe encore** : le ticket le
-  laisse « à définir » (pas d'entrée « Ma fiche » dans le Profil des maquettes), à poser avec l'écran Profil.
+  avec le Profil en repli (adresse saisie à la main). Lien d'entrée : « Modifier ma fiche » dans les Réglages du Profil
+  (KAN-103, reliquat de KAN-59), qui pose `state={{ from: paths.profile }}`.
 
 ### Connexion (`/login`)
 
@@ -431,7 +435,8 @@ héritent de la charte sans retouche.
 
 - Les tokens `secondary`, `accent`, `muted`, `border`, `input`, ainsi que le texte clair du mode sombre,
   sont des teintes dérivées : la charte ne les fournit pas.
-- Thème géré par `next-themes` : préférence du système par défaut, choix mémorisé sous la clé `kantica-theme`.
+- Thème géré par `next-themes` : préférence du système par défaut, choix mémorisé sous la clé `kantica-theme`, et suivi
+  par le compte depuis KAN-103 (voir « Préférences »).
   `components/common/theme-toggle.tsx` bascule clair et sombre : en haut à droite de `AuthLayout`, et dans la
   languette de la barre latérale web. Sous `lg`, l'écran connecté n'a plus de bouton flottant : le réglage est
   l'interrupteur « Mode sombre » du Profil (`ThemeSwitch`, maquette 06-Profil). Exception, la fiche du cantique
@@ -1017,14 +1022,15 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
 - **Sections** (`ProfileSection`, titre au-dessus de la carte sous `lg`, dans la carte dès `lg` ; trois colonnes
   dès `lg`) : Présence : « Mon historique de présence » ouvre l'historique (`ProfileLinkRow`, toute la ligne est le
   lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale (« Événements », « Paiements »)
-  : lignes « Bientôt » sans lien (`ProfileSoonRow`), leurs écrans n'existent pas. Réglages : « Mode
-  sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
+  : lignes « Bientôt » sans lien (`ProfileSoonRow`), leurs écrans n'existent pas. Réglages (KAN-103) : « Modifier ma
+  fiche » (`/profile/edit`, retour au Profil) et « Préférences » (`/profile/preferences`), deux `ProfileLinkRow` avec
+  une phrase sous le libellé, puis « Mode sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
   maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
   présences » n'y est pas non plus** : c'est une fonction de la secrétaire et de l'admin, rangée dans « Présences
   et Classements » (décision du 29 novembre 2026).
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
-  pas de lien « Modifier ma fiche » (absent de la maquette, voir KAN-59).
+  « Modifier ma fiche » et « Préférences » ajoutés aux Réglages (absents de la maquette, KAN-103).
 
 ## Historique de présence
 
@@ -1181,6 +1187,9 @@ pour tous les rôles. Maquettes `03-Repertoire-et-voix/{mobile,web}/01-Repertoir
 - **Catégories** (KAN-95, voir « Catégories de chants ») : « · ● Noël » après l'auteur en mobile, colonne « Catégories » en
   web, bouton « Catégories » de l'admin ; le filtre par catégorie passe par la fenêtre « Filtrer » depuis KAN-102 (les
   pastilles « Tous, Avent, Noël… » ont disparu, voir « Filtres du répertoire »).
+- **Informations de chaque ligne** (KAN-103) : auteur et catégories par défaut ; chacun choisit dans « Préférences »
+  l'auteur, les catégories, la messe chantée, la cote et la dernière fois chanté (voir « Préférences »). Titre, page du
+  livret et boutons rapides sont toujours là.
 - **Écarts avec les maquettes** : « Venez, divin Messie » passe avant
   « Veni Creator Spiritus » (ordre alphabétique strict, la maquette les inverse). La recherche n'est pas gardée dans l'URL :
   elle est perdue au retour de la fiche, comme pour la liste des membres.
@@ -1226,8 +1235,9 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   restent fixes, comme sur la maquette sombre, dessinée un cran au-dessus), de 2 px par cran autour de la maquette
   (22 px en mobile, 26 px en web, variable `--lyrics-base`, en rem) : de 16 à 30 px en mobile, de 20 à 34 px en web
   (crans -3 à +4). Le cran est gardé dans le navigateur (clé `kantica-lyrics-size`, copie en mémoire si le stockage est
-  indisponible), enregistré par un effet après chaque changement ; le cran suivant part de l'état à jour (mise à jour
-  fonctionnelle) : deux appuis rapprochés comptent deux crans (revue de la PR). Aux bornes, `aria-disabled` plutôt que
+  indisponible) par `lib/lyrics-size.ts`, qui prévient ses abonnés ; `useLyricsSize` (`hooks/`) le lit par
+  `useSyncExternalStore`, et le cran suivant part du cran enregistré, relu à chaque appui : deux appuis rapprochés
+  comptent deux crans. Depuis KAN-103, « Préférences » règle le même cran, et le compte le garde (voir « Préférences »). Aux bornes, `aria-disabled` plutôt que
   `disabled` : le bouton garde le focus du clavier.
 - **Mode sombre** : le thème de toute l'application (`ThemeToggle`, next-themes, choix déjà mémorisé), le même réglage
   que dans le Profil et la barre latérale ; en web, `ThemeToggle withLabel`.
@@ -1251,6 +1261,86 @@ Répertoire reste actif). Maquettes `03-Repertoire-et-voix/mobile/02-Fiche-canti
   identifiant illisible ; crayon puis « Annuler », retour à la fiche ; numéro saisi 3 sur le premier couplet : pastilles
   3 puis 4 ; titre et mots très longs sans défilement horizontal à 390 px. **Non vérifié** : le hors-ligne, un lecteur
   d'écran réel, la largeur tablette (768 à 1023 px).
+
+## Préférences (KAN-103)
+
+Route `/profile/preferences` (`paths.preferences`, `PreferencesPage` de `features/profile`), pour tous les rôles, ouverte
+par « Préférences » dans les Réglages du Profil (l'onglet Profil reste actif). Ticket KAN-103 (lot 5, décisions du
+cadrage : propres à chaque personne, elles ne règlent que la liste). Pas de maquette : écran fait d'après le besoin, avec
+les cartes du Profil.
+
+- **Back** : `GET` et `PATCH /api/me/preferences` (`UserPreferencesResource` : `song_list_columns`, `theme` `light`,
+  `dark` ou null, `lyrics_size` de -3 à 4 ou null ; null tant que rien n'est enregistré). Seules les clés envoyées
+  changent. Chaque ligne du répertoire porte `last_sung_at` (`AAAA-MM-JJ` ou null). Types `UserPreferences`,
+  `UserPreferencesInput`, `SongListColumn` (`features/profile/types.ts`) ; `last_sung_at?` dans `SongListItem`.
+- **Données** : `usePreferences` (`preferenceKeys.all`, `networkMode: 'always'`) ; `useUpdatePreferences` : mise à jour
+  optimiste, envois l'un après l'autre (`scope`), et seul le dernier envoi en cours range l'état du serveur dans le cache
+  (sa réponse après un succès, une relecture après un échec : `isMutating` vaut encore 1 dans `onSettled`). Notification
+  d'échec unique (`id`). `useToggleSongListColumn` calcule la liste sur la dernière demandée (variables du dernier envoi
+  en cours, sinon le cache) : la mise à jour optimiste n'est rangée qu'après `cancelQueries`, et des cases cochées coup sur
+  coup partaient de la même liste (la dernière effaçait les autres, constaté à l'écran puis corrigé).
+- **Écran** : retour « Mon profil », titre « Préférences », deux cartes (`ProfileSection` avec une phrase sous le titre),
+  côte à côte dès `lg` :
+  - « Liste du répertoire » (`SongListColumnsSection`) : « Le titre, la page du livret et les boutons « Écouter » et
+    « Partition » sont toujours affichés. » ; une case par information (Auteur, Catégories, Messe chantée, Cote, Dernière
+    fois chanté, `SONG_LIST_COLUMN_OPTIONS`, avec une phrase pour les quatre dernières), toute la ligne la coche, chaque
+    case s'enregistre aussitôt. La case porte le seul nom de l'information (`aria-labelledby`), sa phrase en description ;
+  - « Affichage » (`DisplaySection`) : « Mode sombre » (`ThemeSwitch`) et « Taille du texte des paroles » (`TextSizeButtons`
+    avec un contour, `muted` ayant en sombre la couleur des cartes ; cran annoncé, `getLyricsStepLabel` : « Taille
+    normale », « Plus grande (+2) »).
+  Chargement, puis erreur avec « Réessayer ».
+- **Thème et taille suivis par le compte** (`usePreferencesSync`, monté par `AppLayout`, `useSyncedPreference` pour chacun) :
+  à la première lecture, une valeur que le compte n'a pas (null) est prise dans ce navigateur **si elle y a été choisie**
+  et envoyée ; une valeur qu'il a s'applique ici (`setTheme`, `saveLyricsStep`). Rien n'est envoyé tant que rien n'est
+  choisi : le thème « système » (`theme` de next-themes, et non `resolvedTheme`) et la taille par défaut (aucune clé
+  `kantica-lyrics-size`, `readChosenLyricsStep`) passeraient sinon pour des choix et écraseraient, sur un autre appareil,
+  un vrai réglage (revue de la PR). Ensuite, seul un nouveau choix fait ici part au compte, d'où qu'il vienne (barre
+  latérale, Profil, fiche, « Préférences ») : la valeur locale est comparée à la dernière vue et à la dernière connue du
+  compte, jamais au cache. Un envoi en échec ne repart donc pas en boucle (le cache relu remettrait sinon l'ancienne
+  valeur), et le rendu intermédiaire qui précède l'application d'une valeur du compte ne la renvoie pas. Un changement
+  d'apparence de l'appareil, en mode « système », n'est pas envoyé.
+- **Appareil partagé** (revue de la PR) : le navigateur retient le compte à qui appartiennent ses choix (clé
+  `kantica-preferences-owner`, `preferences-owner.ts`), rangé à la première lecture de chaque connexion. Quand un autre
+  compte se connecte, ses valeurs s'appliquent ; celles qu'il n'a pas ne sont pas prises dans le navigateur mais oubliées
+  (thème « système », `clearLyricsStep`) : les choix de la personne précédente ne partent jamais à son compte, même au
+  rechargement suivant. Sans clé (avant KAN-103), les choix du navigateur sont repris par le premier compte connecté. Rien
+  ne se synchronise tant que le compte connecté n'est pas lu.
+- **Répertoire** (`SongsList`, `useSongListColumns`) : la liste attend les préférences (« Chargement du répertoire… »)
+  plutôt que de changer de colonnes sous les yeux ; auteur et catégories si elles n'ont pas pu être lues. Mobile : sous le
+  titre, les informations choisies dans l'ordre des colonnes (« John Francis Wade · ● Noël · Messe des anges · Cote 041 ·
+  Chanté le 22 nov. 2026 », `formatLastSung`, date lue en UTC) ; le « · » est posé dans la marge de chaque partie, sous un
+  cadre qui rogne : il n'apparaît pas en début de ligne. Web : Titre, les colonnes choisies (`OPTIONAL_COLUMNS` : Auteur,
+  Catégories, Messe chantée, Cote, Dernière fois chanté ; « - » sans valeur), Livret, boutons, chevron. Au-delà de deux
+  colonnes, le titre passe de `w-2/5` à `w-1/4`, jamais sous 11 rem (`min-w-44`) ; les pastilles des catégories ne se
+  coupent pas (`[&>li]:whitespace-nowrap`). La carte du tableau est `relative` : quand tout ne tient pas (cinq colonnes à
+  1024 px), le tableau défile dans sa carte, et les textes `sr-only` de ses en-têtes ne font plus défiler la page entière.
+  Le choix d'un chant d'une messe ne change pas.
+- **Fichiers remontés** : `useLyricsSize` (`hooks/`), `TextSizeButtons` (`components/common/`) et `lib/lyrics-size.ts`
+  servent à la fiche (`features/songs`) et à « Préférences » (`features/profile`). `features/songs` lit les préférences par
+  l'index de `features/profile` (`useSongListColumns`, type `SongListColumn`).
+- **Vérifié contre le vrai back** (branches `feature/kan-103-preferences`, base de dev migrée, compte admin, préférences
+  remises à NULL pour l'essai puis rétablies) :
+  - à 1440 px en clair et en sombre : première visite avec un thème et un cran choisis dans le navigateur (deux PATCH ;
+    en base, ces deux clés seulement) ; première visite sans rien de choisi (aucun PATCH, le compte reste à null, y compris
+    quand l'apparence émulée de l'appareil change), puis « A+ » et l'interrupteur (un PATCH chacun) ; valeurs du compte
+    sur un navigateur sans rien de choisi, comme un nouvel appareil (thème et cran appliqués, aucun PATCH) ; choix d'un
+    autre compte dans le navigateur (propriétaire changé dans la page) avec un compte vide : aucun PATCH, thème remis à
+    « système », cran oublié, propriétaire mis à jour ; mêmes choix appartenant au compte : repris (deux PATCH) ; valeurs
+    changées par l'API comme depuis un autre appareil puis rechargement (thème clair et cran +2 appliqués, aucun PATCH) ; quatre cases cochées dans la même tâche (toutes enregistrées, avant la correction trois clics
+    en perdaient un) ; échec forcé d'un PATCH (requête détournée dans la page) : une notification, case revenue à la valeur
+    du compte, un seul envoi ; échec du thème : un seul envoi, aucune boucle ; « A+ » jusqu'à la borne (`aria-disabled`) ;
+    tableau à cinq colonnes sans défilement, « wade » montre « Auteur : John Francis Wade » sous le titre quand l'auteur est
+    masqué, « 012 » ne rappelle pas la cote quand elle est affichée ;
+  - à 1024 px en clair : cinq colonnes, titre de 176 px et tableau qui défile dans sa carte, page sans défilement ; colonnes
+    par défaut sans défilement ;
+  - à 390 px en sombre : Profil (lignes « Modifier ma fiche » et « Préférences »), « Préférences » (lignes de 65 à 104 px,
+    boutons de 44 px), répertoire à cinq informations sans « · » en début de ligne ni défilement horizontal ; fiche d'un
+    chant au cran du compte (+3, paroles de 28 px), « A− » enregistré sur le compte ; « Modifier ma fiche » ouvre
+    `/profile/edit` avec `state.from` et le retour mène au Profil.
+
+  **Non vérifié** : les préférences illisibles (liste par défaut, déduit du code), un vrai second appareil, un lecteur
+  d'écran réel. Défaut antérieur relevé : l'application ne remet pas la page en haut à chaque navigation (pas de
+  `ScrollRestoration`) : depuis le bas du Profil sur un téléphone, « Modifier ma fiche » s'ouvre au milieu du formulaire.
 
 ## Filtres du répertoire (KAN-102)
 
@@ -1321,7 +1411,9 @@ Ticket KAN-101 (lot 5, décisions du cadrage) : la recherche porte sur tout ce q
 - **Sous le titre** (`SongMatchDetails`, lignes mobiles, tableau web, choix d'un chant) : le nom usuel trouvé (KAN-98), puis
   l'extrait des paroles en italique entre guillemets (« Paroles : » pour les lecteurs d'écran), puis l'information trouvée
   qui n'est pas déjà sur la ligne (`getSearchHint` : « Cote 012 », le nom des livrets, « Messe chantée : Messe des anges
-  (Solesmes) ») ; titre, page, auteur et catégories se voient déjà. Un livret trouvé fait citer **tous** les livrets du
+  (Solesmes) ») ; titre et page se voient toujours. Depuis KAN-103, l'auteur (« Auteur : … »), les catégories, la cote
+  et la messe chantée ne sont rappelés que si la ligne ne les montre pas (informations choisies dans « Préférences » ; le
+  choix d'un chant montre toujours l'auteur et les catégories, `PICKER_DETAILS`). Un livret trouvé fait citer **tous** les livrets du
   chant : le back dit qu'un livret a été trouvé, pas lequel (revue de la PR de KAN-101 ; celui qui a été trouvé y figure
   toujours).
 - **Vérifié contre le vrai back** (branches `feature/kan-101-recherche`, base de dev migrée, aucune donnée modifiée) : à
@@ -2379,3 +2471,5 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
      dans le répertoire et le choix d'un chant (voir « Recherche du répertoire »)
    - [x] KAN-102 : fenêtre « Filtrer » (catégories par famille, livret, messe chantée, avec partition, avec vidéo),
      filtres actifs en pastilles, filtres dans l'adresse ; aussi dans le choix d'un chant (voir « Filtres du répertoire »)
+   - [x] KAN-103 : écran « Préférences » (informations de la liste du répertoire, thème, taille du texte), suivies par le
+     compte ; « Modifier ma fiche » dans le Profil (voir « Préférences »)

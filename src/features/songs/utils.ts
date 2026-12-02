@@ -1,12 +1,21 @@
 import { isAxiosError } from 'axios';
 
-import type { SongListItem } from './types';
+import type { SongListColumn } from '@/features/profile';
+
+import type { SongListItem, SongMatchField } from './types';
 
 // Sous-titre du répertoire : « 13 cantiques ». Porte sur tout le répertoire,
 // pas sur le résultat de la recherche.
 export function getSongsCountLabel(count: number): string {
   return `${count} chant${count > 1 ? 's' : ''}`;
 }
+
+// Informations que le choix d'un chant montre toujours sous le titre
+// (`getSongAuthorAndCategories`), quelles que soient les préférences du compte.
+export const PICKER_DETAILS: readonly SongListColumn[] = [
+  'author',
+  'categories',
+];
 
 // « Abbé Pellegrin · Avent · Marial » : auteur et catégories d'un chant
 // (KAN-95), chaque partie omise si elle manque. Choix d'un chant et
@@ -42,25 +51,62 @@ export function getMatchedAliasLabel(alias: string): string {
 }
 
 // Information qui a fait trouver un chant sans être déjà sur sa ligne (KAN-101) :
-// « Cote 041 », le nom de ses livrets, « Messe chantée : Messe des anges
-// (Solesmes) ». Titre, nom usuel, page, auteur et catégories se voient déjà ;
-// les paroles ont leur extrait. null s'il n'y a rien à ajouter.
-export function getSearchHint(song: SongListItem): string | null {
+// « Auteur : John Francis Wade », « Catégories : Noël, Entrée », « Cote 041 »,
+// le nom de ses livrets, « Messe chantée : Messe des anges (Solesmes) ». Titre,
+// nom usuel et page se voient toujours, les paroles ont leur extrait ; auteur,
+// catégories, messe chantée et cote ne sont rappelés que si la ligne ne les
+// montre pas (`shown` : les informations choisies dans « Préférences »,
+// KAN-103). null s'il n'y a rien à ajouter.
+export function getSearchHint(
+  song: SongListItem,
+  shown: readonly SongListColumn[],
+): string | null {
   const found = song.match?.found_in ?? [];
   const massSetting = song.mass_setting;
+  const categories = song.categories ?? [];
+  const hidden = (field: SongMatchField, column: SongListColumn) =>
+    found.includes(field) && !shown.includes(column);
   const parts = [
-    found.includes('reference') && song.reference
+    hidden('author', 'author') && song.author
+      ? `Auteur : ${song.author}`
+      : null,
+    hidden('category', 'categories') && categories.length > 0
+      ? `${categories.length > 1 ? 'Catégories' : 'Catégorie'} : ${categories.map(({ name }) => name).join(', ')}`
+      : null,
+    hidden('reference', 'reference') && song.reference
       ? `Cote ${song.reference}`
       : null,
     found.includes('libretto') && song.libretti && song.libretti.length > 0
       ? song.libretti.map(({ name }) => name).join(', ')
       : null,
-    found.includes('mass_setting') && massSetting
+    hidden('mass_setting', 'mass_setting') && massSetting
       ? `Messe chantée : ${massSetting.name}${massSetting.composer ? ` (${massSetting.composer})` : ''}`
       : null,
   ].filter((part) => part !== null);
 
   return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+const lastSungFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+// « 29 nov. 2026 » : dernière fois qu'un chant a été chanté (KAN-103). La date
+// d'une messe (`AAAA-MM-JJ`) est lue en UTC : sans heure, elle ne doit pas
+// changer de jour selon le fuseau de l'appareil.
+export function formatLastSung(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (!match) {
+    return value;
+  }
+
+  const [year, month, day] = match.slice(1).map(Number);
+
+  return lastSungFormatter.format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 // Identifiant d'un cantique lu dans l'adresse : entier positif, rien d'autre.

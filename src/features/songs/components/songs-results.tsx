@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ListPagination } from '@/components/common/list-pagination';
 import { Button } from '@/components/ui/button';
+import type { SongListColumn } from '@/features/profile';
 import { isPageOutOfRange } from '@/hooks/use-page-in-range';
 import { isForbiddenError } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
@@ -15,6 +16,9 @@ type SongsResultsProps = {
   filtered: boolean;
   // Livret choisi (KAN-96) : chaque ligne montre la page dans ce livret.
   librettoId?: number;
+  // Informations choisies dans « Préférences » (KAN-103) ; undefined tant
+  // qu'elles se chargent : la liste attend avec le répertoire.
+  columns: readonly SongListColumn[] | undefined;
   onPageChange: (page: number) => void;
 };
 
@@ -26,9 +30,10 @@ export function SongsResults({
   query,
   filtered,
   librettoId,
+  columns,
   onPageChange,
 }: SongsResultsProps) {
-  if (query.isPending) {
+  if (query.isPending || (columns === undefined && !query.isError)) {
     return (
       <p role="status" className="py-12 text-center text-muted-foreground">
         Chargement du répertoire…
@@ -97,7 +102,11 @@ export function SongsResults({
         query.isPlaceholderData && 'opacity-60',
       )}
     >
-      <SongsList songs={songs} librettoId={librettoId} />
+      <SongsList
+        songs={songs}
+        columns={columns ?? []}
+        librettoId={librettoId}
+      />
       <ListPagination
         page={meta.current_page}
         lastPage={meta.last_page}

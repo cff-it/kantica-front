@@ -20,7 +20,7 @@ import { useSongCategories } from '../hooks/use-song-categories';
 import { useSongs } from '../hooks/use-songs';
 import { useSongsFilters } from '../hooks/use-songs-filters';
 import type { SongListItem } from '../types';
-import { getSongAuthorAndCategories } from '../utils';
+import { getSongAuthorAndCategories, PICKER_DETAILS } from '../utils';
 import { ActiveSongFilters } from './active-song-filters';
 import { SongFiltersButton } from './song-filters-button';
 import { SongFiltersDialog } from './song-filters-dialog';
@@ -174,7 +174,7 @@ function SongPickerResults({
                         <span className="block font-heading text-xl leading-tight font-semibold wrap-anywhere">
                           {song.title}
                         </span>
-                        <SongMatchDetails song={song} />
+                        <SongMatchDetails song={song} shown={PICKER_DETAILS} />
                         {details ? (
                           <span className="block text-muted-foreground wrap-anywhere">
                             {details}

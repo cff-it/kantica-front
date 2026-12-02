@@ -1,12 +1,11 @@
 import { ChevronLeft, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { TextSizeButtons } from '@/components/common/text-size-buttons';
 import { ThemeToggle } from '@/components/common/theme-toggle';
+import type { LyricsSize } from '@/hooks/use-lyrics-size';
 import { getSongEditPath, paths } from '@/lib/paths';
 import { cn } from '@/lib/utils';
-
-import type { LyricsSize } from '../hooks/use-lyrics-size';
-import { TextSizeButtons } from './text-size-buttons';
 
 type SongDetailToolbarProps = {
   songId: number;
