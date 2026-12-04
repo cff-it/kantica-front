@@ -19,7 +19,7 @@ export function useChoirSettings({ fresh = false }: { fresh?: boolean } = {}) {
 }
 
 // Heure habituelle des messes et calendrier des lectures (KAN-109) (« Réglages
-// des messes », admin et secrétaire).
+// des messes », admin et bureau).
 // La réponse remplace le cache : « Nouvelle messe » propose aussitôt la
 // nouvelle heure. Les erreurs 422 sont posées sous le champ par l'écran ; les
 // autres ouvrent un toast.

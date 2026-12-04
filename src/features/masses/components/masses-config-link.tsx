@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
 // « Réglages » de la liste des messes (KAN-107) : la structure des messes,
-// réservée à l'admin et à la secrétaire. Icône seule sous `lg`.
+// réservée à l'admin et au bureau. Icône seule sous `lg`.
 export function MassesConfigLink() {
   return (
-    <RoleGuard roles={['admin', 'secretaire']}>
+    <RoleGuard roles={['admin', 'bureau']}>
       <Button
         asChild
         variant="outline"

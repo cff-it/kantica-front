@@ -86,7 +86,7 @@ function AelfZoneForm({ zone }: { zone: AelfZone }) {
 }
 
 // « Lectures du jour » (KAN-109, « Réglages des messes », admin et
-// secrétaire) : le calendrier liturgique de l'AELF dont viennent les lectures
+// bureau) : le calendrier liturgique de l'AELF dont viennent les lectures
 // et le nom proposé d'une nouvelle messe (Afrique par défaut). Relu à chaque
 // ouverture de l'écran, comme l'heure habituelle.
 export function AelfZoneSetting() {

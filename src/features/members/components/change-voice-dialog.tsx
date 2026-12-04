@@ -60,7 +60,7 @@ export function ChangeVoiceDialog({
     // Le back garde la voix précise (A2...) tant que le groupe ne change pas,
     // et l'efface sinon : elle n'appartiendrait plus au groupe.
     assignVoice.mutate(
-      { id: member.id, voice },
+      { uuid: member.uuid, voice },
       {
         onSuccess: () => {
           setOpen(false);

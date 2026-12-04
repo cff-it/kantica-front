@@ -9,14 +9,14 @@ import { MassAnimatorsDialog } from './mass-animators-dialog';
 
 // Ligne « Animation » de la composition (KAN-26, non maquettée, décision du
 // cadrage du 1er décembre 2026) : les membres qui animent la messe (rôle de
-// messe « Animation », compté par le Top 3 de l'animation). La secrétaire et
+// messe « Animation », compté par le Top 3 de l'animation). Le bureau et
 // l'admin les choisissent (« Choisir », puis « Modifier ») ; un membre ne voit
 // la ligne que si des animateurs sont choisis.
 export function MassAnimators({ mass }: { mass: MassComposition }) {
   const { data: user } = useCurrentUser();
   const [open, setOpen] = useState(false);
   const animators = mass.animators ?? [];
-  const canEdit = hasAnyRole(user, ['admin', 'secretaire']);
+  const canEdit = hasAnyRole(user, ['admin', 'bureau']);
 
   if (animators.length === 0 && !canEdit) {
     return null;

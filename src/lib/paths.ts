@@ -27,7 +27,7 @@ export const paths = {
   // Modification d'un chant (admin), ouverte par le crayon de la fiche.
   songEdit: '/songs/:id/edit',
   masses: '/masses',
-  // « Réglages des messes » (KAN-107, admin et secrétaire) : la structure des
+  // « Réglages des messes » (KAN-107, admin et bureau) : la structure des
   // messes. Le segment fixe `settings` l'emporte sur `:uuid` de `mass`.
   massesConfig: '/masses/settings',
   // Programme d'une messe en lecture (KAN-105), avec ou sans connexion : ouvert
@@ -48,16 +48,19 @@ export const paths = {
   publicMassLyrics: '/public/masses/:token/parts/:partId',
   rankings: '/rankings',
   members: '/members',
-  // Import Excel : le segment fixe `import` l'emporte sur `:id` de `member`.
+  // Import Excel : le segment fixe `import` l'emporte sur `:uuid` de `member`.
   membersImport: '/members/import',
   membersImportReview: '/members/import/review',
   membersImportReport: '/members/import/:id',
-  // Ajout d'un membre : le segment fixe `new` l'emporte sur `:id` de `member`.
+  // Ajout d'un membre : le segment fixe `new` l'emporte sur `:uuid` de `member`.
   memberNew: '/members/new',
-  // « Gestion des rôles » (admin) : le segment fixe `roles` l'emporte sur `:id`.
+  // « Gestion des rôles » (admin) : le segment fixe `roles` l'emporte sur
+  // `:uuid`.
   memberRoles: '/members/roles',
-  member: '/members/:id',
-  memberEdit: '/members/:id/edit',
+  // `:uuid` est l'UUID du membre (KAN-113) : son numéro ne sert plus dans
+  // aucune adresse.
+  member: '/members/:uuid',
+  memberEdit: '/members/:uuid/edit',
   profile: '/profile',
   // « Modifier ma fiche » d'un compte actif (voir `RequireAuth` dans le routeur).
   profileEdit: '/profile/edit',
@@ -68,10 +71,10 @@ export const paths = {
   // thème, taille du texte des paroles.
   preferences: '/profile/preferences',
   // Choix de l'événement dont on saisit les présences, et création d'un
-  // événement (KAN-12, secrétaire et admin) : ouvert depuis « Présences et
+  // événement (KAN-12, bureau et admin) : ouvert depuis « Présences et
   // Classements ». Sous `rankings`, pour que l'onglet reste actif.
   attendances: '/rankings/attendances',
-  // Saisie des présences d'un événement (KAN-12, secrétaire et admin).
+  // Saisie des présences d'un événement (KAN-12, bureau et admin).
   eventAttendances: '/rankings/attendances/:id',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
@@ -113,8 +116,8 @@ export function getMassLyricsPath(uuid: string, partId: number): string {
 }
 
 // Chemin de la fiche d'un membre (`paths.member` est le motif de la route).
-export function getMemberPath(id: number): string {
-  return `${paths.members}/${id}`;
+export function getMemberPath(uuid: string): string {
+  return `${paths.members}/${uuid}`;
 }
 
 // Chemin du rapport d'un import (`paths.membersImportReport` est le motif).
@@ -123,8 +126,8 @@ export function getMembersImportReportPath(id: number): string {
 }
 
 // Chemin de « Modifier la fiche » d'un membre (`paths.memberEdit` est le motif).
-export function getMemberEditPath(id: number): string {
-  return `${getMemberPath(id)}/edit`;
+export function getMemberEditPath(uuid: string): string {
+  return `${getMemberPath(uuid)}/edit`;
 }
 
 // Chemin de la saisie des présences d'un événement (`paths.eventAttendances`

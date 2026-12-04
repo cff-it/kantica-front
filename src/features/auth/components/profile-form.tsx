@@ -24,7 +24,7 @@ type ProfileFormProps = {
 };
 
 const VOICE_LOCKED_HINT =
-  'Votre voix ne peut être modifiée que par la secrétaire ou un administrateur.';
+  'Votre voix ne peut être modifiée que par le bureau ou un administrateur.';
 
 // Étape 2 de l'inscription : fiche de recensement. Le même formulaire sert à
 // « Modifier ma fiche » : il est pré-rempli avec la fiche déjà enregistrée.

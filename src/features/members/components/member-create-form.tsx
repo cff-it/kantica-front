@@ -36,7 +36,7 @@ export function MemberCreateForm() {
         toast.success(
           `Membre ajouté. Une invitation va être envoyée à ${member.mail}.`,
         );
-        void navigate(getMemberPath(member.id));
+        void navigate(getMemberPath(member.uuid));
       },
       onError: (error) => {
         // Une 422 est posée sous les champs, le premier prend le focus.

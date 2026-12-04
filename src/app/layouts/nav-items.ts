@@ -29,7 +29,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: paths.songs, label: 'Répertoire', icon: BookOpen },
   { to: paths.masses, label: 'Messes', icon: CalendarDays },
-  // « Présences et Classements » : saisie des présences (secrétaire et admin,
+  // « Présences et Classements » : saisie des présences (bureau et admin,
   // KAN-12) et, plus tard, classements. Les sous-écrans des présences sont sous
   // `/rankings`, l'onglet reste donc actif dessus.
   {
@@ -42,7 +42,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: paths.members,
     label: 'Membres',
     icon: Users,
-    roles: ['admin', 'secretaire'],
+    roles: ['admin', 'bureau'],
   },
   { to: paths.profile, label: 'Profil', icon: UserRound, sidebar: false },
 ];

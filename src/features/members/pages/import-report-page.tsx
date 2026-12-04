@@ -7,7 +7,7 @@ import { ImportNotFound } from '../components/import-not-found';
 import { ImportReport } from '../components/import-report';
 import { parseImportId } from '../imports';
 
-// Rapport d'un import (secrétaire, admin), « Voir le rapport » de l'historique :
+// Rapport d'un import (bureau, admin), « Voir le rapport » de l'historique :
 // même présentation que la vérification, en lecture seule. Un identifiant
 // illisible affiche « Import introuvable » sans appel au back.
 export function ImportReportPage() {

@@ -10,8 +10,8 @@ export function useAssignUserRole() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, role }: AssignUserRoleVariables) =>
-      assignUserRole(id, role),
+    mutationFn: ({ uuid, role }: AssignUserRoleVariables) =>
+      assignUserRole(uuid, role),
     // L'échec doit s'afficher tout de suite, même hors ligne.
     networkMode: 'always',
     // Liste des rôles et décomptes, fiche du membre (ligne « Rôle ») et

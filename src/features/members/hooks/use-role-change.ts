@@ -22,7 +22,7 @@ export function useRoleChange() {
     }
 
     assign.mutate(
-      { id: user.id, role },
+      { uuid: user.uuid, role },
       {
         onSuccess: (updated) => {
           toast.success(

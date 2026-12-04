@@ -1,21 +1,24 @@
 import { useParams } from 'react-router';
 
+import { parseUuid } from '@/lib/uuid';
+
 import { MemberEdit } from '../components/member-edit';
 import { MemberLoader } from '../components/member-loader';
 import { MemberNotFound } from '../components/member-not-found';
-import { parseMemberId } from '../utils';
 
-// « Modifier la fiche » d'un membre (secrétaire, admin). `key` repart d'un
+// « Modifier la fiche » d'un membre (bureau, admin). `key` repart d'un
 // formulaire neuf quand on passe d'un membre à un autre.
 export function MemberEditPage() {
-  const memberId = parseMemberId(useParams().id);
+  // UUID du membre (KAN-113) : un ancien numéro ne mène qu'à « Membre
+  // introuvable », sans appel au back.
+  const memberUuid = parseUuid(useParams().uuid);
 
-  if (memberId === undefined) {
+  if (memberUuid === null) {
     return <MemberNotFound />;
   }
 
   return (
-    <MemberLoader key={memberId} id={memberId}>
+    <MemberLoader key={memberUuid} uuid={memberUuid}>
       {(member) => <MemberEdit member={member} />}
     </MemberLoader>
   );

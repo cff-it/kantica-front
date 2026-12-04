@@ -5,6 +5,7 @@ import type { Paginated, Role, UserStatus, Voice } from '@/types';
 // saisie, `contact_mail` est toujours l'email du compte.
 export type MemberListItem = {
   id: number;
+  uuid: string;
   last_name: string;
   first_name: string | null;
   voice_group: string | null;
@@ -77,13 +78,13 @@ export type UpdateMemberInput = {
 
 // Variables de `useAssignMemberVoice` : le groupe de voix seul (S, A, T, B).
 export type AssignMemberVoiceVariables = {
-  id: number;
+  uuid: string;
   voice: Voice;
 };
 
 // Variables de `useUpdateMember`.
 export type UpdateMemberVariables = {
-  id: number;
+  uuid: string;
   input: UpdateMemberInput;
 };
 
@@ -217,6 +218,7 @@ export type MemberImportsPage = Paginated<MemberImportListItem>;
 // `role` est null pour un ancien compte sans rôle.
 export type UserRoleItem = {
   id: number;
+  uuid: string;
   mail: string;
   last_name: string;
   first_name: string | null;
@@ -224,7 +226,7 @@ export type UserRoleItem = {
   role: Role | null;
 };
 
-// Nombre de comptes par rôle, hors recherche (« 1 admin · 1 secrétaire · 5
+// Nombre de comptes par rôle, hors recherche (« 1 admin · 3 au bureau · 5
 // membres »).
 export type RoleCounts = Record<Role, number>;
 
@@ -236,6 +238,6 @@ export type UsersQuery = {
 export type UsersPage = Paginated<UserRoleItem, { role_counts: RoleCounts }>;
 
 export type AssignUserRoleVariables = {
-  id: number;
+  uuid: string;
   role: Role;
 };

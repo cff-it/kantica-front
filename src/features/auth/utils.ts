@@ -21,7 +21,7 @@ export function isInvalidCredentialsError(error: unknown): boolean {
 
 // Reprend `UserPolicy::updateOwnVoice` (kantica-back) : la voix de sa propre
 // fiche est libre tant que le compte est en attente (ou sans fiche), puis
-// réservée aux admins ; la secrétaire passe par la fiche du membre. Pure
+// réservée aux admins ; le bureau passe par la fiche du membre. Pure
 // ergonomie : le back refuse (422) tout changement non autorisé.
 export function canUpdateOwnVoice(user: User): boolean {
   return (

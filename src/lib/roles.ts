@@ -12,8 +12,9 @@ export function hasAnyRole(
 export type RoleOption = {
   role: Role;
   label: string;
-  // Badge du rôle (maquettes 06) : Admin bleu nuit plein, Secrétaire bleu
-  // clair, Membre gris. Classes écrites en entier pour que Tailwind les voie.
+  // Badge du rôle (maquettes 06) : Admin bleu nuit plein, Bureau bleu clair
+  // (ancien « Secrétaire », KAN-113), Membre gris. Classes écrites en entier
+  // pour que Tailwind les voie.
   tone: string;
 };
 
@@ -25,9 +26,9 @@ export const ROLE_OPTIONS: readonly RoleOption[] = [
     tone: 'bg-role-admin text-role-admin-foreground',
   },
   {
-    role: 'secretaire',
-    label: 'Secrétaire',
-    tone: 'bg-role-secretary text-role-secretary-foreground',
+    role: 'bureau',
+    label: 'Bureau',
+    tone: 'bg-role-bureau text-role-bureau-foreground',
   },
   {
     role: 'membre',

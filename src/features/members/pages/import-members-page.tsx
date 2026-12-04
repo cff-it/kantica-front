@@ -5,7 +5,7 @@ import { ImportBackLink } from '../components/import-back-link';
 import { ImportHistory } from '../components/import-history';
 import { ImportMembersForm } from '../components/import-members-form';
 
-// Importer des membres (secrétaire, admin), maquette 08-Import-membres-Excel :
+// Importer des membres (bureau, admin), maquette 08-Import-membres-Excel :
 // les deux étapes (modèle, fichier), puis l'historique des imports. Le bas de
 // page garde du vide sous `lg` pour la barre d'actions fixe.
 export function ImportMembersPage() {

@@ -61,7 +61,7 @@ function MembersRows({ members }: MembersListProps) {
       {members.map((member) => (
         <li key={member.id}>
           <Link
-            to={getMemberPath(member.id)}
+            to={getMemberPath(member.uuid)}
             className="flex items-center gap-4 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <InitialsAvatar person={member} />
@@ -123,7 +123,7 @@ function MembersTable({ members }: MembersListProps) {
                 <div className="flex items-center gap-4">
                   <InitialsAvatar person={member} className="size-9 text-xs" />
                   <Link
-                    to={getMemberPath(member.id)}
+                    to={getMemberPath(member.uuid)}
                     className="outline-none after:absolute after:inset-0"
                   >
                     <MemberName member={member} />

@@ -16,7 +16,7 @@ import {
 // « Bientôt ». Réglages : « Modifier ma fiche » (fiche de choriste, retour au
 // Profil) et « Préférences » (KAN-103), puis « Mode sombre ». « Gestion des rôles »,
 // fonction d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
-// « Saisir les présences », fonction de la secrétaire et de l'admin, est dans
+// « Saisir les présences », fonction du bureau et de l'admin, est dans
 // « Présences et Classements » (onglet Classements) et non dans Présence.
 // « Se déconnecter » : en haut à droite dès `lg`, en bas de l'écran en dessous.
 export function ProfilePage() {

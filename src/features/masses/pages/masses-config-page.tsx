@@ -8,7 +8,7 @@ import { MassStructureForm } from '../components/mass-structure-form';
 import { MassStructureLoader } from '../components/mass-structure-loader';
 import { MassTimeSetting } from '../components/mass-time-setting';
 
-// « Réglages des messes » (KAN-107, admin et secrétaire), ouvert par
+// « Réglages des messes » (KAN-107, admin et bureau), ouvert par
 // « Réglages » de la liste des messes : l'heure habituelle des messes
 // (KAN-106), le calendrier des lectures du jour (KAN-109), puis la structure
 // des messes de la chorale.

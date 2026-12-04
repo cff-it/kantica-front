@@ -48,12 +48,6 @@ export function getExportScopeLabel(
   return `${count} ${count > 1 ? 'choristes' : 'choriste'} · ${scope}`;
 }
 
-// Identifiant de la route `/members/:id` : entier positif écrit en chiffres,
-// sinon `undefined` (la page affiche « Membre introuvable » sans requête).
-export function parseMemberId(value: string | undefined): number | undefined {
-  return value && /^[1-9]\d*$/.test(value) ? Number(value) : undefined;
-}
-
 // Prénom et nom affichés : la fiche (prénoms joints) prime sur le compte.
 export function getMemberName(member: User): {
   first_name: string | null;
@@ -65,14 +59,15 @@ export function getMemberName(member: User): {
   };
 }
 
-// Sous-titre de « Gestion des rôles » : « 1 admin · 1 secrétaire · 5 membres ».
+// Sous-titre de « Gestion des rôles » : « 1 admin · 3 au bureau · 5 membres »
+// (« bureau » ne se met pas au pluriel : ce sont des personnes du bureau).
 export function getRoleCountsLabel(counts: RoleCounts): string {
   const plural = (count: number, word: string) =>
     `${count} ${word}${count > 1 ? 's' : ''}`;
 
   return [
     plural(counts.admin, 'admin'),
-    plural(counts.secretaire, 'secrétaire'),
+    `${counts.bureau} au bureau`,
     plural(counts.membre, 'membre'),
   ].join(' · ');
 }
