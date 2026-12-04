@@ -1,9 +1,14 @@
 import type { MembersQuery, UsersQuery } from './types';
 
+// `voiceTypes` : types de voix de chaque pupitre (KAN-116, `GET
+// /api/voice-types`), sous `all` : une fiche enregistrée recharge aussi le
+// nombre de membres de chaque type, et un type renommé ou supprimé recharge les
+// fiches et la liste qui l'affichent.
 export const memberKeys = {
   all: ['members'] as const,
   list: (params: MembersQuery) => [...memberKeys.all, 'list', params] as const,
   detail: (uuid: string) => [...memberKeys.all, 'detail', uuid] as const,
+  voiceTypes: () => [...memberKeys.all, 'voice-types'] as const,
 };
 
 // Imports Excel : historique (`lists` regroupe toutes les pages) et rapport

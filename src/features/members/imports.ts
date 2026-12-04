@@ -9,7 +9,7 @@ export const IMPORT_FILE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMPORT_COLUMNS = [
   'Nom',
   'Prénom',
-  'Voix (S, A, T ou B)',
+  'Pupitre (S, A, T ou B)',
   'Téléphone',
   'Email',
 ] as const;

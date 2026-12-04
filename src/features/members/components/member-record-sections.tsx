@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 
 import { ChoiceChips } from '@/components/common/choice-chips';
 import { DateField } from '@/components/common/date-field';
@@ -10,6 +10,7 @@ import { VoicePicker } from '@/components/common/voice-picker';
 
 import { useRecordForm } from '../hooks/use-record-form';
 import { MemberFormSection } from './member-form-section';
+import { VoiceTypeSelect } from './voice-type-select';
 
 // Cartes du formulaire « Modifier la fiche » (maquette
 // 11-Modification-fiche-membre), dans l'ordre de la maquette mobile. Sur web,
@@ -166,12 +167,17 @@ export function ContactSection({ emailField }: ContactSectionProps) {
   );
 }
 
+// Carte Chorale : le pupitre, puis le type de voix dans ce pupitre (KAN-116,
+// facultatif), remis à zéro quand le pupitre change (un type n'appartient qu'à
+// son pupitre, le back le refuserait).
 export function ChoirSection() {
   const {
     control,
     register,
-    formState: { errors },
+    setValue,
+    formState: { defaultValues, errors },
   } = useRecordForm();
+  const voiceGroup = useWatch({ control, name: 'voice_group' });
 
   return (
     <MemberFormSection title="Chorale">
@@ -182,11 +188,34 @@ export function ChoirSection() {
           <VoicePicker
             name={field.name}
             value={field.value}
-            onChange={field.onChange}
+            onChange={(voice) => {
+              if (voice !== field.value) {
+                setValue('voice', null, { shouldDirty: true });
+              }
+
+              field.onChange(voice);
+            }}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
             required
             compact
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="voice"
+        render={({ field, fieldState }) => (
+          <VoiceTypeSelect
+            name={field.name}
+            ref={field.ref}
+            voiceGroup={voiceGroup}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+            savedVoiceGroup={defaultValues?.voice_group}
+            savedValue={defaultValues?.voice}
           />
         )}
       />

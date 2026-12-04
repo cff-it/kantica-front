@@ -51,8 +51,8 @@ src/
 │   │   ├── types.ts          # Types de la feature
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63) ;
-│   │                         # « Commissions et droits » (KAN-114) ; choix de membres (`MembersPicker`, exporté pour
-│   │                         # les animateurs d'une messe)
+│   │                         # « Commissions et droits » (KAN-114) ; « Types de voix » (KAN-116) ; choix de membres
+│   │                         # (`MembersPicker`, exporté pour les animateurs d'une messe)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion) ; « Préférences » et préférences du
 │   │                         # compte (KAN-103) : informations de la liste du répertoire, thème, taille du texte
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
@@ -74,7 +74,7 @@ src/
 │   └── common/               # Composants partagés : PageHeader, RoleGuard, RightGuard (KAN-114), ComingSoon, Toaster,
 │                             # FormField, PasswordField (FormField + œil afficher/masquer, à utiliser pour tout
 │                             # mot de passe), ActionButton (enveloppes de shadcn), AuthPanel, AuthHeading,
-│                             # BrandMark, Watermark, ThemeToggle, VoiceBadge, VoicePicker (choix de la voix :
+│                             # BrandMark, Watermark, ThemeToggle, VoiceBadge, VoicePicker (choix du pupitre :
 │                             # `layout` « form » ou « sheet »), SheetDialogContent (modale : feuille en bas
 │                             # sur mobile, fenêtre centrée dès `md`), FieldLabel (libellé avec astérisque ou
 │                             # « (facultatif) »), FormTextarea, ChoiceChips (choix multiple en pastilles),
@@ -109,7 +109,7 @@ src/
 │   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des huit droits), toggleRight() :
 │                             # guards, navigation et actions selon les droits du compte (KAN-114)
 │   ├── names.ts              # getFullName(), getInitials() : prénom, nom et avatars
-│   ├── voices.ts             # Les 4 voix : libellés et classes de couleur
+│   ├── voices.ts             # Les 4 pupitres (S, A, T, B) : libellés et classes de couleur
 │   ├── dates.ts              # Dates de la fiche : lecture de la saisie (jj/mm/aaaa, mm/aaaa, aaaa) et écriture du choix du sélecteur
 │   ├── phone.ts              # Téléphones : liste des pays et drapeaux, saisie vers E.164, validation, affichage international
 │   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (members et auth)
@@ -332,14 +332,14 @@ chemin n'est écrit en dur ailleurs.
   après l'enregistrement, retour sur `/pending-account` avec la fiche rechargée (`useUpdateOwnProfile`
   invalide `me` avant la navigation).
 - L'email de contact est l'email du compte : le back ne l'accepte pas en saisie, il est en lecture seule.
-- **Voix réservée après validation** : `canUpdateOwnVoice(user)` (`features/auth/utils.ts`) reprend
-  `UserPolicy::updateOwnVoice` du back : voix libre si le compte est en attente, sans fiche ou admin, réservée
-  sinon (le bureau passe par la fiche du membre). Voix réservée : `VoicePicker` est en lecture seule
-  (`disabled`, avec un texte d'aide), `createProfileSchema(false)` ne l'exige plus et la requête **n'envoie pas
-  `voice_group`**. Le renvoyer sans la voix précise donnerait un 422 (« Votre voix ne peut être modifiée que
-  par un administrateur »), car le back compare aussi `voice`.
-- **Voix précise (`voice`, ex. « A2 »)** : le formulaire ne la saisit pas. `getVoiceToKeep` la renvoie tant que le
-  groupe ne change pas ; sans cela, enregistrer la fiche l'efface côté back.
+- **Pupitre réservé après validation** (la « voix » d'avant KAN-116) : `canUpdateOwnVoice(user)`
+  (`features/auth/utils.ts`) reprend `UserPolicy::updateOwnVoice` du back : pupitre libre si le compte est en attente,
+  sans fiche ou admin, réservé sinon (le bureau passe par la fiche du membre). Pupitre réservé : `VoicePicker` est en
+  lecture seule (`disabled`, avec l'aide « Votre pupitre ne peut être modifié que par le bureau ou un
+  administrateur. »), `createProfileSchema(false)` ne l'exige plus et la requête **n'envoie pas `voice_group`**.
+- **Type de voix (`voice`)** : le membre ne le saisit pas (KAN-116, voir « Pupitres et types de voix »). La requête ne
+  l'envoie plus : le back l'ignorerait, et garde le type tant que le pupitre ne change pas. `getVoiceToKeep`, qui
+  renvoyait l'ancienne voix précise (« A2 ») pour que le back ne l'efface pas, a été retiré.
 - **« Modifier ma fiche » d'un compte validé** : route `/profile/edit` (`paths.profileEdit`, `EditProfilePage`),
   sous `RequireAuth` et `AppLayout` (barre d'onglets, « Profil » en surbrillance). Même formulaire, sans le suivi
   d'étapes, avec une flèche de retour. `ProfileForm` reçoit `returnTo` : l'écran d'origine est lu dans
@@ -678,8 +678,8 @@ facultatif et unique). Les boutons du formulaire disent « Ajouter un couplet »
   (`isPageOutOfRange`), au lieu d'un faux « Aucun membre ». **Vérifié contre le vrai back** (25 comptes temporaires,
   supprimés en base pendant la lecture de la page 1, puis « Suivant ») à 1440 px en clair : retour en page 1.
 - Deux mises en page, une seule montée à la fois (`useMediaQuery(LG_MEDIA_QUERY)` dans `MembersList`) :
-  lignes empilées sous `lg`, tableau dès `lg` (Nom, Voix, Téléphone, Email, Statut, maquette
-  `web/05-Liste-membres`). Chaque ligne est un lien vers la fiche (`getMemberPath(uuid)` de `lib/paths.ts`,
+  lignes empilées sous `lg`, tableau dès `lg` (Nom, Pupitre, « Voix » avant KAN-116, Téléphone, Email, Statut,
+  maquette `web/05-Liste-membres`). Chaque ligne est un lien vers la fiche (`getMemberPath(uuid)` de `lib/paths.ts`,
   motif `paths.member`) avec son chevron de fin de ligne, décoratif ; en web le lien est sur le nom et
   couvre toute la ligne. La route `/members/:uuid` ouvre la fiche membre (voir « Fiche membre »).
 - **Téléphone et Email** : `MemberListItemResource` renvoie `phone` (null sans fiche saisie) et `contact_mail`
@@ -717,7 +717,8 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   /api/members/{uuid}/validate`. La réponse est une `UserResource` **sans `profile` ni prénoms** : on invalide
   `memberKeys.all` au lieu de `setQueryData`, sinon la fiche perdrait ses coordonnées. Bouton « Valider »
   sous `lg`, « Valider le compte » dès `lg` (un seul bouton, `aria-label` fixe).
-- **Attribution de la voix** (KAN-15 / KAN-64, `ChangeVoiceDialog`, lien « Changer », maquettes
+- **Attribution de la voix** (depuis KAN-116, feuille « Attribuer le pupitre » avec le type de voix : voir « Pupitres
+  et types de voix » ; ce qui suit décrit KAN-15 / KAN-64) (`ChangeVoiceDialog`, lien « Changer », maquettes
   `03-Repertoire-et-voix/{mobile,web}/*-Attribution-voix`) : feuille en bas sur mobile, fenêtre centrée dès `md`
   (`SheetDialogContent`). Route dédiée `PUT /api/members/{uuid}/voice` avec `{ voice: 'S' | 'A' | 'T' | 'B' }`
   (KAN-34 côté back, `assignMemberVoice`, `useAssignMemberVoice`) : seule la voix est envoyée, la fiche n'a pas
@@ -776,7 +777,8 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   déroulantes natives, `dark:scheme-dark` pour le thème sombre). Radix ne rend le focus qu'à un `DialogTrigger` :
   `DateField` passe `onCloseFocus` pour le rendre au champ.
   À l'ouverture, les dates de l'API (`1998-03-12`, `1998-05`, `2008`) sont converties en saisie
-  (`toDisplayDate`). Un champ facultatif vide part en `null`. La clé `voice` n'est **jamais** envoyée. Le
+  (`toDisplayDate`). Un champ facultatif vide part en `null`. La clé `voice` porte le type de voix (KAN-116, `null`
+  sans type) ; avant KAN-116, elle n'était jamais envoyée. Le
   matricule est facultatif (le back l'accepte vide : « à laisser vide si vous résidez à l'étranger »), malgré
   l'astérisque de la maquette. Le contact d'urgence se choisit en pastilles (`ChoiceChips`, au moins un lien) :
   Parents, Famille, Tuteur/Tutrice, Ami(e) proche, plus les liens déjà dans la fiche (`getRelationshipOptions`).
@@ -864,8 +866,8 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
   `ContactSection` reçoit le champ email en `emailField` : lecture seule à la modification, saisi à l'ajout (avec
   l'indice « Le mot de passe de connexion est envoyé à cette adresse. Elle ne pourra plus être modifiée. »).
   `createMemberSchema` est `memberRecordSchema` plus `mail` (`trim`, email valide, 255 au plus) ;
-  `getNewMemberDefaults()` donne la fiche vide (voix à choisir) et `toCreateMemberInput()` le corps du POST
-  (sans `voice`).
+  `getNewMemberDefaults()` donne la fiche vide (pupitre à choisir) et `toCreateMemberInput()` le corps du POST
+  (avec `voice`, le type de voix, depuis KAN-116).
 - **Typage** : les deux formulaires (`MemberCreateForm`, `MemberProfileForm`) s'enveloppent dans un `FormProvider`
   et les cartes (`member-record-sections.tsx`, `MemberRecordFields`) lisent le formulaire par `useRecordForm()`
   (`hooks/use-record-form.ts`, un `useFormContext<MemberRecordInput>()`) : plus de prop `form`, plus de cast. Un
@@ -1379,6 +1381,94 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone.
+
+## Pupitres et types de voix (KAN-116, lot 7)
+
+Décisions du cadrage du lot 7 (4 décembre 2026) : à l'écran, **« pupitre »** remplace « voix » pour S, A, T, B ; la fiche
+d'un membre peut porter, dans son pupitre, un **type de voix**, choisi dans une liste propre à chaque pupitre, que l'admin
+complète et corrige. Listes de départ (posées par le back) : Soprano et Ténor, Léger, Lyrique, Dramatique ; Alto,
+Mezzo-soprano, Alto, Contralto ; Basse, Baryton, Basse chantante, Basse profonde ; les anciennes voix précises (S1, A2…)
+qu'une fiche porte restent des types. Le type est saisi par qui gère les membres, jamais par le membre lui-même. Aucune
+maquette : écran des listes fait d'après le besoin, sur le modèle de « Commissions et droits ».
+
+- **Back** :
+  - `GET /api/voice-types` (droit « gérer les membres ») : les quatre pupitres dans l'ordre S, A, T, B,
+    `{voice_group, types: [{id, name, members_count}]}`, les types dans l'ordre de la liste ;
+  - `POST /api/voice-types` (`{voice_group, name}`), `PUT /api/voice-types/{id}` (`{name}`) et
+    `DELETE /api/voice-types/{id}` : admin seul (403 sinon) ; nom de 50 caractères au plus, unique dans son pupitre sans
+    casse ni accents (422 « Ce type de voix existe déjà dans ce pupitre. ») ;
+  - `PUT /api/members/{uuid}/voice` reçoit `type` (nom du type, `null` pour le retirer ; sans la clé, le type reste si le
+    pupitre ne change pas) ; `PUT /api/members/{uuid}` et `POST /api/members` portent le type dans `voice` ;
+    `PUT /api/me/profile` l'ignore ;
+  - réponses inchangées : `voice_group` (pupitre) et `voice` (type, ou `null`) dans la fiche et la liste.
+- **Code** : les noms restent (`Voice`, `voice_group`, `voice`, `VoicePicker`, `VoiceBadge`, `lib/voices.ts`), seuls les
+  textes changent, comme pour le vocabulaire du répertoire (KAN-94). Types `VoiceType`, `VoiceGroupTypes`,
+  `VoiceTypeInput`, `SaveVoiceTypeVariables` (`features/members/types.ts`) ; API `get-voice-types.ts`,
+  `create-voice-type.ts`, `update-voice-type.ts`, `delete-voice-type.ts` ; hooks `useVoiceTypes`
+  (`memberKeys.voiceTypes()`, sous `memberKeys.all` : une écriture sur une fiche recharge les effectifs),
+  `useSaveVoiceType` et `useDeleteVoiceType` (ils invalident `memberKeys.all` : fiches et liste suivent un renommage ou
+  une suppression).
+- **Écran « Types de voix »** (`/members/voice-types`, `paths.memberVoiceTypes`, `VoiceTypesPage`, `RequireRole` admin ;
+  bouton `MemberVoiceTypesLink` après « Commissions et droits » dans l'en-tête de la liste des membres) :
+  - une carte par pupitre, sur deux colonnes dès `lg` (`VoiceGroupTypesCard` : pastille, nom, « 5 types » ; chaque type
+    avec « 6 membres », « Renommer » et « Supprimer », icône seule sous `sm` ; puis « Ajouter un type ») ;
+  - fenêtre `VoiceTypeFormDialog` (« Nouveau type de voix » ou « Renommer le type de voix », nom seul,
+    `voiceTypeSchema`) : le doublon revient du back en 422 sous le champ ; 404 et 403 en notification, fenêtre fermée ;
+  - fenêtre `DeleteVoiceTypeDialog` (« Supprimer « Léger » ? Pupitre Soprano. 2 membres le perdront ; leur pupitre
+    reste. ») ;
+  - pendant un envoi, une fenêtre ne se ferme pas ; le focus revient au bouton qui l'a ouverte (`useReturnFocus`), ou,
+    après une suppression, à « Ajouter un type » de la carte ;
+  - chargement ; échec avec « Réessayer », ou, pour un 403, « Vous n'avez pas le droit de voir les types de voix. ».
+- **Fiche d'un membre** : carte Identité, ligne « Pupitre » (avec « Changer ») puis ligne « Type de voix » (« - » sans
+  type). La feuille « Attribuer le pupitre » (`ChangeVoiceDialog`) ajoute « Type de voix (facultatif) »
+  (`VoiceTypeSelect`) : « Non précisé » puis les types du pupitre choisi ; changer de pupitre remet le type à « Non
+  précisé ». Envoi `{ voice, type }` ; rien de changé : fermeture sans requête. Notifications « Pupitre modifié. » ou
+  « Type de voix modifié. ».
+- **Formulaire de la fiche** (modification et ajout) : carte Chorale, « Type de voix (facultatif) » sous le pupitre
+  (`Controller` de `voice`), remis à « Non précisé » quand le pupitre change (`useWatch` du pupitre) ; `voice` part
+  toujours dans le corps, `null` sans type.
+- **`VoiceTypeSelect`** (`features/members/components/`) : liste native ; sans pupitre, « Choisissez d'abord le
+  pupitre » (désactivée) ; pendant le chargement, « Chargement… » ; échec : message et « Réessayer ». Un type que la
+  liste rechargée ne contient plus (retiré par l'admin pendant la saisie) est retiré du choix, avec la phrase « Le type de
+  voix « X » vient d'être retiré de la liste : choisissez-en un autre ou laissez « Non précisé ». » : sinon le back
+  refuserait l'enregistrement (422).
+- **Liste des membres** : colonne « Pupitre » du tableau et lignes mobiles : badge, puis le type en gris (16 px). Dans le
+  tableau, badge et type restent sur une ligne (la colonne s'élargit) ; filtre « Filtrer par pupitre » pour les lecteurs
+  d'écran.
+- **« Modifier ma fiche »** (`ProfileForm` de `auth`) : n'envoie plus `voice` (voir « Comptes « en attente » ») ; aide
+  du pupitre réservé : « Votre pupitre ne peut être modifié que par le bureau ou un administrateur. ».
+- **Textes renommés** : légende « Pupitre » de `VoicePicker`, « Choisissez le pupitre » (schémas), saisie des présences
+  (« Pupitre non renseigné »), import (« Pupitre (S, A, T ou B) », colonne « Pupitre »), export (« pupitre Ténor »,
+  « tous les pupitres »), droits (« pupitres »). `getMembersCountLabel` (« 2 membres ») passe de `rights.ts` à `utils.ts`
+  des membres : commissions et types de voix s'en servent.
+- **Hors ticket**, relevé pendant la vérification :
+  - carte Contacts d'une fiche : la valeur se coupe n'importe où (`wrap-anywhere` au lieu de `break-words`). Un email de
+    40 caractères élargissait toute la fiche à 390 px (14 px de défilement horizontal), défaut antérieur à KAN-116 ;
+  - liste des membres : le badge « En attente » ne se coupe plus sur deux lignes, et les boutons de l'en-tête passent à la
+    ligne dès `sm` (les six de l'admin débordaient de 47 px dans la marge à 1440 px).
+- **Vérifié contre le vrai back** (branches `feature/kan-116-pupitres-types-de-voix`, base de dev migrée ; comptes admin
+  et bureau par jetons de test, supprimés ensuite ; type d'essai supprimé, types d'origine rendus aux deux fiches
+  touchées) :
+  - admin à 1440 px en sombre :
+    - liste : bouton « Types de voix », colonne « Pupitre » avec les types ;
+    - « Types de voix » : « lyrique » refusé sous le champ (422, focus), ajout (« Type de voix ajouté. », focus rendu),
+      renommage, suppression d'un type porté par deux fiches (« 2 membres le perdront ; leur pupitre reste. », focus sur
+      « Ajouter un type ») ;
+    - fiche : « Pupitre » et « Type de voix » ; feuille « Attribuer le pupitre » (type changé, `PUT …/voice` 200, « Type
+      de voix modifié. » ; Alto choisi : type remis à « Non précisé » et types d'Alto proposés) ;
+    - formulaire : type remis à zéro au changement de pupitre, PUT 200 avec `voice` ; type supprimé dans un autre onglet
+      pendant la saisie : choix vidé et phrase affichée, enregistrement réussi avec un autre type ;
+    - « Modifier ma fiche » : PUT sans `voice` ;
+  - admin à 390 px en sombre : « Types de voix » (boutons à icône de 46 × 44 px, feuille du bas, focus rendu), fiche et
+    feuille « Attribuer le pupitre » ;
+  - bureau à 390 px en clair : liste sans « Types de voix », types dans les lignes ; `/members/voice-types` renvoie au
+    répertoire ; feuille « Attribuer le pupitre » avec les types ; « Modifier ma fiche » : pupitre en lecture seule avec
+    la nouvelle aide. À 1440 px en clair : en-tête et tableau ;
+  - « Types de voix » à 1440 px en clair (thème changé dans la page seulement) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un ajout de membre réel avec un type, l'export et l'import (textes du
+  back, vérifiés côté back), un lecteur d'écran réel, un vrai téléphone.
 
 ## Répertoire
 

@@ -9,7 +9,7 @@ type RowsProps = {
   rows: ImportRow[];
 };
 
-// Mise en page mobile : le nom, puis la voix à droite.
+// Mise en page mobile : le nom, puis le pupitre à droite.
 function RowsList({ rows }: RowsProps) {
   return (
     <ul className="divide-y">
@@ -28,7 +28,7 @@ function RowsList({ rows }: RowsProps) {
   );
 }
 
-// Mise en page web (maquette 09) : colonnes Nom, Voix et Email.
+// Mise en page web (maquette 09) : colonnes Nom, Pupitre et Email.
 function RowsTable({ rows }: RowsProps) {
   return (
     <div className="overflow-x-auto">
@@ -39,7 +39,7 @@ function RowsTable({ rows }: RowsProps) {
               Nom
             </th>
             <th scope="col" className="px-5 py-4">
-              Voix
+              Pupitre
             </th>
             <th scope="col" className="px-5 py-4">
               Email

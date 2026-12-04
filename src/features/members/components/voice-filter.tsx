@@ -35,7 +35,7 @@ function FilterChip({ active, onClick, children }: FilterChipProps) {
 type VoiceFilterProps = {
   value: Voice | undefined;
   onChange: (value: Voice | undefined) => void;
-  // Effectif par groupe de voix (`meta.voice_counts`), absent tant que la liste
+  // Effectif par pupitre (`meta.voice_counts`), absent tant que la liste
   // n'est pas chargée.
   counts: VoiceCount[] | undefined;
 };
@@ -46,7 +46,7 @@ export function VoiceFilter({ value, onChange, counts }: VoiceFilterProps) {
   return (
     <div
       role="group"
-      aria-label="Filtrer par voix"
+      aria-label="Filtrer par pupitre"
       className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
     >
       <FilterChip active={value === undefined} onClick={() => onChange(undefined)}>

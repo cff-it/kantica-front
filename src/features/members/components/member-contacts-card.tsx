@@ -39,6 +39,9 @@ type ContactRowProps = {
   icon?: LucideIcon;
 };
 
+// La valeur se coupe n'importe où (`wrap-anywhere`) : avec `break-words`, un
+// long email gardait sa largeur minimale et élargissait toute la fiche à
+// 390 px (14 px de défilement horizontal pour une adresse de 40 caractères).
 function ContactRow({ label, value, copy, icon: Icon }: ContactRowProps) {
   const copyable = Boolean(copy && value);
 
@@ -51,13 +54,13 @@ function ContactRow({ label, value, copy, icon: Icon }: ContactRowProps) {
     >
       <div className="min-w-0">
         <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className="text-base font-medium break-words whitespace-pre-line">
+        <dd className="text-base font-medium whitespace-pre-line wrap-anywhere">
           {copy && value ? (
             <button
               type="button"
               aria-label={copy.label}
               onClick={() => void copyWithToast(copy)}
-              className="cursor-pointer text-left break-words whitespace-pre-line outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
+              className="cursor-pointer text-left whitespace-pre-line wrap-anywhere outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
             >
               {value}
             </button>

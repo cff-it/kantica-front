@@ -52,7 +52,7 @@ export const RIGHT_OPTIONS: readonly RightOption[] = [
   {
     right: 'manage_members',
     label: 'Gérer les membres',
-    description: 'Liste et fiches, ajout, voix, validation, export et import.',
+    description: 'Liste et fiches, ajout, pupitres, validation, export et import.',
   },
   {
     right: 'manage_events',

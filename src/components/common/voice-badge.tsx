@@ -2,12 +2,12 @@ import { cn } from '@/lib/utils';
 import { findVoice } from '@/lib/voices';
 
 type VoiceProps = {
-  // Groupe de voix tel que renvoyé par l'API (« S », « A », « T », « B »).
+  // Pupitre tel que renvoyé par l'API (« S », « A », « T », « B »).
   voice: string | null | undefined;
   className?: string;
 };
 
-// Pastille ronde avec la lettre de la voix (tuiles de choix).
+// Pastille ronde avec la lettre du pupitre (tuiles de choix).
 export function VoiceDot({ voice, className }: VoiceProps) {
   const option = findVoice(voice);
 
@@ -30,7 +30,7 @@ export function VoiceDot({ voice, className }: VoiceProps) {
   );
 }
 
-// Badge « lettre + nom de la voix » (fiche du choriste, liste des membres).
+// Badge « lettre + nom du pupitre » (fiche du choriste, liste des membres).
 export function VoiceBadge({ voice, className }: VoiceProps) {
   const option = findVoice(voice);
 

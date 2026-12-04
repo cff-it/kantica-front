@@ -7,6 +7,7 @@ import { ExportMembersDialog } from '../components/export-members-dialog';
 import { ImportMembersLink } from '../components/import-members-link';
 import { MemberCommissionsLink } from '../components/member-commissions-link';
 import { MemberRolesLink } from '../components/member-roles-link';
+import { MemberVoiceTypesLink } from '../components/member-voice-types-link';
 import { MembersResults } from '../components/members-results';
 import { VoiceFilter } from '../components/voice-filter';
 import { useMembers } from '../hooks/use-members';
@@ -14,9 +15,11 @@ import { useMembersFilters } from '../hooks/use-members-filters';
 import { getExportCount, getRegisteredLabel } from '../utils';
 
 // Liste des membres (droit « gérer les membres », KAN-114), maquette
-// 05-Liste-membres. L'export reprend le filtre de voix actif, mais pas la
-// recherche (le back n'exporte que par voix). « Gestion des rôles » et
-// « Commissions et droits » : admin seulement.
+// 05-Liste-membres. L'export reprend le filtre de pupitre actif, mais pas la
+// recherche (le back n'exporte que par pupitre). « Gestion des rôles »,
+// « Commissions et droits » et « Types de voix » (KAN-116) : admin seulement.
+// Dès `sm`, les boutons passent à la ligne : les six de l'admin ne tiennent
+// pas sur une rangée, même à 1440 px.
 export function MembersListPage() {
   const filters = useMembersFilters();
   const members = useMembers(filters.query);
@@ -29,7 +32,7 @@ export function MembersListPage() {
         title="Membres"
         description={meta ? getRegisteredLabel(meta.registered_count) : undefined}
         actions={
-          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
+          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             <AddMemberLink className="col-span-2 sm:col-span-1" />
             <ImportMembersLink />
             <ExportMembersDialog
@@ -38,6 +41,7 @@ export function MembersListPage() {
             />
             <MemberRolesLink className="col-span-2 sm:col-span-1" />
             <MemberCommissionsLink className="col-span-2 sm:col-span-1" />
+            <MemberVoiceTypesLink className="col-span-2 sm:col-span-1" />
           </div>
         }
       />

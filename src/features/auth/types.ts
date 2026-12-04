@@ -14,9 +14,7 @@ export type RegisterResponse = {
   user: User;
 };
 
-// Corps de PUT /me/profile (UpdateOwnProfileRequest). `voice` est la voix
-// précise (S1, A2...) : le formulaire ne la saisit pas, il renvoie celle de la
-// fiche pour ne pas l'effacer (voir `getVoiceToKeep`).
-export type UpdateOwnProfileInput = ProfileInput & {
-  voice?: string;
-};
+// Corps de PUT /me/profile (UpdateOwnProfileRequest). Sans type de voix
+// (KAN-116) : le back garde celui de la fiche tant que le pupitre ne change
+// pas, et l'efface avec l'ancien pupitre.
+export type UpdateOwnProfileInput = ProfileInput;

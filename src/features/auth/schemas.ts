@@ -39,16 +39,16 @@ export const registerSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
-// Valeurs de l'enum VoicePart du back.
+// Pupitre : valeurs de l'enum VoicePart du back.
 const voiceGroupSchema = z.enum(['S', 'A', 'T', 'B'], {
-  error: 'Choisissez votre voix',
+  error: 'Choisissez votre pupitre',
 });
 
-// UpdateOwnProfileRequest. La voix précise (S1, S2...) est facultative côté
-// back et absente de la maquette : seul le groupe de voix est saisi.
-// Le groupe de voix n'est obligatoire que si le membre peut encore le modifier
-// (`canUpdateOwnVoice`) : une fois la voix réservée, le formulaire ne la saisit
-// plus et la requête ne l'envoie pas.
+// UpdateOwnProfileRequest : nom, prénom, pupitre et téléphone. Le type de voix
+// (KAN-116) n'est pas saisi par le membre lui-même : qui gère les membres le
+// choisit sur sa fiche. Le pupitre n'est obligatoire que si le membre peut
+// encore le modifier (`canUpdateOwnVoice`) : une fois le pupitre réservé, le
+// formulaire ne le saisit plus et la requête ne l'envoie pas.
 export function createProfileSchema(voiceEditable: boolean) {
   return z.object({
     last_name: z.string().trim().min(1, 'Nom requis').max(100, 'Nom trop long'),

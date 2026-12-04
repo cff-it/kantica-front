@@ -27,6 +27,7 @@ import {
   MemberDetailPage,
   MemberEditPage,
   CommissionsPage,
+  VoiceTypesPage,
   MembersListPage,
   RolesPage,
 } from '@/features/members';
@@ -296,9 +297,10 @@ const routes: RouteObject[] = [
                 handle: { title: 'Membres' },
               },
               {
-                // « Gestion des rôles » (KAN-8) et « Commissions et droits »
-                // (KAN-114) : admin seulement, ouverts depuis la liste des
-                // membres. Avant `paths.member` (`:uuid`).
+                // « Gestion des rôles » (KAN-8), « Commissions et droits »
+                // (KAN-114) et « Types de voix » (KAN-116) : admin seulement,
+                // ouverts depuis la liste des membres. Avant `paths.member`
+                // (`:uuid`).
                 element: <RequireRole roles={['admin']} />,
                 children: [
                   {
@@ -310,6 +312,11 @@ const routes: RouteObject[] = [
                     path: paths.memberCommissions,
                     element: <CommissionsPage />,
                     handle: { title: 'Commissions et droits' },
+                  },
+                  {
+                    path: paths.memberVoiceTypes,
+                    element: <VoiceTypesPage />,
+                    handle: { title: 'Types de voix' },
                   },
                 ],
               },
