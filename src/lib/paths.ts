@@ -4,7 +4,11 @@ import type { User } from '@/types';
 // Les chemins sont en anglais, comme les noms de features.
 export const paths = {
   login: '/login',
+  // Mot de passe oublié (KAN-85) : demande du lien, puis écran « Nouveau mot
+  // de passe », ouvert par le lien du mail (`?token=…&mail=…`, adresse écrite
+  // par le back : `ResetPasswordNotification`).
   forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
   register: '/register',
   registerProfile: '/register/profile',
   pendingAccount: '/pending-account',

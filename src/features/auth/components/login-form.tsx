@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { Link } from 'react-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { Link, useLocation } from 'react-router';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
@@ -11,7 +11,7 @@ import { paths } from '@/lib/paths';
 
 import { useLogin } from '../hooks/use-login';
 import { loginSchema, type LoginInput } from '../schemas';
-import { isInvalidCredentialsError } from '../utils';
+import { isInvalidCredentialsError, readStateMail } from '../utils';
 
 // Message unique : identique pour un email inconnu et un mauvais mot de passe.
 const INVALID_CREDENTIALS_MESSAGE = 'Adresse email ou mot de passe incorrect.';
@@ -19,12 +19,17 @@ const INVALID_CREDENTIALS_MESSAGE = 'Adresse email ou mot de passe incorrect.';
 // Formulaire de connexion (maquette 01-Connexion). Une fois connecté, les
 // guards renvoient l'utilisateur vers sa destination selon son statut : accueil,
 // page demandée avant la connexion, ou parcours d'un compte en attente.
+// L'adresse passe d'un écran à l'autre du mot de passe oublié (KAN-85) par
+// l'état de la navigation : reçue en arrivant, transmise par « Mot de passe
+// oublié ? ».
 export function LoginForm() {
+  const location = useLocation();
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { mail: '', password: '' },
+    defaultValues: { mail: readStateMail(location.state), password: '' },
   });
   const login = useLogin();
+  const mail = useWatch({ control: form.control, name: 'mail' });
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) =>
@@ -65,6 +70,7 @@ export function LoginForm() {
         <div className="flex justify-end">
           <Link
             to={paths.forgotPassword}
+            state={{ mail: mail.trim() }}
             className="inline-flex min-h-11 items-center font-semibold text-link"
           >
             Mot de passe oublié ?

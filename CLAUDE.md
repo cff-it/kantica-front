@@ -325,7 +325,8 @@ chemin n'est écrit en dur ailleurs.
 
 - `RequireGuest` : un visiteur voit `/login` et `/register` ; un compte `pending` est renvoyé vers son
   parcours, un compte actif vers l'accueil. C'est ce guard, et non la page, qui envoie le nouvel inscrit
-  vers l'étape 2 après `useRegister`.
+  vers l'étape 2 après `useRegister`. `/forgot-password` et `/reset-password` ne sont sous aucun guard (voir
+  « Mot de passe oublié »).
 - `RequirePending` : réservé aux comptes `pending` (un compte actif retourne à l'accueil). Avec
   `requireProfile`, une fiche non enregistrée (`profile.completed: false`) renvoie à l'étape 2.
 - `RequireAuth` : réservé aux comptes actifs ; un compte `pending` est renvoyé vers `getPendingPath()`.
@@ -359,8 +360,9 @@ chemin n'est écrit en dur ailleurs.
 - `useLogin` est en `networkMode: 'always'`. Par défaut, TanStack Query met une mutation en pause hors
   ligne : le bouton tournerait sans fin, sans requête ni message. À reprendre pour toute mutation de
   formulaire dont l'échec doit s'afficher tout de suite (`useRegister` ne l'a pas encore).
-- `/forgot-password` : route réservée (`<ComingSoon />`). Le lien figure sur la maquette de connexion, mais le
-  back n'a aucune route de réinitialisation de mot de passe et aucune maquette de l'écran n'existe.
+- « Mot de passe oublié ? » (maquette, sous le mot de passe) ouvre `/forgot-password` avec l'adresse déjà saisie,
+  passée par l'état de la navigation (`state={{ mail }}`) ; l'écran de connexion reprend de même l'adresse reçue
+  (`readStateMail(location.state)`), au retour du mot de passe oublié. Voir « Mot de passe oublié (KAN-85, lot 7) ».
 - `/profile` : écran « Mon profil » (voir « Profil »), avec `LogoutButton` (« Se déconnecter »).
 - Un compte actif dont l'email n'est pas vérifié reçoit un 403 `EMAIL_NOT_VERIFIED` sur les routes
   protégées ; ce cas n'est pas encore traité côté front.
@@ -1557,6 +1559,70 @@ de voix ».
 
   **Non vérifié** : la préprod (après la fusion), le 403 à l'écran (couvert par les tests du back), un lecteur d'écran réel,
   un vrai téléphone (clavier virtuel), le choix des externes dans les inscriptions et les présences (lot 8).
+
+## Mot de passe oublié (KAN-85, lot 7)
+
+Décisions du cadrage du lot 7 (4 décembre 2026) : lien par mail valable 60 minutes, même réponse que l'adresse ait un compte
+ou non, nouveau mot de passe avec les règles de l'inscription, compte en attente autorisé. Aucune maquette des deux écrans :
+faits d'après le besoin et la charte (titres en Cormorant Garamond, Bleu CFF, zones tactiles de 44 px, filigrane, mode
+sombre), sur le modèle de la connexion et de l'écran d'attente. Seul le lien « Mot de passe oublié ? » est maquetté.
+
+- **Back** (section « Mot de passe oublié » de `kantica-back/CLAUDE.md`) :
+  - `POST /api/password/forgot` (`{ mail }`, 5 appels par minute) : 200 et `message`, que l'adresse ait un compte ou non ;
+    422 pour une adresse mal formée ; 429 au-delà de la limite ;
+  - `POST /api/password/reset` (`{ mail, token, password, password_confirmation }`, 10 appels par minute) : 200 et
+    `message` (« Votre mot de passe a été modifié. Vous pouvez vous connecter. »), toutes les sessions du compte fermées ;
+    422 sur `password` (règles de l'inscription : le lien reste valable) ou sur `token` (« Ce lien de réinitialisation
+    n'est plus valable : demandez-en un nouveau. » : jeton faux, expiré ou déjà servi, adresse sans compte) ;
+  - le mail mène à `{KANTICA_FRONT_URL}/reset-password?token=…&mail=…` (`ResetPasswordNotification`).
+- **Code** : `paths.forgotPassword` et `paths.resetPassword` ; `forgotPasswordSchema` (adresse nettoyée comme à la
+  connexion) et `resetPasswordSchema`, qui partage avec `registerSchema` les champs du mot de passe (`newPasswordFields`)
+  et le contrôle de la confirmation ; API `forgot-password.ts` et `reset-password.ts` ; hooks `useForgotPassword` et
+  `useResetPassword` (`networkMode: 'always'`) ; `isTooManyRequestsError` et `readStateMail` (`features/auth/utils.ts`) ;
+  composants `ForgotPasswordForm`, `ResetPasswordForm`, `PasswordHint` (indicateur « Au moins 8 caractères », sorti de
+  l'inscription), `AuthBackLink` (flèche de retour, mobile seulement) et `AuthMessage` (pastille, titre qui prend le focus,
+  texte, actions ; mise en page de l'écran d'attente).
+- **Routes sans guard** (`AuthLayout`, hors `RequireGuest`) : le lien du mail peut s'ouvrir sur un appareil où quelqu'un
+  est connecté, et « Demander un nouveau lien » doit y mener au formulaire, pas à l'accueil.
+- **Adresse transmise** par l'état de la navigation (`state={{ mail }}`), jamais dans l'adresse de la page (elle finirait
+  dans l'historique) : connexion → « Mot de passe oublié ? » → confirmation → « Retour à la connexion », et « Nouveau mot de
+  passe » → connexion. Chaque écran la reprend avec `readStateMail(location.state)`.
+- **`/forgot-password`** (« Mot de passe oublié ») : flèche de retour (mobile), titre, phrase d'explication, champ
+  « Adresse email », « Envoyer le lien », puis « Vous vous en souvenez ? Se connecter ». 422 sous le champ ; 429 :
+  « Trop de demandes en peu de temps : réessayez dans une minute. » ; autre erreur : toast « Envoi impossible. Réessayez dans
+  un instant. ». Une fois envoyé, à la place du formulaire : « Vérifiez vos mails » (icône `MailCheck`), « Si un compte
+  existe pour <adresse>, un lien pour choisir un nouveau mot de passe vient d'y être envoyé. », conseil sur les courriers
+  indésirables, « Retour à la connexion » et « Saisir une autre adresse » (formulaire rempli, focus sur le champ).
+- **`/reset-password?token=…&mail=…`** (« Nouveau mot de passe ») : « Choisissez le nouveau mot de passe du compte
+  <adresse>. », « Nouveau mot de passe » (avec `PasswordHint`), « Confirmer le mot de passe », « Enregistrer le mot de
+  passe », lien « Retour à la connexion ». Un champ `username` caché porte l'adresse, pour que le gestionnaire de mots de
+  passe du navigateur range le nouveau sous ce compte. Erreurs : 422 sur `password` sous les champs
+  (`applyShownServerErrors`) ; 422 sur `token` ou `mail` : écran « Lien non valable » ; 429 : « Trop d'essais en peu de
+  temps : réessayez dans une minute. » ; autre erreur : toast « Enregistrement impossible. Réessayez dans un instant. ».
+- **Lien non valable** (icône `Link2Off`) : lien sans jeton ou sans adresse (« Il manque une partie du lien : ouvrez-le tel
+  qu'il figure dans le mail, ou demandez-en un nouveau. ») ou refusé par le back (son message), puis « Un lien ne sert
+  qu'une fois, pendant une durée limitée. », « Demander un nouveau lien » et « Retour à la connexion ».
+- **Après l'enregistrement** : `useResetPassword` ferme aussi la session ouverte sur l'appareil, même celle d'un autre
+  compte (`POST /auth/logout` si un jeton est rangé, puis jeton oublié, `me` à `null` et autres requêtes retirées, comme
+  `useLogout`) ; toast du message du back et retour à `/login` (`replace`), adresse remplie.
+- **Vérifié contre le vrai back** (back `develop` à `cf8781f`, KAN-85 fusionné ; compte d'essai et ses jetons supprimés
+  ensuite) :
+  - 390 px en sombre : demande et confirmation, formulaire du nouveau mot de passe ;
+  - 390 px en clair : formulaire du nouveau mot de passe, mot de passe refusé par le back (422 sous le champ), lien
+    incomplet, 429 ;
+  - lien refusé par le back (jeton faux, adresse sans compte ; panneau de 472 px en sombre) : « Lien non valable » avec le
+    message du back, focus sur le titre, puis « Demander un nouveau lien » avec l'adresse remplie ;
+  - 1440 px en clair : demande, nouveau mot de passe ; 1440 px en sombre : nouveau mot de passe, confirmation, lien
+    incomplet ;
+  - enregistrement réussi : retour à `/login` avec l'adresse remplie et le toast du back, sans jeton ;
+  - appareil où le compte est connecté : enregistrement réussi, session fermée (jetons et jeton du lien supprimés côté
+    back) ; enregistrement refusé, session gardée ;
+  - adresse transmise de la connexion au formulaire de demande, et focus rendu au champ après « Saisir une autre adresse » ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion ; `KANTICA_FRONT_URL` et l'envoi des mails y restent à configurer), un vrai
+  mail ouvert depuis une messagerie, un vrai téléphone (clavier virtuel), un lecteur d'écran réel, l'enregistrement par un
+  gestionnaire de mots de passe, le hors-ligne (`networkMode: 'always'`).
 
 ## Répertoire
 
@@ -3216,7 +3282,9 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-59 : modification de la fiche (formulaire pré-rempli, voix en lecture seule après validation)
    - [x] KAN-59 : route `/profile/edit` pour un compte validé
    - [ ] KAN-59 : lien d'entrée vers `/profile/edit` (à définir, avec l'écran Profil)
-   - [ ] Vérification d'email, « Mot de passe oublié » (back et maquette absents)
+   - [ ] Vérification d'email (maquette absente ; le 403 `EMAIL_NOT_VERIFIED` n'est pas traité, voir « Connexion »)
+   - [x] KAN-85 (lot 7) : mot de passe oublié, demande du lien et nouveau mot de passe (voir « Mot de passe oublié
+     (KAN-85, lot 7) »)
 3. `members` : Liste des membres (secrétaire), Fiche membre, Export PDF / CSV
    - [x] Couche données de la liste : `getMembers`, `useMembers`, `memberKeys`
    - [x] KAN-61 : export PDF / CSV (feuille « Exporter la liste », voir « Export de la liste des membres »)

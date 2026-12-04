@@ -1,6 +1,6 @@
 import type { User } from '@/types';
 
-import type { ProfileInput } from './schemas';
+import type { ProfileInput, ResetPasswordInput } from './schemas';
 
 // Réponse de POST /auth/login (AuthController::login).
 export type LoginResponse = {
@@ -12,6 +12,20 @@ export type LoginResponse = {
 export type RegisterResponse = {
   token: string;
   user: User;
+};
+
+// Réponse de POST /password/forgot et /password/reset (KAN-85,
+// PasswordResetController) : un message à afficher tel quel. Celui de la
+// demande est le même que l'adresse ait un compte ou non.
+export type PasswordResetResponse = {
+  message: string;
+};
+
+// Corps de POST /password/reset (ResetPasswordRequest) : l'adresse et le jeton
+// du lien du mail, puis le mot de passe saisi.
+export type ResetPasswordPayload = ResetPasswordInput & {
+  mail: string;
+  token: string;
 };
 
 // Corps de PUT /me/profile (UpdateOwnProfileRequest). Sans type de voix
