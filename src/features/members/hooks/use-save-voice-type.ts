@@ -8,7 +8,8 @@ import type { SaveVoiceTypeVariables } from '../types';
 // Ajout (sans `id`) ou renommage (avec `id`) d'un type de voix (KAN-116,
 // admin). `networkMode: 'always'` : hors ligne, l'échec s'affiche tout de
 // suite. Les types, les fiches et la liste des membres (qui affichent le nom du
-// type) sont rechargés ; le bouton tourne jusque-là.
+// type) sont rechargés, même après un échec (type supprimé entre-temps : sa
+// ligne disparaît de l'écran) ; le bouton tourne jusque-là.
 export function useSaveVoiceType() {
   const queryClient = useQueryClient();
 
@@ -16,7 +17,7 @@ export function useSaveVoiceType() {
     mutationFn: ({ id, input }: SaveVoiceTypeVariables) =>
       id === undefined ? createVoiceType(input) : updateVoiceType(id, input.name),
     networkMode: 'always',
-    onSuccess: () =>
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: memberKeys.all }),
   });
 }
