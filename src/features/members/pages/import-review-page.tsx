@@ -3,7 +3,7 @@ import { paths } from '@/lib/paths';
 import { ImportBackLink } from '../components/import-back-link';
 import { ImportReview } from '../components/import-review';
 
-// Vérification du fichier (secrétaire, admin), maquette 09-Import-membres-
+// Vérification du fichier (bureau, admin), maquette 09-Import-membres-
 // verification. Le bas de page garde du vide sous `lg` pour la barre d'actions
 // fixe (deux boutons).
 export function ImportReviewPage() {

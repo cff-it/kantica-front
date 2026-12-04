@@ -54,7 +54,7 @@ export function ChangeRoleDialog({ member, fullName }: ChangeRoleDialogProps) {
     }
 
     assign.mutate(
-      { id: member.id, role },
+      { uuid: member.uuid, role },
       {
         onSuccess: (updated) => {
           setOpen(false);

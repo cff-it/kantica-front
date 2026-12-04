@@ -11,7 +11,7 @@ export async function getChoirSettings(): Promise<ChoirSettings> {
   return data.data;
 }
 
-// Admin et secrétaire : seules les clés envoyées changent ; la réponse donne
+// Admin et bureau : seules les clés envoyées changent ; la réponse donne
 // tous les réglages.
 export async function updateChoirSettings(
   input: ChoirSettingsInput,

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { getMemberEditPath, paths } from '@/lib/paths';
 
 type MemberDetailHeaderProps = {
-  memberId: number;
+  memberUuid: string;
   fullName: string;
 };
 
@@ -17,10 +17,10 @@ const FOCUS_RING =
 // - web : fil « Membres », titre (le nom) et bouton « Modifier » à droite.
 // Le nom est le titre de la page dans les deux cas (voir `MemberDetail`).
 export function MemberDetailHeader({
-  memberId,
+  memberUuid,
   fullName,
 }: MemberDetailHeaderProps) {
-  const editPath = getMemberEditPath(memberId);
+  const editPath = getMemberEditPath(memberUuid);
 
   return (
     <>

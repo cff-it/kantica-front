@@ -2,7 +2,7 @@
 // Les champs restent en snake_case, comme renvoyés par l'API.
 
 // Valeurs de l'enum RoleName du back.
-export type Role = 'admin' | 'secretaire' | 'membre';
+export type Role = 'admin' | 'bureau' | 'membre';
 
 // Valeurs de l'enum UserStatus du back.
 export type UserStatus = 'pending' | 'active';
@@ -66,6 +66,9 @@ export type MemberProfile = {
 // chargées (`whenLoaded`) : c'est le cas pour `GET /api/me`.
 export type User = {
   id: number;
+  // Désigne le compte dans les adresses (`/members/:uuid`, KAN-113) ; `id`
+  // reste celui des corps de requête (animateurs, présences).
+  uuid: string;
   mail: string;
   last_name: string;
   nick_name: string | null;

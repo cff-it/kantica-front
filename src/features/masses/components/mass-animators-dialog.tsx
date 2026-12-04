@@ -29,7 +29,7 @@ type MassAnimatorsDialogProps = {
   animators: MassAnimator[];
 };
 
-// Choix des animateurs d'une messe (KAN-26, secrétaire et admin). Aucune
+// Choix des animateurs d'une messe (KAN-26, bureau et admin). Aucune
 // maquette (décision du cadrage) : feuille en bas sur mobile, fenêtre centrée
 // dès `md`, comme le choix d'un cantique. Recherche dans la liste des membres
 // (`GET /api/members`), cases à cocher, puis « Enregistrer » envoie la liste

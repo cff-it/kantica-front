@@ -30,7 +30,7 @@ export function MemberDetail({ member }: MemberDetailProps) {
 
   return (
     <div className="mx-auto max-w-xl lg:mx-0 lg:max-w-none">
-      <MemberDetailHeader memberId={member.id} fullName={fullName} />
+      <MemberDetailHeader memberUuid={member.uuid} fullName={fullName} />
       <div className="mt-6 flex flex-col items-center gap-3 lg:mt-6 lg:flex-row lg:gap-5">
         <InitialsAvatar
           person={name}
@@ -40,7 +40,7 @@ export function MemberDetail({ member }: MemberDetailProps) {
         <VoiceBadge voice={member.profile?.voice_group} />
       </div>
       {member.status === 'pending' ? (
-        <PendingValidationBanner memberId={member.id} />
+        <PendingValidationBanner memberUuid={member.uuid} />
       ) : null}
       <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex flex-col gap-6 lg:gap-8">

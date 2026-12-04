@@ -12,7 +12,7 @@ import { useMembers } from '../hooks/use-members';
 import { useMembersFilters } from '../hooks/use-members-filters';
 import { getExportCount, getRegisteredLabel } from '../utils';
 
-// Liste des membres (secrétaire, admin), maquette 05-Liste-membres. L'export
+// Liste des membres (bureau, admin), maquette 05-Liste-membres. L'export
 // reprend le filtre de voix actif, mais pas la recherche (le back n'exporte
 // que par voix).
 export function MembersListPage() {

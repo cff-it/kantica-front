@@ -8,15 +8,15 @@ import { useMember } from '../hooks/use-member';
 import { MemberNotFound } from './member-not-found';
 
 type MemberLoaderProps = {
-  id: number;
+  uuid: string;
   children: (member: User) => ReactNode;
 };
 
 // Charge la fiche d'un membre et gère ce qui précède son affichage :
 // chargement, membre introuvable (404) ou autre erreur avec « Réessayer ». Sert
 // à la fiche et au formulaire de modification.
-export function MemberLoader({ id, children }: MemberLoaderProps) {
-  const query = useMember(id);
+export function MemberLoader({ uuid, children }: MemberLoaderProps) {
+  const query = useMember(uuid);
 
   if (query.isPending) {
     return (

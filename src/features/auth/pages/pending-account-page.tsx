@@ -37,7 +37,7 @@ export function PendingAccountPage() {
       <h1 className="mt-8 text-4xl">Merci, {getGivenName(profile)}&nbsp;!</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Votre fiche est enregistrée. Votre compte sera actif dès sa validation
-        par la secrétaire ou un administrateur.{' '}
+        par le bureau ou un administrateur.{' '}
         <span className="mt-2 block lg:mt-0 lg:inline">
           Vous recevrez un email à cette occasion.
         </span>

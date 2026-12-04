@@ -101,6 +101,7 @@ src/
 │                             # (message d'une 422 pour une action sans formulaire)
 │   ├── page-title.ts         # APP_NAME et format du titre de l'onglet
 │   ├── paths.ts              # Chemins des écrans et destination d'un compte « en attente »
+│   ├── uuid.ts               # parseUuid() : UUID lu dans une adresse (messes, KAN-105 ; membres, KAN-113)
 │   ├── roles.ts              # hasAnyRole(), getHighestRole(), getRoleLabel(), ROLE_OPTIONS (libellés et
 │                             # couleurs des badges) : guards, navigation, carte de l'utilisateur, rôles
 │   ├── names.ts              # getFullName(), getInitials() : prénom, nom et avatars
@@ -267,14 +268,14 @@ pour une notification ; structure des messes, KAN-107).
 - **Interface** : `<RoleGuard>` masque les actions non autorisées.
 
 ```tsx
-<RoleGuard roles={['admin', 'secretaire']}>
+<RoleGuard roles={['admin', 'bureau']}>
   <ExportMembersButton />
 </RoleGuard>
 ```
 
 Le front ne fait que de l'ergonomie : la vraie barrière reste les Policies Laravel côté back.
 
-Rôles v1 : `admin`, `secretaire`, `membre`. Le rôle `externe` est hors v1.
+Rôles : `admin`, `bureau` (ancien `secretaire`, renommé par KAN-113) et `membre`. Le rôle `externe` est hors v1.
 
 ---
 
@@ -322,7 +323,7 @@ chemin n'est écrit en dur ailleurs.
 - L'email de contact est l'email du compte : le back ne l'accepte pas en saisie, il est en lecture seule.
 - **Voix réservée après validation** : `canUpdateOwnVoice(user)` (`features/auth/utils.ts`) reprend
   `UserPolicy::updateOwnVoice` du back : voix libre si le compte est en attente, sans fiche ou admin, réservée
-  sinon (la secrétaire passe par la fiche du membre). Voix réservée : `VoicePicker` est en lecture seule
+  sinon (le bureau passe par la fiche du membre). Voix réservée : `VoicePicker` est en lecture seule
   (`disabled`, avec un texte d'aide), `createProfileSchema(false)` ne l'exige plus et la requête **n'envoie pas
   `voice_group`**. Le renvoyer sans la voix précise donnerait un 422 (« Votre voix ne peut être modifiée que
   par un administrateur »), car le back compare aussi `voice`.
@@ -454,8 +455,9 @@ héritent de la charte sans retouche.
 - Badges de voix (Soprano, Alto, Ténor, Basse), `success` et `warning` : tokens codés dans `src/index.css`,
   valeurs du mode clair relevées sur les maquettes du lot 1, valeurs du mode sombre dérivées. Les classes
   de chaque voix sont dans `lib/voices.ts`, le rendu dans `components/common/voice-badge.tsx`.
-- Badges de rôle (`role-admin`, `role-secretary`, `role-member` et leurs `-foreground`) : Admin bleu nuit plein
-  `#1D3566`, Secrétaire `#E4ECFA` / `#234A8F`, Membre `#F2F3F5` / `#3D4452`, relevés sur les maquettes 06 ;
+- Badges de rôle (`role-admin`, `role-bureau`, `role-member` et leurs `-foreground`) : Admin bleu nuit plein
+  `#1D3566`, Bureau (ancienne Secrétaire, `role-secretary` avant KAN-113) `#E4ECFA` / `#234A8F`, Membre `#F2F3F5` /
+  `#3D4452`, relevés sur les maquettes 06 ;
   mode sombre dérivé. Classes dans `ROLE_OPTIONS` (`lib/roles.ts`), rendu dans `components/common/role-badge.tsx`.
 - Tokens de l'import Excel (`success-soft`, `failure`, `excel`) : valeurs du mode clair relevées sur les maquettes
   `08` et `09` du lot 1, mode sombre dérivé. `failure` est le rouge foncé des imports en échec, distinct du rouge CFF
@@ -489,7 +491,7 @@ La source de vérité est `app/layouts/nav-items.ts`.
 | Rôle | Onglets |
 |---|---|
 | `membre` | Répertoire, Messes, Classements, Profil |
-| `secretaire`, `admin` | Répertoire, Messes, Classements, Membres, Profil |
+| `bureau`, `admin` | Répertoire, Messes, Classements, Membres, Profil |
 
 L'onglet « Classements » s'appelle **« Présences et Classements »** (titre de l'écran, onglet du navigateur,
 barre latérale web) : la saisie des présences y est rangée (voir « Présences et Classements »). La barre d'onglets
@@ -665,9 +667,9 @@ facultatif et unique). Les boutons du formulaire disent « Ajouter un couplet »
   supprimés en base pendant la lecture de la page 1, puis « Suivant ») à 1440 px en clair : retour en page 1.
 - Deux mises en page, une seule montée à la fois (`useMediaQuery(LG_MEDIA_QUERY)` dans `MembersList`) :
   lignes empilées sous `lg`, tableau dès `lg` (Nom, Voix, Téléphone, Email, Statut, maquette
-  `web/05-Liste-membres`). Chaque ligne est un lien vers la fiche (`getMemberPath(id)` de `lib/paths.ts`,
+  `web/05-Liste-membres`). Chaque ligne est un lien vers la fiche (`getMemberPath(uuid)` de `lib/paths.ts`,
   motif `paths.member`) avec son chevron de fin de ligne, décoratif ; en web le lien est sur le nom et
-  couvre toute la ligne. La route `/members/:id` ouvre la fiche membre (voir « Fiche membre »).
+  couvre toute la ligne. La route `/members/:uuid` ouvre la fiche membre (voir « Fiche membre »).
 - **Téléphone et Email** : `MemberListItemResource` renvoie `phone` (null sans fiche saisie) et `contact_mail`
   (toujours l'email du compte), au format de la fiche (KAN-33 côté back). Le tableau web les lit sur la ligne,
   sans requête en plus ; les téléphones s'affichent au format international, un numéro par ligne (`formatPhone`), « - » sans numéro. Le front dépend de ce champ : un back sans
@@ -679,8 +681,9 @@ facultatif et unique). Les boutons du formulaire disent « Ajouter un couplet »
 
 ## Fiche membre
 
-Routes `/members/:id` (`paths.member`, `MemberDetailPage`) et `/members/:id/edit` (`paths.memberEdit`,
-`MemberEditPage`), sous `RequireRole` (`admin`, `secretaire`). Maquettes `01-Lot1-Recensement/{mobile,web}`.
+Routes `/members/:uuid` (`paths.member`, `MemberDetailPage`) et `/members/:uuid/edit` (`paths.memberEdit`,
+`MemberEditPage`), sous `RequireRole` (`admin`, `bureau`). Maquettes `01-Lot1-Recensement/{mobile,web}`. Le membre
+est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des comptes »).
 
 - **Une seule arborescence, deux mises en page** : `MemberDetail` rend les deux maquettes avec les classes `lg:`
   (pas de `useMediaQuery`). `MemberDetailHeader` contient deux `<header>` : mobile (flèche, « Fiche membre »,
@@ -688,23 +691,23 @@ Routes `/members/:id` (`paths.member`, `MemberDetailPage`) et `/members/:id/edit
   nom complet n'est donc le `h1` qu'une fois à l'écran : celui du web, ou celui sous l'avatar en mobile.
   L'en-tête mobile garde `pr-12` : `ThemeToggle` est en `absolute top-3 right-3` sous `lg` et recouvrirait
   « Modifier ».
-- **Chargement** : `MemberLoader` (`id`, enfant en fonction) gère le chargement, la 404 (`isNotFoundError`,
-  `MemberNotFound`) et les autres erreurs (alerte et « Réessayer »). Les deux pages passent `key={memberId}`
-  pour repartir d'un état propre quand l'identifiant change. Un identifiant illisible (`parseMemberId` :
-  entier positif, rien d'autre) affiche `MemberNotFound` sans appel au back.
-- **Cache** : la fiche (`memberKeys.detail(id)`) et la liste sont sous `memberKeys.all` : une mutation les
+- **Chargement** : `MemberLoader` (`uuid`, enfant en fonction) gère le chargement, la 404 (`isNotFoundError`,
+  `MemberNotFound`) et les autres erreurs (alerte et « Réessayer »). Les deux pages passent `key={memberUuid}`
+  pour repartir d'un état propre quand le membre change. Une adresse qui n'est pas un UUID (`parseUuid` de
+  `lib/uuid.ts`, ancien numéro `/members/28` compris) affiche `MemberNotFound` sans appel au back.
+- **Cache** : la fiche (`memberKeys.detail(uuid)`) et la liste sont sous `memberKeys.all` : une mutation les
   recharge donc toutes les deux (la liste est à jour au retour). Les deux mutations
   (`useValidateMember`, `useUpdateMember`) sont en `networkMode: 'always'` et renvoient la Promise
   d'invalidation de leur `onSuccess` : le bouton reste en chargement jusqu'au rechargement de la fiche.
   `useUpdateMember` invalide aussi `authKeys.me()` (un admin peut modifier sa propre fiche, la carte de la
   barre latérale lit `me`).
 - **Validation d'un compte** : `PendingValidationBanner` (si `status === 'pending'`), `POST
-  /api/members/{id}/validate`. La réponse est une `UserResource` **sans `profile` ni prénoms** : on invalide
+  /api/members/{uuid}/validate`. La réponse est une `UserResource` **sans `profile` ni prénoms** : on invalide
   `memberKeys.all` au lieu de `setQueryData`, sinon la fiche perdrait ses coordonnées. Bouton « Valider »
   sous `lg`, « Valider le compte » dès `lg` (un seul bouton, `aria-label` fixe).
 - **Attribution de la voix** (KAN-15 / KAN-64, `ChangeVoiceDialog`, lien « Changer », maquettes
   `03-Repertoire-et-voix/{mobile,web}/*-Attribution-voix`) : feuille en bas sur mobile, fenêtre centrée dès `md`
-  (`SheetDialogContent`). Route dédiée `PUT /api/members/{id}/voice` avec `{ voice: 'S' | 'A' | 'T' | 'B' }`
+  (`SheetDialogContent`). Route dédiée `PUT /api/members/{uuid}/voice` avec `{ voice: 'S' | 'A' | 'T' | 'B' }`
   (KAN-34 côté back, `assignMemberVoice`, `useAssignMemberVoice`) : seule la voix est envoyée, la fiche n'a pas
   besoin d'être complète. Le lien apparaît dès que la fiche existe (`profile.completed`) ; sans fiche, le back
   répond 422 et le lien est masqué (« Modifier » la fait remplir). Le back garde la voix précise (`voice`, ex.
@@ -723,7 +726,7 @@ Routes `/members/:id` (`paths.member`, `MemberDetailPage`) et `/members/:id/edit
   du back, puis base remise en état par le seeder). **Non vérifié** à l'écran : les toasts 403 et d'erreur réseau
   (le 403 est couvert côté back par les tests). Les membres de test (`kan15.*@scenarios.kantica.test`) ont été purgés par `MemberReferenceSeeder`.
 - **Modifier la fiche** (`MemberProfileForm`, maquettes `01-Lot1-Recensement/{mobile,web}/11-Modification-fiche-membre`) :
-  `PUT /api/members/{id}` est **complet** (`UpdateMemberProfileRequest`) : toute la fiche est envoyée à chaque
+  `PUT /api/members/{uuid}` est **complet** (`UpdateMemberProfileRequest`) : toute la fiche est envoyée à chaque
   enregistrement et un champ facultatif envoyé à `null` est effacé. Six cartes (`member-record-sections.tsx`,
   rangées par `MemberRecordFields`, partagé avec « Ajouter un membre » : Identité, Coordonnées, Chorale,
   Paroisse et sacrements, Mariage, Contact en cas d'urgence), sur deux colonnes
@@ -833,13 +836,13 @@ Routes `/members/:id` (`paths.member`, `MemberDetailPage`) et `/members/:id/edit
 
 ## Ajout d'un membre
 
-Route `/members/new` (`paths.memberNew`, `MemberCreatePage`), sous `RequireRole` (`admin`, `secretaire`) ; le
-segment statique `new` passe avant `/members/:id`. Pas de maquette dédiée : c'est l'écran « Modifier la fiche »
+Route `/members/new` (`paths.memberNew`, `MemberCreatePage`), sous `RequireRole` (`admin`, `bureau`) ; le
+segment statique `new` passe avant `/members/:uuid`. Pas de maquette dédiée : c'est l'écran « Modifier la fiche »
 (maquette 11) en mode création, champs vides. Entrée : bouton « Ajouter un membre » (`AddMemberLink`), seule
 action pleine de l'en-tête de la liste : pleine largeur au-dessus d'« Importer » et « Exporter » sous `lg`, à
 gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut).
 
-- **Back** : `POST /api/members` (`CreateMemberRequest`, 201, réponse au format de `GET /members/{id}`). Corps :
+- **Back** : `POST /api/members` (`CreateMemberRequest`, 201, réponse au format de `GET /members/{uuid}`). Corps :
   `mail` et la fiche du PUT (mêmes champs, mêmes validations). Le compte est créé **actif et vérifié** (rôle
   membre) ; le mot de passe est généré (ni saisi ni renvoyé) et part dans un mail d'invitation (adresse et mot de
   passe, sans lien : la réinitialisation n'existe pas). `mail` est écrit en minuscules, unique sans tenir compte
@@ -904,8 +907,8 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
 
 Routes `/members/import` (`paths.membersImport`, `ImportMembersPage`), `/members/import/review`
 (`paths.membersImportReview`, `ImportReviewPage`) et `/members/import/:id` (`paths.membersImportReport`,
-`ImportReportPage`, `getMembersImportReportPath(id)`), sous `RequireRole` (`admin`, `secretaire`). Le segment
-statique `import` passe avant `/members/:id`. Maquettes `01-Lot1-Recensement/{mobile,web}/08-Import-membres-Excel`
+`ImportReportPage`, `getMembersImportReportPath(id)`), sous `RequireRole` (`admin`, `bureau`). Le segment
+statique `import` passe avant `/members/:uuid`. Maquettes `01-Lot1-Recensement/{mobile,web}/08-Import-membres-Excel`
 et `09-Import-membres-verification`. Entrée : bouton « Importer (Excel) » (`ImportMembersLink`) à côté de
 « Exporter » dans l'en-tête de la liste.
 
@@ -1180,7 +1183,7 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
 ## Gestion des rôles
 
 Route `/members/roles` (`paths.memberRoles`, `RolesPage` de `features/members`), sous `RequireRole` (`admin`) ; le
-segment fixe `roles` passe avant `/members/:id`. Maquettes `06-Administration-et-navigation/{mobile,web}/01-Gestion-roles`.
+segment fixe `roles` passe avant `/members/:uuid`. Maquettes `06-Administration-et-navigation/{mobile,web}/01-Gestion-roles`.
 Entrée : bouton « Gestion des rôles » (`MemberRolesLink`) dans l'en-tête de la liste des membres, à côté
 d'« Exporter », **affiché pour l'admin seulement** (emplacement non maquetté : la maquette le met dans Profil >
 Réglages). Retour : « Membres ». Le code est dans `features/members` (API `getUsers`, `assignUserRole`, clés
@@ -1188,25 +1191,25 @@ Réglages). Retour : « Membres ». Le code est dans `features/members` (API `ge
 
 - **Back** (KAN-35) : `GET /api/users?search=&page=` (admin, 20 par page, recherche par nom, prénom ou email
   sans accents ; `meta.role_counts` hors recherche ; le compte administrateur originel n'y figure pas) et
-  `PUT /api/users/{id}/role` avec `{ role }` (un seul rôle ; 422 sur `role` pour le dernier admin et pour le
+  `PUT /api/users/{uuid}/role` avec `{ role }` (un seul rôle ; 422 sur `role` pour le dernier admin et pour le
   compte originel). Types calqués sur `UserRoleResource` (`UserRoleItem`, `role` null pour un compte sans rôle).
 - **Deux mises en page**, une seule montée (`useMediaQuery`) : tableau dès `lg` (Utilisateur, Email, Rôle ; le
   rôle se choisit dans la ligne, contrôle segmenté) ; lignes sous `lg` avec badge du rôle, un appui déplie
   « Rôle de {prénom} » et trois boutons (une ligne dépliée à la fois). `RolePicker` : groupe nommé, boutons
   `aria-pressed` ; tous les choix sont désactivés tant qu'un changement est en cours d'envoi. Badges de rôle et
   « Bientôt » en 16 px (`text-base`).
-- **Compteur** « 1 admin · 2 secrétaires · 10 membres » (`getRoleCountsLabel`) et recherche « Nom ou email »
+- **Compteur** « 1 admin · 3 au bureau · 10 membres » (`getRoleCountsLabel` ; « au bureau » ne prend pas de pluriel) et recherche « Nom ou email »
   retardée (`useUsersFilters`, même motif que `useMembersFilters` : page remise à 1 à chaque nouvelle recherche,
   même quand elle revient à une valeur déjà vue). Pagination `ListPagination` ; le back refuse une page au-delà de
   100 000 (422). Page devenue trop grande : `usePageInRange` ramène à la dernière page, et `UsersResults` affiche
   « Chargement des comptes… » pendant la correction ; vérifié contre le vrai back à 390 px en sombre (comptes
   supprimés pendant la lecture de la page 1, puis « Suivant » : retour en page 1).
-- **Changement de rôle** (`useRoleChange`) : toast « {Nom} : Secrétaire. » ; erreurs par `getRoleErrorMessage`
+- **Changement de rôle** (`useRoleChange`) : toast « {Nom} : Bureau. » ; erreurs par `getRoleErrorMessage`
   (`utils.ts`) : 422 avec la raison du back (`getValidationMessage`), 403 « Seul un admin peut changer les rôles. ».
   `useAssignUserRole` invalide la liste des rôles, `memberKeys.all` (ligne « Rôle » de la fiche) et `me` : un admin
   qui se retire le rôle perd l'accès (le guard le renvoie à l'accueil).
-- **Ligne « Rôle » de la fiche membre** (carte Identité, sous la voix) : le rôle (`roles` de `GET /api/members/{id}`)
-  est lu par la secrétaire et l'admin ; le lien « Changer » (`ChangeRoleDialog`, feuille « Attribuer le rôle » sur
+- **Ligne « Rôle » de la fiche membre** (carte Identité, sous la voix) : le rôle (`roles` de `GET /api/members/{uuid}`)
+  est lu par le bureau et l'admin ; le lien « Changer » (`ChangeRoleDialog`, feuille « Attribuer le rôle » sur
   le modèle de la voix, `RolePicker` en trois boutons) n'est monté que pour l'admin (`RoleGuard`).
 - **Vérifié contre le vrai back** (branches `feature/kan-35-manage-roles` et `feature/kan-63-manage-roles`, jeu
   `MemberReferenceSeeder`) à 1440 px en clair et 375 px en sombre : Profil (admin et compte technique),
@@ -1218,6 +1221,48 @@ Réglages). Retour : « Membres ». Le code est dans `features/members` (API `ge
   vérifiée ensuite (branches `fix/listes-pagination`, 39 comptes dont 25 temporaires, 1440 px en clair et 390 px en
   sombre) : page 2 de « page », recherche effacée puis retapée, retour en page 1 (l'ancien hook rendait la page 2).
   **Non vérifié** à l'écran : le 403.
+
+## Bureau et adresses des comptes (KAN-113, lot 7)
+
+Décisions du cadrage du lot 7 (4 décembre 2026) : le rôle « Secrétaire » devient **« Bureau »** (présidente, secrétaire,
+trésorier…), avec les mêmes droits et sans champ « fonction » ; un membre est désigné par son **UUID** dans les adresses,
+comme une messe (KAN-105) : son numéro se devine en comptant.
+
+- **Rôle** : `Role` vaut `admin`, `bureau` ou `membre` (`types/user.ts`, valeurs de `RoleName` du back). Toutes les gardes
+  passent à `bureau` : `RequireRole` des membres (liste, fiche, ajout, import), des présences et des « Réglages des
+  messes », entrée « Membres » de `nav-items.ts`, `RoleGuard` de la saisie des présences et du lien « Réglages », choix de
+  l'animation d'une messe (`MassAnimators`). Libellés : badge « Bureau » (`ROLE_OPTIONS`, tokens `role-bureau`, les couleurs
+  de l'ancienne Secrétaire), carte de la barre latérale « Bureau · Alto », compteur « 1 admin · 3 au bureau · 53 membres »,
+  toast « {Nom} : Bureau. », écran d'attente et aide de la voix réservée (« le bureau ou un administrateur »). Les sections
+  plus anciennes de ce fichier disent parfois « secrétaire » : c'est le rôle Bureau depuis KAN-113.
+- **Adresses** : `paths.member` vaut `/members/:uuid` et `paths.memberEdit` `/members/:uuid/edit` (`getMemberPath(uuid)`,
+  `getMemberEditPath(uuid)`). `parseUuid` (`lib/uuid.ts`, repris par `parseMassUuid` des messes) rend l'UUID en minuscules,
+  ou `null` : une adresse qui n'est pas un UUID, ancien numéro (`/members/28`) compris, affiche « Membre introuvable » sans
+  appel au back ; un UUID inconnu reçoit le 404 du back, même écran. `uuid` dans `User`, `MemberListItem` et `UserRoleItem` ;
+  fonctions d'API (`getMember`, `updateMember`, `assignMemberVoice`, `validateMember`, `assignUserRole`), hooks,
+  `memberKeys.detail(uuid)` et variables des mutations par UUID. Après l'ajout d'un membre, la fiche s'ouvre à son UUID.
+- Restent des numéros (décision du cadrage) : `id` des comptes dans les corps de requête (animateurs d'une messe,
+  présences) ; `/members/import/:id` est l'identifiant de l'import, pas d'un compte.
+- **Déploiement** : PR du back puis PR du front, fusionnées l'une après l'autre. Entre les deux déploiements, le front
+  d'avant KAN-113 ne connaît pas `bureau` (un compte du bureau n'y voit que les écrans d'un membre) et ses liens par numéro
+  mènent à « Membre introuvable » : quelques minutes, réglées par un rechargement une fois le front déployé.
+- **Vérifié contre le vrai back** (branches `feature/kan-113-bureau-uuid`, base de dev migrée ; comptes bureau et admin par
+  jetons de test, supprimés ensuite) à 1440 px en clair et à 390 px en sombre :
+  - bureau : liste des membres (liens par UUID, en web et en mobile), carte « Bureau · Alto », fiche par UUID, validation
+    d'un compte en attente (`POST /api/members/{uuid}/validate` 200, « Compte validé. », compte remis en attente en base),
+    voix changée puis rendue (`PUT /api/members/{uuid}/voice` 200 ; la voix précise B1, effacée par le changement de
+    groupe, remise en base), « Modifier » (formulaire pré-rempli) puis « Annuler » (retour à la fiche par UUID),
+    `/members/28` (« Membre introuvable », aucun appel), UUID inconnu (404 du back, même écran) ; pas de « Gestion des
+    rôles », `/members/roles` renvoie au répertoire ; « Saisir les présences » et l'écran « Présences », « Réglages » et
+    « Réglages des messes », « Choisir l'animation de la messe » ;
+  - admin : « Gestion des rôles » (« 1 admin · 3 au bureau · 53 membres », rôle Bureau donné puis repris,
+    `PUT /api/users/{uuid}/role` 200, toasts « Paul Aaa : Bureau. » et « Paul Aaa : Membre. », compteur suivi), badge
+    « Bureau » en sombre, fiche « Rôle : Bureau » avec « Changer » et la feuille « Attribuer le rôle » (fermée sans rien
+    changer) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un ajout de membre et un import Excel réels après le passage aux UUID
+  (seule l'adresse de la fiche ouverte après l'ajout change).
 
 ## Répertoire
 

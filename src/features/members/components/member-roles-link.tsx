@@ -7,7 +7,7 @@ import { paths } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 // Bouton « Gestion des rôles » de la liste des membres, à côté d'« Importer »
-// et « Exporter ». Fonction d'admin : masqué pour la secrétaire (la route et le
+// et « Exporter ». Fonction d'admin : masqué pour le bureau (la route et le
 // back la refusent aussi). Emplacement non maquetté : la maquette le place
 // dans Profil > Réglages.
 export function MemberRolesLink({ className }: { className?: string }) {

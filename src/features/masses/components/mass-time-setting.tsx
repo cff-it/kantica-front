@@ -76,7 +76,7 @@ function MassTimeSettingForm({ massTime }: { massTime: string | null }) {
 }
 
 // « Heure habituelle » des messes (KAN-106, « Réglages des messes », admin et
-// secrétaire) : l'heure que propose « Nouvelle messe ». Champ vide : aucune
+// bureau) : l'heure que propose « Nouvelle messe ». Champ vide : aucune
 // heure proposée. Relue à chaque ouverture de l'écran : le formulaire ne lit sa
 // valeur qu'au montage.
 export function MassTimeSetting() {

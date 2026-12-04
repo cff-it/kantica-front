@@ -7,11 +7,11 @@ import type { UserRoleItem } from '../types';
 // back répond 422 pour le dernier admin et pour le compte administrateur
 // originel.
 export async function assignUserRole(
-  id: number,
+  uuid: string,
   role: Role,
 ): Promise<UserRoleItem> {
   const { data } = await apiClient.put<{ data: UserRoleItem }>(
-    `/users/${id}/role`,
+    `/users/${uuid}/role`,
     { role },
   );
 

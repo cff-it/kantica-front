@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios';
 
 import type { SongSection } from '@/features/songs';
+import { parseUuid } from '@/lib/uuid';
 
 import type {
   MassComposition,
@@ -13,14 +14,11 @@ import type {
 // Lecture d'une messe (KAN-105) : adresse, programme et paroles, pour la page
 // ouverte avec ou sans connexion. Fonctions pures, sans état React.
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // UUID d'une messe lu dans l'adresse (`/masses/:uuid`), en minuscules comme le
 // back les range ; sinon `null` (« Messe introuvable », sans appel au back).
 // Un ancien numéro (`/masses/42`, avant KAN-105) n'en est pas un.
 export function parseMassUuid(value: string | undefined): string | null {
-  return value && UUID_PATTERN.test(value) ? value.toLowerCase() : null;
+  return parseUuid(value);
 }
 
 // Identifiant d'une partie lu dans l'adresse (`/parts/:partId`) : un entier

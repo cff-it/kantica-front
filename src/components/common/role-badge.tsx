@@ -8,7 +8,7 @@ type RoleBadgeProps = {
 };
 
 // Badge du rôle (maquettes 06 : Profil, Gestion des rôles) : Admin bleu nuit
-// plein, Secrétaire bleu clair, Membre gris. Rien sans rôle.
+// plein, Bureau bleu clair, Membre gris. Rien sans rôle.
 export function RoleBadge({ role, className }: RoleBadgeProps) {
   const option = findRole(role);
 

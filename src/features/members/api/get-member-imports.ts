@@ -3,7 +3,7 @@ import { apiClient } from '@/lib/api-client';
 import type { MemberImportsPage } from '../types';
 
 // Historique des imports (`GET /users/import`), du plus récent au plus ancien,
-// par 20. L'admin voit tous les imports, la secrétaire les siens.
+// par 20. L'admin voit tous les imports, le bureau les siens.
 export async function getMemberImports(
   page: number,
 ): Promise<MemberImportsPage> {

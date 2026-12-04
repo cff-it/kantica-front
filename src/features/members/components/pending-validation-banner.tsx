@@ -6,7 +6,7 @@ import { ActionButton } from '@/components/common/action-button';
 import { useValidateMember } from '../hooks/use-validate-member';
 
 type PendingValidationBannerProps = {
-  memberId: number;
+  memberUuid: string;
 };
 
 // Bandeau « Compte en attente de validation » de la fiche (maquettes
@@ -14,12 +14,12 @@ type PendingValidationBannerProps = {
 // « Valider le compte ». Une fois validé, le back répond que le compte est
 // actif : la fiche est rechargée et le bandeau disparaît.
 export function PendingValidationBanner({
-  memberId,
+  memberUuid,
 }: PendingValidationBannerProps) {
   const validateMember = useValidateMember();
 
   const onValidate = () =>
-    validateMember.mutate(memberId, {
+    validateMember.mutate(memberUuid, {
       onSuccess: () => toast.success('Compte validé.'),
       onError: () => {
         toast.error('Impossible de valider le compte. Réessayez.');

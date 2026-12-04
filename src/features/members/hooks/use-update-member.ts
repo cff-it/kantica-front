@@ -10,8 +10,8 @@ export function useUpdateMember() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, input }: UpdateMemberVariables) =>
-      updateMember(id, input),
+    mutationFn: ({ uuid, input }: UpdateMemberVariables) =>
+      updateMember(uuid, input),
     // Même raison que `useValidateMember` : l'échec doit s'afficher tout de
     // suite, même hors ligne.
     networkMode: 'always',

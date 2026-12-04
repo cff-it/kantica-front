@@ -3,7 +3,7 @@ import type { MembersQuery, UsersQuery } from './types';
 export const memberKeys = {
   all: ['members'] as const,
   list: (params: MembersQuery) => [...memberKeys.all, 'list', params] as const,
-  detail: (id: number) => [...memberKeys.all, 'detail', id] as const,
+  detail: (uuid: string) => [...memberKeys.all, 'detail', uuid] as const,
 };
 
 // Imports Excel : historique (`lists` regroupe toutes les pages) et rapport

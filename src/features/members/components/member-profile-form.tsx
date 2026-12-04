@@ -30,7 +30,7 @@ export function MemberProfileForm({ member }: MemberProfileFormProps) {
   const navigate = useNavigate();
   const updateMember = useUpdateMember();
   const { profile } = member;
-  const returnTo = getMemberPath(member.id);
+  const returnTo = getMemberPath(member.uuid);
   const form = useForm<MemberRecordInput>({
     resolver: zodResolver(memberRecordSchema),
     defaultValues: getMemberRecordDefaults(member),
@@ -38,7 +38,7 @@ export function MemberProfileForm({ member }: MemberProfileFormProps) {
 
   const onSubmit = form.handleSubmit((values) => {
     updateMember.mutate(
-      { id: member.id, input: toUpdateMemberInput(values) },
+      { uuid: member.uuid, input: toUpdateMemberInput(values) },
       {
         onSuccess: () => {
           toast.success('Fiche enregistrée.');

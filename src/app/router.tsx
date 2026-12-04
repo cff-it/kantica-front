@@ -244,8 +244,8 @@ const routes: RouteObject[] = [
           },
           {
             // « Réglages des messes » (KAN-107) : la structure des messes,
-            // réservée à l'admin et à la secrétaire.
-            element: <RequireRole roles={['admin', 'secretaire']} />,
+            // réservée à l'admin et au bureau.
+            element: <RequireRole roles={['admin', 'bureau']} />,
             children: [
               {
                 path: paths.massesConfig,
@@ -256,13 +256,13 @@ const routes: RouteObject[] = [
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la
-            // saisie des présences n'est montrée qu'à la secrétaire et à l'admin.
+            // saisie des présences n'est montrée qu'au bureau et à l'admin.
             path: paths.rankings,
             element: <AttendanceRankingsPage />,
             handle: { title: 'Présences et Classements' },
           },
           {
-            element: <RequireRole roles={['admin', 'secretaire']} />,
+            element: <RequireRole roles={['admin', 'bureau']} />,
             children: [
               {
                 path: paths.members,
@@ -322,10 +322,10 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            // Présences (KAN-12) : secrétaire et admin. « Présences » (choix de
+            // Présences (KAN-12) : bureau et admin. « Présences » (choix de
             // l'événement, création) s'ouvre depuis « Présences et Classements »
             // et mène à la saisie d'un événement.
-            element: <RequireRole roles={['admin', 'secretaire']} />,
+            element: <RequireRole roles={['admin', 'bureau']} />,
             children: [
               {
                 path: paths.attendances,

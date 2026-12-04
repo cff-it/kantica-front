@@ -10,8 +10,8 @@ export function useAssignMemberVoice() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, voice }: AssignMemberVoiceVariables) =>
-      assignMemberVoice(id, voice),
+    mutationFn: ({ uuid, voice }: AssignMemberVoiceVariables) =>
+      assignMemberVoice(uuid, voice),
     // Même raison que `useValidateMember` : l'échec doit s'afficher tout de
     // suite, même hors ligne.
     networkMode: 'always',

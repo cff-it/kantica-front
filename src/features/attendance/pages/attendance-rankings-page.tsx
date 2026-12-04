@@ -25,7 +25,7 @@ const RANKING_TABS = [
 ] as const;
 
 // « Présences et Classements » (onglet Classements, `/rankings`, maquettes
-// 04-Presence-et-classements/{mobile,web}/03-Classements). La secrétaire et
+// 04-Presence-et-classements/{mobile,web}/03-Classements). Le bureau et
 // l'admin y trouvent d'abord l'entrée de la saisie des présences (KAN-12),
 // puis tous les rôles les classements : Top 7 de la présence (KAN-3), podium
 // et rangs 4 à 7, et Top 3 de l'animation (KAN-26), podium seul. Sous `lg`, un
@@ -61,7 +61,7 @@ export function AttendanceRankingsPage() {
           />
         }
       />
-      <RoleGuard roles={['admin', 'secretaire']}>
+      <RoleGuard roles={['admin', 'bureau']}>
         <section
           aria-labelledby={presenceTitleId}
           className="max-w-xl space-y-3"
