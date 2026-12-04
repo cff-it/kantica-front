@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { useCurrentUser } from '@/features/auth';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { getMassEditPath, getMassPath } from '@/lib/paths';
+import { hasRight } from '@/lib/rights';
+import { cn } from '@/lib/utils';
 
 import type { Mass } from '../types';
 import { getSongsCountLabel } from '../composition';
@@ -26,6 +29,8 @@ type MassesListProps = {
 };
 
 type MassesLayoutProps = MassesListProps & {
+  // Droit « modifier les messes » (KAN-114) : « Modifier » et la duplication.
+  canEdit: boolean;
   // Icône de duplication (KAN-24) : ouvre « Dupliquer la messe ».
   onDuplicate: (mass: Mass) => void;
 };
@@ -37,14 +42,17 @@ type MassesLayoutProps = MassesListProps & {
 // cycle. Toute la carte ouvre le programme en lecture (KAN-105) ; l'icône de
 // duplication (KAN-24), à droite, est un bouton posé sur la carte, à côté du
 // lien et non dedans.
-function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
+function MassCards({ masses, canEdit, onDuplicate }: MassesLayoutProps) {
   return (
     <ul className="grid gap-3">
       {masses.map((mass) => (
         <li key={mass.id} className="relative">
           <Link
             to={getMassPath(mass.uuid)}
-            className="flex gap-4 rounded-2xl border bg-card p-3.5 pr-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={cn(
+              'flex gap-4 rounded-2xl border bg-card p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              canEdit && 'pr-14',
+            )}
           >
             <MassDateBlock
               date={mass.date}
@@ -58,12 +66,14 @@ function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
               <MassBadges mass={mass} />
             </div>
           </Link>
-          <DuplicateMassButton
-            name={mass.liturgical_name ?? UNNAMED_MASS}
-            variant="ghost"
-            onClick={() => onDuplicate(mass)}
-            className="absolute top-1/2 right-1 -translate-y-1/2"
-          />
+          {canEdit ? (
+            <DuplicateMassButton
+              name={mass.liturgical_name ?? UNNAMED_MASS}
+              variant="ghost"
+              onClick={() => onDuplicate(mass)}
+              className="absolute top-1/2 right-1 -translate-y-1/2"
+            />
+          ) : null}
         </li>
       ))}
     </ul>
@@ -81,7 +91,7 @@ function MassCards({ masses, onDuplicate }: MassesLayoutProps) {
 // prennent les largeurs de la maquette (relevées à 1440 px) ; en dessous, les
 // marges se resserrent et le nom passe à la ligne entre les mots, pour que le
 // tableau tienne à côté de la barre latérale dès 1024 px.
-function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
+function MassesTable({ masses, canEdit, onDuplicate }: MassesLayoutProps) {
   return (
     <div className="relative overflow-x-auto rounded-2xl border bg-card">
       <table className="w-full text-left text-base">
@@ -105,9 +115,11 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
             <th scope="col" className="px-3 py-3.5 xl:w-39 xl:px-5">
               Chants
             </th>
-            <th scope="col" className="px-3 py-3.5 xl:w-58 xl:px-5">
-              <span className="sr-only">Actions</span>
-            </th>
+            {canEdit ? (
+              <th scope="col" className="px-3 py-3.5 xl:w-58 xl:px-5">
+                <span className="sr-only">Actions</span>
+              </th>
+            ) : null}
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -155,27 +167,29 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
                         mass.parts_count,
                       )}
                 </td>
-                <td className="px-3 py-3 xl:px-5">
-                  <div className="relative z-10 flex items-center gap-2">
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-11 rounded-xl px-3 text-base font-semibold text-link xl:px-4"
-                    >
-                      <Link
-                        to={getMassEditPath(mass.uuid)}
-                        aria-label={`Modifier ${name}`}
+                {canEdit ? (
+                  <td className="px-3 py-3 xl:px-5">
+                    <div className="relative z-10 flex items-center gap-2">
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="h-11 rounded-xl px-3 text-base font-semibold text-link xl:px-4"
                       >
-                        Modifier
-                      </Link>
-                    </Button>
-                    <DuplicateMassButton
-                      name={name}
-                      variant="outline"
-                      onClick={() => onDuplicate(mass)}
-                    />
-                  </div>
-                </td>
+                        <Link
+                          to={getMassEditPath(mass.uuid)}
+                          aria-label={`Modifier ${name}`}
+                        >
+                          Modifier
+                        </Link>
+                      </Button>
+                      <DuplicateMassButton
+                        name={name}
+                        variant="outline"
+                        onClick={() => onDuplicate(mass)}
+                      />
+                    </div>
+                  </td>
+                ) : null}
               </tr>
             );
           })}
@@ -186,11 +200,14 @@ function MassesTable({ masses, onDuplicate }: MassesLayoutProps) {
 }
 
 // Liste des messes : une seule des deux mises en page est montée, selon la
-// bascule `lg` du layout (barre latérale ou barre d'onglets).
+// bascule `lg` du layout (barre latérale ou barre d'onglets). « Modifier » et
+// la duplication suivent le droit « modifier les messes » (KAN-114).
 // La fenêtre « Dupliquer la messe » (KAN-24) garde sa messe après la
 // fermeture : son contenu reste affiché pendant l'animation.
 export function MassesList({ masses }: MassesListProps) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
+  const { data: user } = useCurrentUser();
+  const canEdit = hasRight(user, 'edit_masses');
   const [duplicate, setDuplicate] = useState<{ mass: Mass; open: boolean } | null>(
     null,
   );
@@ -199,9 +216,13 @@ export function MassesList({ masses }: MassesListProps) {
   return (
     <>
       {isWeb ? (
-        <MassesTable masses={masses} onDuplicate={onDuplicate} />
+        <MassesTable
+          masses={masses}
+          canEdit={canEdit}
+          onDuplicate={onDuplicate}
+        />
       ) : (
-        <MassCards masses={masses} onDuplicate={onDuplicate} />
+        <MassCards masses={masses} canEdit={canEdit} onDuplicate={onDuplicate} />
       )}
       <DuplicateMassDialog
         source={duplicate?.mass ?? null}

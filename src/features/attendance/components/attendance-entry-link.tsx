@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 // Entrée de l'écran « Présences et Classements » vers le choix de l'événement
 // dont on saisit les présences (KAN-12). Toute la ligne est le lien, avec le
 // chevron de fin de ligne (décoratif), comme les lignes du Profil. Réservée au
-// bureau et à l'admin : la page l'enveloppe dans un `RoleGuard`.
+// droit « saisir les présences » (KAN-114) : la page l'enveloppe dans un
+// `RightGuard`.
 export function AttendanceEntryLink() {
   return (
     <Link

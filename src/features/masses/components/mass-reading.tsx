@@ -2,12 +2,14 @@ import { ChevronLeft, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { getFullName } from '@/lib/names';
+import { useCurrentUser } from '@/features/auth';
 import { getMassEditPath, paths } from '@/lib/paths';
+import { hasRight } from '@/lib/rights';
 
 import { getProgramParts } from '../reading';
 import type { MassComposition } from '../types';
 import { formatMassDateTime } from '../utils';
+import { MassAnimators } from './mass-animators';
 import { MassBadges } from './mass-badges';
 import { MassFollow } from './mass-follow';
 import { ShareProgramButton } from './share-program-button';
@@ -16,8 +18,12 @@ import { ShareProgramButton } from './share-program-button';
 // déroulé que lit le public (`MassFollow`, KAN-111), avec en plus le statut,
 // l'animation (KAN-26), « Modifier », le partage et le texte des lectures. Un
 // brouillon s'y lit aussi, avec un rappel : le public ne le voit pas.
+// « Modifier » suit le droit « modifier les messes » et le choix de
+// l'animation le droit « régler les messes » (KAN-114) : l'animation se
+// choisit donc aussi d'ici, sans passer par la modification de la messe.
 export function MassReading({ mass }: { mass: MassComposition }) {
-  const animators = mass.animators ?? [];
+  const { data: user } = useCurrentUser();
+  const canEdit = hasRight(user, 'edit_masses');
 
   return (
     <article className="mx-auto w-full max-w-190">
@@ -36,30 +42,27 @@ export function MassReading({ mass }: { mass: MassComposition }) {
           {mass.liturgical_name ?? 'Messe'}
         </h1>
         <MassBadges mass={mass} className="mt-3" />
-        {animators.length > 0 ? (
-          <p className="mt-3 text-base wrap-anywhere lg:text-lg">
-            <span className="font-semibold">Animation : </span>
-            <span className="text-muted-foreground">
-              {animators.map((animator) => getFullName(animator)).join(', ')}
-            </span>
-          </p>
-        ) : null}
+        <MassAnimators mass={mass} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button
-            asChild
-            className="h-11 gap-2 rounded-xl px-5 text-base font-semibold"
-          >
-            <Link to={getMassEditPath(mass.uuid)}>
-              <Pencil aria-hidden className="size-5" />
-              Modifier
-            </Link>
-          </Button>
+          {canEdit ? (
+            <Button
+              asChild
+              className="h-11 gap-2 rounded-xl px-5 text-base font-semibold"
+            >
+              <Link to={getMassEditPath(mass.uuid)}>
+                <Pencil aria-hidden className="size-5" />
+                Modifier
+              </Link>
+            </Button>
+          ) : null}
           <ShareProgramButton program={mass} variant="web" />
         </div>
         {mass.status === 'draft' ? (
           <p className="mt-4 rounded-xl bg-warning px-4 py-3 text-base text-warning-foreground">
             Brouillon : seuls les membres connectés voient ce programme.
-            Marquez-le comme prêt, dans « Modifier », pour le partager.
+            {canEdit
+              ? ' Marquez-le comme prêt, dans « Modifier », pour le partager.'
+              : null}
           </p>
         ) : null}
       </header>

@@ -9,8 +9,8 @@ export const paths = {
   registerProfile: '/register/profile',
   pendingAccount: '/pending-account',
   songs: '/songs',
-  // Ajout d'un chant (KAN-13, admin) : le segment fixe `new` l'emporte sur
-  // `:id` de `song`.
+  // Ajout d'un chant (KAN-13 ; droit « gérer le répertoire », KAN-114) : le
+  // segment fixe `new` l'emporte sur `:id` de `song`.
   songNew: '/songs/new',
   // Catégories (KAN-95, admin), ouvertes par « Catégories » du répertoire : le
   // segment fixe `categories` l'emporte sur `:id` de `song`.
@@ -24,11 +24,15 @@ export const paths = {
   songThemes: '/songs/themes',
   // Fiche d'un chant (KAN-25), ouverte depuis une ligne du répertoire.
   song: '/songs/:id',
-  // Modification d'un chant (admin), ouverte par le crayon de la fiche.
+  // Modification d'un chant (droit « gérer le répertoire »), ouverte par le
+  // crayon de la fiche.
   songEdit: '/songs/:id/edit',
+  // Partitions d'un chant (KAN-114), pour qui peut déposer des partitions sans
+  // gérer le répertoire : ouvertes par « Partitions » de la fiche.
+  songScores: '/songs/:id/scores',
   masses: '/masses',
-  // « Réglages des messes » (KAN-107, admin et bureau) : la structure des
-  // messes. Le segment fixe `settings` l'emporte sur `:uuid` de `mass`.
+  // « Réglages des messes » (KAN-107 ; droit « régler les messes », KAN-114) :
+  // la structure des messes. Le segment fixe `settings` l'emporte sur `:uuid` de `mass`.
   massesConfig: '/masses/settings',
   // Programme d'une messe en lecture (KAN-105), avec ou sans connexion : ouvert
   // par une ligne de la liste des messes, c'est aussi le lien partagé. `:uuid`
@@ -57,6 +61,9 @@ export const paths = {
   // « Gestion des rôles » (admin) : le segment fixe `roles` l'emporte sur
   // `:uuid`.
   memberRoles: '/members/roles',
+  // « Commissions et droits » (KAN-114, admin) : le segment fixe `commissions`
+  // l'emporte sur `:uuid`.
+  memberCommissions: '/members/commissions',
   // `:uuid` est l'UUID du membre (KAN-113) : son numéro ne sert plus dans
   // aucune adresse.
   member: '/members/:uuid',
@@ -71,10 +78,11 @@ export const paths = {
   // thème, taille du texte des paroles.
   preferences: '/profile/preferences',
   // Choix de l'événement dont on saisit les présences, et création d'un
-  // événement (KAN-12, bureau et admin) : ouvert depuis « Présences et
-  // Classements ». Sous `rankings`, pour que l'onglet reste actif.
+  // événement (KAN-12 ; droit « saisir les présences », KAN-114) : ouvert
+  // depuis « Présences et Classements ». Sous `rankings`, pour que l'onglet
+  // reste actif.
   attendances: '/rankings/attendances',
-  // Saisie des présences d'un événement (KAN-12, bureau et admin).
+  // Saisie des présences d'un événement (KAN-12, même droit).
   eventAttendances: '/rankings/attendances/:id',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
@@ -88,6 +96,11 @@ export function getSongPath(id: number): string {
 // Chemin de « Modifier le cantique » (`paths.songEdit` est le motif).
 export function getSongEditPath(id: number): string {
   return `${getSongPath(id)}/edit`;
+}
+
+// Chemin des partitions d'un chant (`paths.songScores` est le motif).
+export function getSongScoresPath(id: number): string {
+  return `${getSongPath(id)}/scores`;
 }
 
 // Chemin du programme d'une messe en lecture (`paths.mass` est le motif) :

@@ -5,7 +5,8 @@ import { SongLoader } from '../components/song-loader';
 import { SongNotFound } from '../components/song-not-found';
 import { parseSongId } from '../utils';
 
-// « Modifier le cantique » (admin) : le formulaire d'un cantique, prérempli.
+// « Modifier le chant » (droit « gérer le répertoire ») : le formulaire d'un
+// chant, prérempli.
 // `key` repart d'un formulaire neuf quand on passe d'un cantique à un autre.
 // Ouvert par le crayon de la fiche (KAN-25), où il revient après « Annuler »
 // ou l'enregistrement.

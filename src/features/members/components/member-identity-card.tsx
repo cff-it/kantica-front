@@ -21,7 +21,8 @@ type MemberIdentityCardProps = {
 // « Changer » qui ouvre la feuille « Attribuer la voix » (KAN-15), proposé dès
 // que la fiche existe, même incomplète (`hasMemberRecord`). Sans fiche, le back
 // répondrait 422 : « Modifier » la fait remplir d'abord. Puis le rôle, lisible
-// par le bureau, modifiable par l'admin. Comme dans le formulaire
+// par qui gère les membres, modifiable par l'admin, et les commissions
+// (KAN-114). Comme dans le formulaire
 // « Modifier la fiche », sauf la voix, qui reste ici (ticket KAN-60) au lieu de
 // la carte Chorale.
 export function MemberIdentityCard({ member }: MemberIdentityCardProps) {
@@ -45,14 +46,20 @@ export function MemberIdentityCard({ member }: MemberIdentityCardProps) {
             <ChangeVoiceDialog member={member} fullName={getFullName(name)} />
           ) : null}
         </DetailRow>
-        {/* Rôle (KAN-63) : visible par le bureau, modifiable par l'admin
-            seulement (« Changer » masqué sinon, refusé par le back). */}
+        {/* Rôle (KAN-63) : visible par qui gère les membres, modifiable par
+            l'admin seulement (« Changer » masqué sinon, refusé par le back). */}
         <DetailRow label="Rôle">
           {findRole(getHighestRole(member))?.label ?? EMPTY_VALUE}
           <RoleGuard roles={['admin']}>
             <ChangeRoleDialog member={member} fullName={getFullName(name)} />
           </RoleGuard>
         </DetailRow>
+        {/* Commissions (KAN-114), par nom : elles se choisissent dans
+            « Commissions et droits » (admin). */}
+        <DetailRow
+          label="Commissions"
+          value={member.commissions?.map(({ name }) => name).join(', ')}
+        />
       </DetailRows>
     </DetailsCard>
   );

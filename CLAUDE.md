@@ -31,14 +31,14 @@ src/
 ├── app/                      # Démarrage de l'appli : rien de métier
 │   ├── providers.tsx         # QueryClient, ThemeProvider, Router, Toaster, handler 401
 │   ├── router.tsx            # Table des routes uniquement
-│   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole
+│   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole, RequireRight (KAN-114)
 │   └── layouts/
 │       ├── root-layout.tsx   # Racine de toutes les routes : défilement entre les écrans (`useScrollPositions`)
 │       ├── auth-layout.tsx   # Écrans publics et parcours « en attente » : panneau de marque (grand écran)
 │       ├── public-layout.tsx # Pages ouvertes par un lien public, sans connexion (programme d'une messe, KAN-11)
 │       ├── app-layout.tsx    # Écrans connectés : barre d'onglets (sous `lg`) ou barre latérale (dès `lg`)
-│       ├── app-sidebar.tsx   # Barre latérale web : marque, entrées selon le rôle, carte de l'utilisateur
-│       └── nav-items.ts      # Entrées de navigation et rôles autorisés
+│       ├── app-sidebar.tsx   # Barre latérale web : marque, entrées selon les droits, carte de l'utilisateur
+│       └── nav-items.ts      # Entrées de navigation et droits qui les affichent (KAN-114)
 │
 ├── features/                 # ⭐ Cœur : 1 dossier = 1 domaine métier
 │   ├── auth/
@@ -50,7 +50,9 @@ src/
 │   │   ├── schemas.ts        # Schémas Zod
 │   │   ├── types.ts          # Types de la feature
 │   │   └── index.ts          # API publique de la feature
-│   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63)
+│   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63) ;
+│   │                         # « Commissions et droits » (KAN-114) ; choix de membres (`MembersPicker`, exporté pour
+│   │                         # les animateurs d'une messe)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion) ; « Préférences » et préférences du
 │   │                         # compte (KAN-103) : informations de la liste du répertoire, thème, taille du texte
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
@@ -69,7 +71,7 @@ src/
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
-│   └── common/               # Composants partagés : PageHeader, RoleGuard, ComingSoon, Toaster,
+│   └── common/               # Composants partagés : PageHeader, RoleGuard, RightGuard (KAN-114), ComingSoon, Toaster,
 │                             # FormField, PasswordField (FormField + œil afficher/masquer, à utiliser pour tout
 │                             # mot de passe), ActionButton (enveloppes de shadcn), AuthPanel, AuthHeading,
 │                             # BrandMark, Watermark, ThemeToggle, VoiceBadge, VoicePicker (choix de la voix :
@@ -104,6 +106,8 @@ src/
 │   ├── uuid.ts               # parseUuid() : UUID lu dans une adresse (messes, KAN-105 ; membres, KAN-113)
 │   ├── roles.ts              # hasAnyRole(), getHighestRole(), getRoleLabel(), ROLE_OPTIONS (libellés et
 │                             # couleurs des badges) : guards, navigation, carte de l'utilisateur, rôles
+│   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des huit droits), toggleRight() :
+│                             # guards, navigation et actions selon les droits du compte (KAN-114)
 │   ├── names.ts              # getFullName(), getInitials() : prénom, nom et avatars
 │   ├── voices.ts             # Les 4 voix : libellés et classes de couleur
 │   ├── dates.ts              # Dates de la fiche : lecture de la saisie (jj/mm/aaaa, mm/aaaa, aaaa) et écriture du choix du sélecteur
@@ -120,8 +124,9 @@ src/
 │                             # useSortableList : déplacement, annonce et focus des listes triables, KAN-93 ;
 │                             # useLyricsSize : « A− » et « A+ » de la taille des paroles, KAN-25 et KAN-103 ;
 │                             # useScrollPositions : page en haut à chaque nouvel écran, position retrouvée au
-│                             # retour arrière, voir « Défilement entre les écrans »)
-└── types/                    # Types partagés : User, Role, Voice, Paginated<T>
+│                             # retour arrière, voir « Défilement entre les écrans » ; useReturnFocus : focus rendu
+│                             # au bouton qui a ouvert une fenêtre sans `DialogTrigger`, KAN-114)
+└── types/                    # Types partagés : User, Role, Right, Voice, Paginated<T>
 ```
 
 Les sous-dossiers d'une feature (`components/`, `types.ts`...) sont créés au besoin : une feature ne
@@ -262,15 +267,21 @@ Sans champ concerné, le message est posé sur `form.formState.errors.root.serve
 les champs que le back peut citer prend `applyShownServerErrors` (champs montrés posés, message d'un autre champ rendu
 pour une notification ; structure des messes, KAN-107).
 
-### 6. Les rôles sont gérés à deux niveaux
+### 6. Les droits sont gérés à deux niveaux
 
-- **Routeur** : un guard (`RequireRole` dans `app/guards.tsx`) bloque l'accès aux pages selon le rôle.
-- **Interface** : `<RoleGuard>` masque les actions non autorisées.
+Depuis KAN-114, un écran ou une action dépend d'un **droit** (`Right`, les huit droits de `rights` de `GET /api/me`), et
+non plus du rôle : voir « Commissions et droits (KAN-114, lot 7) ».
+
+- **Routeur** : `RequireRight` (`app/guards.tsx`) bloque l'accès aux pages sans l'un des droits donnés ; `RequireRole`
+  ne garde plus que les écrans de l'admin seul (« Gestion des rôles », « Commissions et droits »).
+- **Interface** : `<RightGuard>` masque les actions qu'aucun droit du compte n'ouvre ; dans un composant qui a déjà le
+  compte, `hasRight(user, …)` (`lib/rights.ts`). `<RoleGuard roles={['admin']}>` reste pour les actions de l'admin seul
+  (« Changer » le rôle d'un membre).
 
 ```tsx
-<RoleGuard roles={['admin', 'bureau']}>
-  <ExportMembersButton />
-</RoleGuard>
+<RightGuard rights={['manage_songs']}>
+  <AddSongLink />
+</RightGuard>
 ```
 
 Le front ne fait que de l'ergonomie : la vraie barrière reste les Policies Laravel côté back.
@@ -486,12 +497,13 @@ héritent de la charte sans retouche.
 ### Navigation par rôle
 
 Barre d'onglets en bas de l'écran (maquette `06-Administration-et-navigation/04-Navigation-par-role`).
-La source de vérité est `app/layouts/nav-items.ts`.
+La source de vérité est `app/layouts/nav-items.ts` : depuis KAN-114, un onglet dépend d'un droit (`rights`), et non
+plus du rôle.
 
-| Rôle | Onglets |
+| Compte | Onglets |
 |---|---|
-| `membre` | Répertoire, Messes, Classements, Profil |
-| `bureau`, `admin` | Répertoire, Messes, Classements, Membres, Profil |
+| sans le droit « gérer les membres » (le Membre, au départ) | Répertoire, Messes, Classements, Profil |
+| avec le droit « gérer les membres » (le Bureau au départ, l'admin toujours) | Répertoire, Messes, Classements, Membres, Profil |
 
 L'onglet « Classements » s'appelle **« Présences et Classements »** (titre de l'écran, onglet du navigateur,
 barre latérale web) : la saisie des présences y est rangée (voir « Présences et Classements »). La barre d'onglets
@@ -1263,6 +1275,101 @@ comme une messe (KAN-105) : son numéro se devine en comptant.
 
   **Non vérifié** : la préprod (après la fusion), un ajout de membre et un import Excel réels après le passage aux UUID
   (seule l'adresse de la fiche ouverte après l'ajout change).
+
+## Commissions et droits (KAN-114, lot 7)
+
+Décisions du cadrage du lot 7 (4 décembre 2026) : **huit droits d'accès** ; les droits d'un compte sont **ceux de son rôle
+plus ceux de ses commissions** ; **l'admin les a tous, toujours**. Le front masque, le back refuse. Aucune maquette : écrans
+faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Livrets ».
+
+- **Back** : `GET /api/me` porte `rights` (noms des droits dans l'ordre de `PermissionName`, tous pour l'admin, `[]` sans
+  rôle). Admin seul (403 sinon) : `GET /api/commissions` (`{id, name, rights, members}`), `POST`, `PUT` et
+  `DELETE /api/commissions/{id}`, `PUT /api/commissions/{id}/members` (`member_ids`, liste complète),
+  `PUT /api/commissions/{id}/rights` (`rights`, liste complète), `GET /api/roles` (`[{name, rights, editable}]`) et
+  `PUT /api/roles/{role}/rights` (`bureau` ou `membre`). La fiche d'un membre porte `commissions` (`[{id, name}]`, par nom).
+  La liste des membres n'envoie `phone` et `contact_mail` qu'avec « gérer les membres » : elle sert aussi au choix des
+  animateurs (« régler les messes »), d'où ces champs optionnels dans `MemberListItem`.
+- **Types** : `Right` (`types/user.ts`, valeurs de `PermissionName`), `rights?` et `commissions?` (`UserCommission`) dans
+  `User` ; `Commission`, `CommissionMember`, `RoleRights`, `RightsHolder`, `SetRightsVariables` et `PickedMember` dans
+  `features/members/types.ts` ; `can.manage_scores` dans `SongDetail`.
+- **Ce que chaque droit ouvre** (libellés et phrases de `RIGHT_OPTIONS`, `lib/rights.ts`) :
+
+  | Droit | À l'écran |
+  |---|---|
+  | Gérer le répertoire (`manage_songs`) | « + Ajouter », « Catégories », « Livrets » et « Messes chantées » du répertoire et leurs écrans ; crayon et « Modifier » de la fiche (`can.update`), formulaire d'un chant |
+  | Déposer des partitions (`upload_scores`) | bloc « Partitions » du formulaire ; sans « gérer le répertoire », bouton « Partitions » de la fiche (`can.manage_scores`) vers « Partitions du chant » ; partitions masquées visibles |
+  | Modifier les messes (`edit_masses`) | « Nouvelle messe », « Modifier » et « Dupliquer » de la liste, « Modifier » du programme, écran de modification (aperçu, PPTX, statut) |
+  | Régler les messes (`configure_masses`) | « Réglages des messes » ; « Choisir » ou « Modifier » l'animation, sur le programme comme dans la modification |
+  | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export) |
+  | Gérer les événements (`manage_events`) | « Nouvel événement » de l'écran « Présences » |
+  | Saisir les présences (`record_attendances`) | entrée « Saisir les présences » de « Présences et Classements », écran « Présences », saisie d'un événement |
+  | Suivre les cotisations (`track_dues`) | aucun écran avant le lot 8 |
+
+  Restent à l'admin seul (`RequireRole`, `RoleGuard`) : « Gestion des rôles », « Commissions et droits » et « Changer » le
+  rôle sur la fiche d'un membre.
+- **Partitions du chant** (`/songs/:id/scores`, `paths.songScores`, `getSongScoresPath`, `SongScoresPage`, droit « déposer
+  des partitions ») : titre du chant, retour à la fiche, et le bloc du formulaire (`SongScoresField` en `standalone` : titre
+  de niveau 2, sans « (facultatif) » ni mention de « Enregistrer le chant »). La fiche montre le crayon à qui gère le
+  répertoire (le formulaire a déjà les partitions), sinon « Partitions » (icône seule dans la barre mobile).
+- **Écran « Commissions et droits »** (`/members/commissions`, `paths.memberCommissions`, `CommissionsPage`, admin ;
+  bouton `MemberCommissionsLink` à côté de « Gestion des rôles » dans l'en-tête de la liste des membres) :
+  - « Commissions » : une carte par commission (`CommissionCard` : nom, « 2 membres », leurs noms, droits, boutons
+    « Membres », « Renommer », « Supprimer ») et « Nouvelle commission ». Fenêtres `CommissionFormDialog` (nom obligatoire,
+    50 caractères au plus, `commissionSchema` ; l'unicité sans casse ni accents revient du back en 422 sous le champ),
+    `CommissionMembersDialog` (`MembersPicker`) et `DeleteCommissionDialog` (« 2 membres perdront ses droits ; ceux de leur
+    rôle restent. »). Pendant un envoi, une fenêtre ne se ferme pas. Notifications posées par les hooks.
+  - « Droits » : dès `lg`, un tableau (`RightsTable`) d'une ligne par droit (libellé et phrase) et d'une colonne par
+    titulaire : Admin (coches fixes), Bureau, Membre, puis chaque commission par nom ; il défile dans sa carte s'il y a
+    beaucoup de commissions. Sous `lg`, une carte par droit avec une pastille à cocher par titulaire (`RightsList`, sans
+    l'admin, que la phrase d'en-tête rappelle). Chaque case s'enregistre aussitôt (`useToggleRight`, `useSetRights`, même
+    motif que les préférences de KAN-103) : mise à jour optimiste, envois l'un après l'autre (`scope`), liste complète
+    calculée sur la dernière demandée, seul le dernier envoi en cours relit les droits du serveur, une seule notification
+    d'échec à la fois.
+  - Chargement ; échec du premier chargement : « Impossible de charger les commissions et les droits. » avec « Réessayer »,
+    ou, pour un 403, « Seul un admin peut régler les commissions et les droits. » ; un rechargement en échec garde l'écran
+    (`isLoadingError`).
+  - Commissions et droits des rôles sous `rightsKeys` (`keys.ts`) ; une écriture sur les commissions recharge aussi les
+    fiches des membres (`memberKeys.all`).
+- **Fiche d'un membre** : ligne « Commissions » sous le rôle (noms joints, « - » sans commission).
+- **`MembersPicker`** (`features/members`, exporté) : choix de membres dans une fenêtre, partagé par les animateurs d'une
+  messe (KAN-26) et les membres d'une commission (il remplace le choix propre aux animateurs) : membres cochés en tête,
+  recherche, cases à cocher, pagination, « Enregistrer » envoie la liste complète.
+- **`useReturnFocus`** (`hooks/`) : Radix ne rend le focus qu'à un `DialogTrigger`, et une fenêtre ouverte par un état le
+  laissait sur `body` à sa fermeture. Le hook retient le bouton cliqué (`remember(event.currentTarget)`, et non
+  `document.activeElement`, que Safari ne pose pas au clic) et le rend par `onCloseAutoFocus`, sans défilement ; si ce
+  bouton a disparu (commission supprimée), il rend le focus à l'élément de repli (« Nouvelle commission »). Il sert aux trois
+  fenêtres des commissions et à celle des animateurs. **Pas encore repris** : les fenêtres de « Catégories », « Livrets »
+  et « Messes chantées » perdent toujours le focus à leur fermeture (défaut antérieur à KAN-114).
+- **Droits du compte connecté** : lus dans `me` (`useCurrentUser`, `staleTime` de 5 minutes). Un compte dont les droits
+  changent les voit au prochain rechargement de `me` (au premier écran ouvert après 5 minutes, ou au rechargement de la
+  page) ; d'ici là, le back décide, et l'écran affiche son refus.
+- **Limites connues** (à reprendre avec le lot 8) :
+  - sans « modifier les messes », aucun écran ne montre l'aperçu, le PPTX ni le statut d'une messe : le programme se lit ;
+  - « gérer les événements » sans « saisir les présences » ne donne aucun écran : « Nouvel événement » est dans
+    « Présences », qui demande « saisir les présences » ;
+  - « suivre les cotisations » n'a pas d'écran.
+- Les sections plus anciennes de ce fichier décrivent les accès par rôle (« admin », « bureau et admin », `RequireRole`,
+  `RoleGuard`) : depuis KAN-114, chaque accès passe par le droit correspondant, et les droits de départ (Membre : modifier
+  les messes ; Bureau : tout sauf le répertoire et les partitions) reproduisent ces accès : tant que l'admin ne change rien,
+  chaque compte voit les mêmes écrans qu'avant.
+- **Vérifié contre le vrai back** (branches `feature/kan-114-commissions-droits`, base de dev ; comptes admin, bureau et
+  membre par jetons de test, supprimés ensuite ; commission d'essai supprimée et droits de départ rétablis) :
+  - admin à 1440 px en sombre : commission ajoutée, nom en double refusé sous le champ (422), renommage, membres choisis,
+    droits cochés et décochés (cases et notifications), focus rendu au bouton qui a ouvert chaque fenêtre ; à 390 px en
+    sombre : cartes et pastilles des droits ; à 1440 px en clair : tableau, suppression confirmée (« Commission
+    supprimée. », focus sur « Nouvelle commission », tableau revenu à trois colonnes) ;
+  - membre à 390 px en sombre, avec « déposer des partitions » par la commission et le Membre privé un temps de « modifier
+    les messes » : ni onglet « Membres » ni boutons du répertoire ; « Partitions » de la fiche et « Partitions du chant »
+    (envoi réel d'un PDF, masquage, retrait) ; messes sans « Nouvelle messe », « Dupliquer » ni « Modifier » ;
+    `/masses/:uuid/edit` et `/members/commissions` renvoient au répertoire. Avec « saisir les présences » par la
+    commission : entrée « Saisir les présences », écran « Présences » sans « Nouvel événement », saisie d'un événement
+    ouverte (rien enregistré) ;
+  - bureau à 390 px en sombre : ni « Gestion des rôles » ni « Commissions et droits » ; fiche avec « Commissions » ;
+    programme d'une messe avec « Animation : à choisir », « Choisir » et sa fenêtre (focus rendu), « Modifier » ;
+    « Présences » avec « Nouvel événement » ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone.
 
 ## Répertoire
 

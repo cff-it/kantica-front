@@ -4,9 +4,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
-// Bouton « Livrets » du répertoire (KAN-96), réservé à l'admin (`RoleGuard` de
-// la page) : ouvre l'écran « Livrets ». Icône seule sous `lg`, à côté de
-// « Catégories » ; le nom accessible est toujours « Livrets ».
+// Bouton « Livrets » du répertoire (KAN-96), pour qui gère le répertoire
+// (`RightGuard` de la page, KAN-114) : ouvre l'écran « Livrets ». Icône seule
+// sous `lg`, à côté de « Catégories » ; le nom accessible est toujours
+// « Livrets ».
 export function LibrettiLink() {
   return (
     <Button

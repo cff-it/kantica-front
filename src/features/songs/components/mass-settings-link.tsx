@@ -4,9 +4,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
-// Bouton « Messes chantées » du répertoire (KAN-99), réservé à l'admin
-// (`RoleGuard` de la page) : ouvre l'écran « Messes chantées ». Icône seule
-// sous `lg` ; le nom accessible est toujours « Messes chantées ».
+// Bouton « Messes chantées » du répertoire (KAN-99), pour qui gère le
+// répertoire (`RightGuard` de la page, KAN-114) : ouvre l'écran « Messes
+// chantées ». Icône seule sous `lg` ; le nom accessible est toujours « Messes
+// chantées ».
 export function MassSettingsLink() {
   return (
     <Button

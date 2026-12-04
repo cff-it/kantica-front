@@ -6,15 +6,16 @@ import { ThemeToggle } from '@/components/common/theme-toggle';
 import { useCurrentUser } from '@/features/auth';
 import { getFullName, getInitials } from '@/lib/names';
 import { paths } from '@/lib/paths';
-import { getRoleLabel, hasAnyRole } from '@/lib/roles';
+import { hasAnyRight } from '@/lib/rights';
+import { getRoleLabel } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { findVoice } from '@/lib/voices';
 
 import { NAV_ITEMS } from './nav-items';
 
 // Barre latérale du grand écran (dès `lg`), maquettes web : marque en haut,
-// entrées de navigation selon le rôle, carte de l'utilisateur en bas qui ouvre
-// le profil. Le bouton de thème est une languette flottante collée au bord
+// entrées de navigation selon les droits (KAN-114), carte de l'utilisateur en
+// bas qui ouvre le profil. Le bouton de thème est une languette flottante collée au bord
 // gauche de l'écran (`ThemeHandle`). Sous `lg`, c'est la barre d'onglets du
 // bas qui la remplace (voir `AppLayout`) : la largeur `w-62` est répétée dans
 // le layout.
@@ -22,7 +23,8 @@ export function AppSidebar() {
   const { data: user } = useCurrentUser();
   const items = NAV_ITEMS.filter(
     (item) =>
-      item.sidebar !== false && (!item.roles || hasAnyRole(user, item.roles)),
+      item.sidebar !== false &&
+      (!item.rights || hasAnyRight(user, item.rights)),
   );
   const person = user && {
     first_name:

@@ -1,6 +1,7 @@
 import { ArrowLeft, ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { RightGuard } from '@/components/common/right-guard';
 import { paths } from '@/lib/paths';
 
 import { CreateEventDialog } from './create-event-dialog';
@@ -14,6 +15,7 @@ const FOCUS_RING =
 // - mobile : flèche de retour et bouton sur la première ligne, titre dessous ;
 // - web : « Présences et Classements » sur la première ligne, puis le titre et
 //   son bouton à droite.
+// « Nouvel événement » suit le droit « gérer les événements » (KAN-114).
 export function AttendanceOverviewHeader() {
   return (
     <header className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 lg:gap-y-1">
@@ -31,9 +33,11 @@ export function AttendanceOverviewHeader() {
         <ChevronLeft aria-hidden className="size-5" />
         Présences et Classements
       </Link>
-      <div className="col-start-2 row-start-1 lg:row-start-2 lg:self-end">
-        <CreateEventDialog />
-      </div>
+      <RightGuard rights={['manage_events']}>
+        <div className="col-start-2 row-start-1 lg:row-start-2 lg:self-end">
+          <CreateEventDialog />
+        </div>
+      </RightGuard>
       <div className="col-span-2 row-start-2 space-y-1 lg:col-span-1 lg:col-start-1">
         <h1 className="text-4xl">Présences</h1>
         <p className="text-muted-foreground">

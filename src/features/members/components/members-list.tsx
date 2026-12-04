@@ -134,10 +134,10 @@ function MembersTable({ members }: MembersListProps) {
                 <VoiceBadge voice={member.voice_group} />
               </td>
               <td className="px-5 py-3 whitespace-nowrap">
-                <PhoneLines phone={member.phone} />
+                <PhoneLines phone={member.phone ?? null} />
               </td>
               <td className="px-5 py-3 whitespace-nowrap">
-                {member.contact_mail}
+                {member.contact_mail ?? EMPTY_VALUE}
               </td>
               <td className="px-5 py-3">
                 {member.status === 'pending' ? (

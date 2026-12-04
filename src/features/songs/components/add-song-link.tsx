@@ -4,10 +4,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
-// « + Ajouter » sous `lg`, « + Ajouter un cantique » dès `lg` (maquettes
-// 01-Repertoire) ; le nom accessible est toujours « Ajouter un cantique ».
-// Réservé à l'admin (KAN-13) : la page le place dans un `RoleGuard`. Mène à
-// l'ajout d'un cantique, écran de KAN-13 (« Bientôt » en attendant).
+// « + Ajouter » sous `lg`, « + Ajouter un chant » dès `lg` (maquettes
+// 01-Repertoire) ; le nom accessible est toujours « Ajouter un chant ».
+// Réservé à qui gère le répertoire (KAN-114) : la page le place dans un
+// `RightGuard`. Mène à l'ajout d'un chant (KAN-13).
 export function AddSongLink() {
   return (
     <Button

@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 import { paths } from '@/lib/paths';
-import type { Role } from '@/types';
+import type { Right } from '@/types';
 
 export type NavItem = {
   to: string;
@@ -17,8 +17,9 @@ export type NavItem = {
   // (cinq onglets sur 390 px). Absent : `label`.
   shortLabel?: string;
   icon: LucideIcon;
-  // Absent : l'onglet est visible par tous les rôles.
-  roles?: Role[];
+  // Absent : l'onglet est visible par tous. Sinon, l'un de ces droits
+  // (KAN-114) l'affiche.
+  rights?: Right[];
   // `false` : absent de la barre latérale du grand écran (le profil s'ouvre
   // depuis la carte de l'utilisateur, en bas de la barre).
   sidebar?: false;
@@ -29,8 +30,8 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: paths.songs, label: 'Répertoire', icon: BookOpen },
   { to: paths.masses, label: 'Messes', icon: CalendarDays },
-  // « Présences et Classements » : saisie des présences (bureau et admin,
-  // KAN-12) et, plus tard, classements. Les sous-écrans des présences sont sous
+  // « Présences et Classements » : classements pour tous, saisie des présences
+  // avec le droit « saisir les présences » (KAN-12, KAN-114). Les sous-écrans des présences sont sous
   // `/rankings`, l'onglet reste donc actif dessus.
   {
     to: paths.rankings,
@@ -42,7 +43,7 @@ export const NAV_ITEMS: NavItem[] = [
     to: paths.members,
     label: 'Membres',
     icon: Users,
-    roles: ['admin', 'bureau'],
+    rights: ['manage_members'],
   },
   { to: paths.profile, label: 'Profil', icon: UserRound, sidebar: false },
 ];

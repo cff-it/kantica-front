@@ -73,10 +73,10 @@ export type SongLink = {
 };
 
 // Une partition d'un chant (`scores` de `SongResource`, KAN-100) : nom du
-// fichier déposé, type, taille en octets, masquée (l'admin seul la voit) et
-// `url`, l'adresse signée et relative qui l'ouvre dans un nouvel onglet, sans
-// jeton, pendant deux heures (dix minutes pour l'adresse de l'admin d'une
-// partition masquée).
+// fichier déposé, type, taille en octets, masquée (seuls la voient les comptes
+// qui peuvent déposer des partitions, KAN-114) et `url`, l'adresse signée et
+// relative qui l'ouvre dans un nouvel onglet, sans jeton, pendant deux heures
+// (dix minutes pour une partition masquée).
 export type SongScore = {
   id: number;
   name: string;
@@ -249,7 +249,7 @@ export type Song = {
   // n'en a pas.
   mass_setting?: MassSetting | null;
   // Liens et partitions (KAN-100) : les partitions masquées ne sont renvoyées
-  // qu'à l'admin.
+  // qu'aux comptes qui peuvent déposer des partitions (KAN-114).
   links?: SongLink[];
   scores?: SongScore[];
   sections?: SongSection[];
@@ -259,12 +259,15 @@ export type Song = {
 
 // Calqué sur `SongDetailResource` (`GET /api/songs/{id}`, la fiche et le
 // formulaire de modification) : le cantique de `SongResource` et `can`.
-// `can.update` dit si le compte connecté peut modifier le cantique (admin
-// seulement) : la fiche affiche ou masque son crayon. L'historique d'usage
+// `can.update` dit si le compte connecté peut modifier le cantique (droit
+// « gérer le répertoire », KAN-114) : la fiche affiche ou masque son crayon.
+// `can.manage_scores` dit s'il peut déposer des partitions (KAN-114) : sans
+// `update`, la fiche ouvre « Partitions du chant ». L'historique d'usage
 // (`usage`) n'est pas typé : aucune maquette ne l'affiche.
 export type SongDetail = Song & {
   can: {
     update: boolean;
+    manage_scores: boolean;
   };
 };
 

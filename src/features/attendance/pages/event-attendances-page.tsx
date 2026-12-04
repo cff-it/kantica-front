@@ -5,7 +5,7 @@ import { EventAttendancesLoader } from '../components/event-attendances-loader';
 import { EventNotFound } from '../components/event-not-found';
 import { parseEventId } from '../utils';
 
-// Saisie des présences (bureau, admin), maquettes
+// Saisie des présences (droit « saisir les présences », KAN-114), maquettes
 // 04-Presence-et-classements/01-Saisie-presences. `key` repart d'un état neuf
 // quand on passe d'un événement à un autre.
 export function EventAttendancesPage() {

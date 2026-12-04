@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { RoleGuard } from '@/components/common/role-guard';
+import { RightGuard } from '@/components/common/right-guard';
 import { SearchField } from '@/components/common/search-field';
 import { useSongListColumns } from '@/features/profile';
 import { usePageInRange } from '@/hooks/use-page-in-range';
@@ -27,7 +27,7 @@ import { getSongsCountLabel } from '../utils';
 // page, messe chantée, avec partition, avec vidéo), les filtres actifs en
 // pastilles sous la recherche ; recherche et filtres dans l'adresse. Boutons
 // « Catégories » (KAN-95), « Livrets » (KAN-96) et « Messes chantées » (KAN-99)
-// de l'admin. Sans catégorie, livret ou messe chantée chargés (aucun, ou
+// pour qui gère le répertoire (KAN-114). Sans catégorie, livret ou messe chantée chargés (aucun, ou
 // erreur), leurs choix manquent à la fenêtre : le répertoire reste consultable.
 // Chaque ligne montre les informations choisies dans « Préférences » (KAN-103).
 export function SongsListPage() {
@@ -50,7 +50,8 @@ export function SongsListPage() {
 
   return (
     <>
-      {/* Trois boutons pour l'admin (Catégories, Livrets, Ajouter) : sur un
+      {/* Boutons de qui gère le répertoire (Catégories, Livrets, Messes
+          chantées, Ajouter) : sur un
           téléphone, ils passent sous le titre plutôt que de le recouvrir. */}
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-6">
         <div className="min-w-0 space-y-1">
@@ -59,14 +60,14 @@ export function SongsListPage() {
             <p className="text-muted-foreground">{getSongsCountLabel(count)}</p>
           )}
         </div>
-        <RoleGuard roles={['admin']}>
+        <RightGuard rights={['manage_songs']}>
           <div className="flex shrink-0 gap-2">
             <CategoriesLink />
             <LibrettiLink />
             <MassSettingsLink />
             <AddSongLink />
           </div>
-        </RoleGuard>
+        </RightGuard>
       </header>
 
       {/* Recherche et « Filtrer » sur une ligne, les filtres actifs dessous

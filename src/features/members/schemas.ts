@@ -107,3 +107,16 @@ export const importFileSchema = z.object({
 });
 
 export type ImportFileInput = z.infer<typeof importFileSchema>;
+
+// Nom d'une commission (KAN-114), mêmes règles que `CommissionRequest` :
+// obligatoire, 50 caractères au plus. L'unicité, sans tenir compte de la casse
+// ni des accents, se juge côté back (422 sous le champ).
+export const commissionSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom de la commission est obligatoire.')
+    .max(50, 'Le nom de la commission ne peut pas dépasser 50 caractères.'),
+});
+
+export type CommissionFormInput = z.infer<typeof commissionSchema>;

@@ -21,3 +21,11 @@ export const userRoleKeys = {
   all: ['user-roles'] as const,
   list: (params: UsersQuery) => [...userRoleKeys.all, 'list', params] as const,
 };
+
+// « Commissions et droits » (KAN-114) : droits des rôles (`GET /api/roles`) et
+// commissions (`GET /api/commissions`), rechargés ensemble après un changement.
+export const rightsKeys = {
+  all: ['rights'] as const,
+  roles: () => [...rightsKeys.all, 'roles'] as const,
+  commissions: () => [...rightsKeys.all, 'commissions'] as const,
+};

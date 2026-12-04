@@ -1,22 +1,26 @@
 import { useState } from 'react';
 
 import { useCurrentUser } from '@/features/auth';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { getFullName } from '@/lib/names';
-import { hasAnyRole } from '@/lib/roles';
+import { hasRight } from '@/lib/rights';
 
 import type { MassComposition } from '../types';
 import { MassAnimatorsDialog } from './mass-animators-dialog';
 
-// Ligne « Animation » de la composition (KAN-26, non maquettée, décision du
-// cadrage du 1er décembre 2026) : les membres qui animent la messe (rôle de
-// messe « Animation », compté par le Top 3 de l'animation). Le bureau et
-// l'admin les choisissent (« Choisir », puis « Modifier ») ; un membre ne voit
-// la ligne que si des animateurs sont choisis.
+// Ligne « Animation » du programme et de sa modification (KAN-26, non
+// maquettée, décision du cadrage du 1er décembre 2026) : les membres qui
+// animent la messe (rôle de messe « Animation », compté par le Top 3 de
+// l'animation). Qui a le droit « régler les messes » les choisit (« Choisir »,
+// puis « Modifier », KAN-114), même sans pouvoir modifier la messe ; les
+// autres ne voient la ligne que si des animateurs sont choisis.
 export function MassAnimators({ mass }: { mass: MassComposition }) {
   const { data: user } = useCurrentUser();
   const [open, setOpen] = useState(false);
+  // La fenêtre rend le focus à « Choisir » ou « Modifier » en se fermant.
+  const returnFocus = useReturnFocus();
   const animators = mass.animators ?? [];
-  const canEdit = hasAnyRole(user, ['admin', 'bureau']);
+  const canEdit = hasRight(user, 'configure_masses');
 
   if (animators.length === 0 && !canEdit) {
     return null;
@@ -36,7 +40,10 @@ export function MassAnimators({ mass }: { mass: MassComposition }) {
         <>
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={(event) => {
+              returnFocus.remember(event.currentTarget);
+              setOpen(true);
+            }}
             aria-label={
               animators.length > 0
                 ? "Modifier l'animation de la messe"
@@ -51,6 +58,7 @@ export function MassAnimators({ mass }: { mass: MassComposition }) {
             onOpenChange={setOpen}
             massUuid={mass.uuid}
             animators={animators}
+            onCloseAutoFocus={returnFocus.onCloseAutoFocus}
           />
         </>
       ) : null}
