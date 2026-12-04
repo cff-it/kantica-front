@@ -12,7 +12,17 @@ export function getRegisteredLabel(count: number): string {
   return `${count} choriste${plural} recensé${plural}`;
 }
 
-// Effectif de l'export : toute la liste, ou un seul groupe de voix. Ces
+// « Aucun membre », « 1 membre », « 3 membres » : membres d'une commission
+// (KAN-114), fiches qui portent un type de voix (KAN-116).
+export function getMembersCountLabel(count: number): string {
+  if (count === 0) {
+    return 'Aucun membre';
+  }
+
+  return count === 1 ? '1 membre' : `${count} membres`;
+}
+
+// Effectif de l'export : toute la liste, ou un seul pupitre. Ces
 // totaux ne dépendent pas de la recherche (l'export non plus). `undefined`
 // tant que la liste n'est pas chargée.
 export function getExportCount(
@@ -31,15 +41,16 @@ export function getExportCount(
     ?.count;
 }
 
-// Rappel du périmètre de l'export : « 9 choristes · toutes les voix »
-// (maquette 07-Export-PDF-CSV). Sans effectif connu : « Toutes les voix ».
+// Rappel du périmètre de l'export : « 9 choristes · tous les pupitres »,
+// « 3 choristes · pupitre Ténor » (maquette 07-Export-PDF-CSV, « pupitre »
+// depuis KAN-116). Sans effectif connu : « Tous les pupitres ».
 export function getExportScopeLabel(
   count: number | undefined,
   voice?: Voice,
 ): string {
   const scope = voice
-    ? `voix ${findVoice(voice)?.label ?? voice}`
-    : 'toutes les voix';
+    ? `pupitre ${findVoice(voice)?.label ?? voice}`
+    : 'tous les pupitres';
 
   if (count === undefined) {
     return scope.charAt(0).toUpperCase() + scope.slice(1);

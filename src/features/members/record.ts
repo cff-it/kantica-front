@@ -47,7 +47,7 @@ function sacramentDefaults(sacrament: MemberSacrament | undefined) {
 
 // Valeurs de départ du formulaire « Modifier la fiche » : la fiche du membre,
 // avec une chaîne vide pour tout champ non renseigné. Sans membre (ajout d'un
-// membre), tous les champs sont vides et la voix reste à choisir.
+// membre), tous les champs sont vides et le pupitre reste à choisir.
 export function getMemberRecordDefaults(
   member?: User,
 ): DefaultValues<MemberRecordInput> {
@@ -65,6 +65,7 @@ export function getMemberRecordDefaults(
     address: profile?.address ?? '',
     social_pseudo: profile?.social_pseudo ?? '',
     voice_group: toVoice(profile?.voice_group),
+    voice: profile?.voice ?? null,
     adhesion_date: toDisplayDate(profile?.adhesion_date),
     engagement_date: toDisplayDate(profile?.engagement_date),
     engagement_place: profile?.engagement_place ?? '',
@@ -97,8 +98,8 @@ function toSacramentInput(
   return { date: sacrament.date, place: sacrament.place };
 }
 
-// Corps du PUT d'après le formulaire. La voix précise (A2...) n'est pas
-// envoyée : le back la garde tant que le groupe ne change pas.
+// Corps du PUT d'après le formulaire. Le type de voix (KAN-116) est toujours
+// envoyé : `null` le retire.
 export function toUpdateMemberInput(
   values: MemberRecordInput,
 ): UpdateMemberInput {
@@ -106,6 +107,7 @@ export function toUpdateMemberInput(
     last_name: values.last_name,
     first_name: values.first_name,
     voice_group: values.voice_group,
+    voice: values.voice,
     phone: values.phone,
     birth_date: values.birth_date,
     birth_place: values.birth_place,
@@ -134,8 +136,7 @@ export function getNewMemberDefaults(): DefaultValues<CreateMemberFormInput> {
 }
 
 // Corps du POST d'après le formulaire d'ajout : l'email du compte et la fiche,
-// écrite comme celle du PUT (la voix précise n'est pas envoyée non plus : le
-// back choisit la voix du groupe).
+// écrite comme celle du PUT (type de voix compris, `null` sans type).
 export function toCreateMemberInput(
   values: CreateMemberFormInput,
 ): CreateMemberInput {

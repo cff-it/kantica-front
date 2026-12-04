@@ -60,6 +60,9 @@ export type MemberEmergencyContact = {
 export type MemberProfile = {
   last_name: string;
   first_name: string | null;
+  // Pupitre (« S », « A », « T », « B ») et type de voix dans ce pupitre
+  // (KAN-116 : « Léger », « Baryton »… ; ancienne voix précise « A2 »), null
+  // s'ils ne sont pas renseignés.
   voice_group: string | null;
   voice: string | null;
   phone: string | null;

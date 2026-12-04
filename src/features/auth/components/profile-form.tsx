@@ -15,7 +15,7 @@ import type { User } from '@/types';
 
 import { useUpdateOwnProfile } from '../hooks/use-update-own-profile';
 import { createProfileSchema, type ProfileInput } from '../schemas';
-import { canUpdateOwnVoice, getVoiceToKeep } from '../utils';
+import { canUpdateOwnVoice } from '../utils';
 
 type ProfileFormProps = {
   user: User;
@@ -24,12 +24,13 @@ type ProfileFormProps = {
 };
 
 const VOICE_LOCKED_HINT =
-  'Votre voix ne peut être modifiée que par le bureau ou un administrateur.';
+  'Votre pupitre ne peut être modifié que par le bureau ou un administrateur.';
 
 // Étape 2 de l'inscription : fiche de recensement. Le même formulaire sert à
 // « Modifier ma fiche » : il est pré-rempli avec la fiche déjà enregistrée.
-// Une fois la voix réservée (compte validé, voir `canUpdateOwnVoice`), les
-// tuiles passent en lecture seule et la requête n'envoie plus le groupe de voix.
+// Une fois le pupitre réservé (compte validé, voir `canUpdateOwnVoice`), les
+// tuiles passent en lecture seule et la requête n'envoie plus le pupitre. Le
+// type de voix (KAN-116) ne se saisit pas ici : le back le garde.
 export function ProfileForm({ user, returnTo }: ProfileFormProps) {
   const navigate = useNavigate();
   const updateProfile = useUpdateOwnProfile();
@@ -52,17 +53,14 @@ export function ProfileForm({ user, returnTo }: ProfileFormProps) {
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) =>
-    updateProfile.mutate(
-      { ...values, voice: getVoiceToKeep(profile, values.voice_group) },
-      {
-        onSuccess: () => void navigate(returnTo),
-        onError: (error) => {
-          if (!applyServerErrors(error, form.setError)) {
-            toast.error('Impossible d\'enregistrer votre fiche. Réessayez.');
-          }
-        },
+    updateProfile.mutate(values, {
+      onSuccess: () => void navigate(returnTo),
+      onError: (error) => {
+        if (!applyServerErrors(error, form.setError)) {
+          toast.error('Impossible d\'enregistrer votre fiche. Réessayez.');
+        }
       },
-    ),
+    }),
   );
 
   return (

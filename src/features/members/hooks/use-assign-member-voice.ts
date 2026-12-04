@@ -10,14 +10,15 @@ export function useAssignMemberVoice() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ uuid, voice }: AssignMemberVoiceVariables) =>
-      assignMemberVoice(uuid, voice),
+    mutationFn: ({ uuid, voice, type }: AssignMemberVoiceVariables) =>
+      assignMemberVoice(uuid, voice, type),
     // Même raison que `useValidateMember` : l'échec doit s'afficher tout de
     // suite, même hors ligne.
     networkMode: 'always',
-    // Fiche, liste (badge et effectifs par voix) et utilisateur courant (un
-    // admin peut changer sa propre voix : la carte de la barre latérale la lit)
-    // rechargés avant de rendre la main.
+    // Fiche, liste (badge et effectifs par pupitre), types de voix (nombre de
+    // membres de chacun, sous `memberKeys.all`) et utilisateur courant (un
+    // admin peut changer son propre pupitre : la carte de la barre latérale le
+    // lit) rechargés avant de rendre la main.
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: memberKeys.all }),

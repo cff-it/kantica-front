@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 
 import { hasAnyRole } from '@/lib/roles';
-import type { MemberProfile, User, Voice } from '@/types';
+import type { MemberProfile, User } from '@/types';
 
 // Compte actif : il entre dans l'application (`RequireAuth`). Un visiteur
 // (`null`) ou un compte en attente n'y entre pas ; la lecture d'une messe
@@ -19,9 +19,9 @@ export function isInvalidCredentialsError(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 401;
 }
 
-// Reprend `UserPolicy::updateOwnVoice` (kantica-back) : la voix de sa propre
-// fiche est libre tant que le compte est en attente (ou sans fiche), puis
-// réservée aux admins ; le bureau passe par la fiche du membre. Pure
+// Reprend `UserPolicy::updateOwnVoice` (kantica-back) : le pupitre de sa
+// propre fiche est libre tant que le compte est en attente (ou sans fiche),
+// puis réservé aux admins ; le bureau passe par la fiche du membre. Pure
 // ergonomie : le back refuse (422) tout changement non autorisé.
 export function canUpdateOwnVoice(user: User): boolean {
   return (
@@ -29,21 +29,6 @@ export function canUpdateOwnVoice(user: User): boolean {
     !user.profile?.completed ||
     hasAnyRole(user, ['admin'])
   );
-}
-
-// Le formulaire ne saisit que le groupe de voix. La voix précise de la fiche
-// (« A2 ») est renvoyée tant que le groupe ne change pas : sans elle, le back
-// l'efface à l'enregistrement. Si le groupe change, l'ancienne voix n'est plus
-// dans le bon groupe (422) : on ne l'envoie pas.
-export function getVoiceToKeep(
-  profile: MemberProfile | undefined,
-  voiceGroup: Voice | undefined,
-): string | undefined {
-  if (!profile?.voice || profile.voice_group !== voiceGroup) {
-    return undefined;
-  }
-
-  return profile.voice;
 }
 
 // `first_name` joint tous les prénoms (« Hanta Rasoa ») : le premier sert à

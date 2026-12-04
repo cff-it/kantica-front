@@ -14,8 +14,8 @@ import {
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 
 import { useDeleteCommission } from '../hooks/use-delete-commission';
-import { getCommissionMembersLabel } from '../rights';
 import type { Commission } from '../types';
+import { getMembersCountLabel } from '../utils';
 
 type DeleteCommissionDialogProps = {
   // Commission à supprimer ; `null` : fenêtre fermée.
@@ -32,7 +32,7 @@ function getDeleteDescription(count: number): string {
     return "Elle n'a aucun membre.";
   }
 
-  return `${getCommissionMembersLabel(count)} ${count > 1 ? 'perdront' : 'perdra'} ses droits ; ceux de leur rôle restent.`;
+  return `${getMembersCountLabel(count)} ${count > 1 ? 'perdront' : 'perdra'} ses droits ; ceux de leur rôle restent.`;
 }
 
 // Confirmation de la suppression d'une commission (KAN-114) : ses membres

@@ -111,12 +111,3 @@ export function getCommissionsCountLabel(count: number): string {
 
   return count === 1 ? '1 commission' : `${count} commissions`;
 }
-
-// « Aucun membre », « 1 membre », « 3 membres ».
-export function getCommissionMembersLabel(count: number): string {
-  if (count === 0) {
-    return 'Aucun membre';
-  }
-
-  return count === 1 ? '1 membre' : `${count} membres`;
-}

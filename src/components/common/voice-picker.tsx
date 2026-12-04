@@ -11,13 +11,13 @@ type VoicePickerProps = {
   onChange?: (value: Voice) => void;
   onBlur?: () => void;
   error?: string;
-  // Lecture seule : la voix choisie reste visible, les autres tuiles sont
+  // Lecture seule : le pupitre choisi reste visible, les autres tuiles sont
   // estompées et plus rien ne se sélectionne.
   disabled?: boolean;
-  // Texte d'aide sous les tuiles (ex. : pourquoi la voix est réservée).
+  // Texte d'aide sous les tuiles (ex. : pourquoi le pupitre est réservé).
   hint?: string;
-  // `form` (défaut) : formulaires de fiche, légende « Voix » visible, 2
-  // colonnes puis 4 dès `lg`. `sheet` : feuille « Attribuer la voix »
+  // `form` (défaut) : formulaires de fiche, légende « Pupitre » visible, 2
+  // colonnes puis 4 dès `lg`. `sheet` : feuille « Attribuer le pupitre »
   // (maquettes Attribution-voix), légende masquée (le titre de la feuille la
   // remplace), liste d'une colonne avec pastille radio sous `md`, grille 2 x 2
   // dès `md` (même bascule que `SheetDialogContent`).
@@ -42,7 +42,8 @@ function RadioMark() {
   );
 }
 
-// Choix de la voix en 4 tuiles (S, A, T, B). Boutons radio natifs masqués
+// Choix du pupitre en 4 tuiles (S, A, T, B ; « pupitre » et non plus « voix »
+// depuis KAN-116). Boutons radio natifs masqués
 // visuellement : clavier et lecteurs d'écran fonctionnent sans code en plus.
 // `disabled` passe par le `fieldset`, qui désactive tous les boutons d'un coup.
 export function VoicePicker({
@@ -71,7 +72,7 @@ export function VoicePicker({
       className="min-w-0 space-y-2"
     >
       <legend className={isSheet ? 'sr-only' : 'mb-2 text-base font-semibold'}>
-        Voix
+        Pupitre
         {required && !isSheet ? (
           <span aria-hidden className="text-destructive">
             {' *'}

@@ -9,7 +9,7 @@ export type VoiceOption = {
   solidTone: string;
 };
 
-// Les 4 voix, dans l'ordre des maquettes. Les classes sont écrites en entier
+// Les 4 pupitres, dans l'ordre des maquettes. Les classes sont écrites en entier
 // pour que Tailwind les détecte.
 export const VOICES: readonly VoiceOption[] = [
   {
@@ -38,7 +38,7 @@ export const VOICES: readonly VoiceOption[] = [
   },
 ];
 
-// L'API renvoie le groupe de voix sous forme de chaîne (« S », « A »...).
+// L'API renvoie le pupitre sous forme de chaîne (« S », « A »...).
 export function findVoice(
   value: string | null | undefined,
 ): VoiceOption | undefined {

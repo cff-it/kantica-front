@@ -34,10 +34,39 @@ function PhoneLines({ phone }: { phone: string | null }) {
   );
 }
 
+// Badge d'un compte en attente : jamais coupé, même quand la colonne Statut
+// est serrée par les autres.
 function PendingBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-lg bg-warning px-3 py-1 text-sm font-semibold text-warning-foreground">
+    <span className="inline-flex shrink-0 items-center rounded-lg bg-warning px-3 py-1 text-sm font-semibold whitespace-nowrap text-warning-foreground">
       En attente
+    </span>
+  );
+}
+
+// Pupitre (badge) et type de voix (KAN-116, à côté, s'il est renseigné). Dans
+// le tableau, les deux restent sur une ligne (`nowrap`) : la colonne s'élargit
+// au lieu de renvoyer le type sous les badges les plus longs seulement.
+function VoiceCell({
+  member,
+  nowrap = false,
+}: {
+  member: MemberListItem;
+  nowrap?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        'flex items-center gap-x-2 gap-y-1',
+        nowrap ? 'whitespace-nowrap' : 'flex-wrap',
+      )}
+    >
+      <VoiceBadge voice={member.voice_group} />
+      {member.voice ? (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {member.voice}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -70,7 +99,7 @@ function MembersRows({ members }: MembersListProps) {
                 <MemberName member={member} />
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <VoiceBadge voice={member.voice_group} />
+                <VoiceCell member={member} />
                 {member.status === 'pending' ? <PendingBadge /> : null}
               </div>
             </div>
@@ -83,10 +112,11 @@ function MembersRows({ members }: MembersListProps) {
 }
 
 // Mise en page web (dès `lg`, maquette web 05-Liste-membres) : colonnes Nom,
-// Voix, Téléphone, Email et Statut, puis le chevron. Téléphone et Email ne se
-// coupent jamais : quand la largeur manque (autour de 1024 px), le tableau
-// défile dans sa carte. Le lien est sur le nom et couvre toute la ligne
-// (`after:absolute after:inset-0`, la ligne est `relative`).
+// Pupitre (et type de voix), Téléphone, Email et Statut, puis le chevron.
+// Pupitre, Téléphone et Email ne se coupent jamais : quand la largeur manque
+// (autour de 1024 px), le tableau défile dans sa carte. Le lien est sur le nom
+// et couvre toute la ligne (`after:absolute after:inset-0`, la ligne est
+// `relative`).
 function MembersTable({ members }: MembersListProps) {
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -97,7 +127,7 @@ function MembersTable({ members }: MembersListProps) {
               Nom
             </th>
             <th scope="col" className="px-5 py-4">
-              Voix
+              Pupitre
             </th>
             <th scope="col" className="px-5 py-4">
               Téléphone
@@ -131,7 +161,7 @@ function MembersTable({ members }: MembersListProps) {
                 </div>
               </td>
               <td className="px-5 py-3">
-                <VoiceBadge voice={member.voice_group} />
+                <VoiceCell member={member} nowrap />
               </td>
               <td className="px-5 py-3 whitespace-nowrap">
                 <PhoneLines phone={member.phone ?? null} />

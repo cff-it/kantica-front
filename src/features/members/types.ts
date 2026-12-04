@@ -10,6 +10,8 @@ export type MemberListItem = {
   uuid: string;
   last_name: string;
   first_name: string | null;
+  // Pupitre (« S »…) et type de voix dans ce pupitre (KAN-116), null sans fiche
+  // ou sans type.
   voice_group: string | null;
   voice: string | null;
   phone?: string | null;
@@ -70,7 +72,35 @@ export type SetRightsVariables = {
   rights: Right[];
 };
 
-// Effectif par groupe de voix (MemberListResultDTO::$voiceCounts).
+// VoiceTypeResource (KAN-116) : un type de voix d'un pupitre et le nombre de
+// fiches qui le portent.
+export type VoiceType = {
+  id: number;
+  name: string;
+  members_count: number;
+};
+
+// VoiceGroupTypesResource (KAN-116) : un pupitre et ses types de voix, dans
+// l'ordre de la liste (types de départ, puis ajouts de l'admin).
+export type VoiceGroupTypes = {
+  voice_group: Voice;
+  types: VoiceType[];
+};
+
+// Corps de POST /voice-types (CreateVoiceTypeRequest) : le pupitre et le nom.
+// Le renommage (`PUT /voice-types/{id}`) n'envoie que le nom.
+export type VoiceTypeInput = {
+  voice_group: Voice;
+  name: string;
+};
+
+// Variables de `useSaveVoiceType` : ajout (sans `id`) ou renommage (avec `id`).
+export type SaveVoiceTypeVariables = {
+  id?: number;
+  input: VoiceTypeInput;
+};
+
+// Effectif par pupitre (MemberListResultDTO::$voiceCounts).
 export type VoiceCount = {
   voice_group: string;
   name: string;
@@ -99,14 +129,13 @@ export type UpdateMemberSacrament = {
 };
 
 // Corps de PUT /members/{id} (UpdateMemberProfileRequest). Le PUT est complet :
-// un champ facultatif envoyé à `null` est effacé. `voice` (voix précise : S1,
-// A2...) n'est jamais envoyée : sans elle, le back la garde tant que le groupe
-// de voix ne change pas.
+// un champ facultatif envoyé à `null` est effacé. `voice_group` est le pupitre,
+// `voice` le type de voix dans ce pupitre (KAN-116), `null` sans type.
 export type UpdateMemberInput = {
   last_name: string;
   first_name: string;
   voice_group: Voice;
-  voice?: string;
+  voice: string | null;
   phone: string;
   birth_date: string;
   birth_place: string;
@@ -131,10 +160,13 @@ export type UpdateMemberInput = {
   };
 };
 
-// Variables de `useAssignMemberVoice` : le groupe de voix seul (S, A, T, B).
+// Variables de `useAssignMemberVoice` : le pupitre (S, A, T, B) et, s'il est
+// choisi, le type de voix (KAN-116 : son nom, ou `null` pour le retirer).
+// Sans `type`, le back garde le type tant que le pupitre ne change pas.
 export type AssignMemberVoiceVariables = {
   uuid: string;
   voice: Voice;
+  type?: string | null;
 };
 
 // Variables de `useUpdateMember`.
@@ -156,7 +188,8 @@ export type CreateMemberInput = UpdateMemberInput & {
 // des maquettes.
 export type ExportFormat = 'pdf' | 'csv';
 
-// Paramètres acceptés par ExportMembersRequest. Sans `voice`, toutes les voix.
+// Paramètres acceptés par ExportMembersRequest. Sans `voice`, tous les
+// pupitres.
 export type ExportMembersQuery = {
   format: ExportFormat;
   voice?: Voice;
@@ -184,7 +217,7 @@ export type ImportIssue = {
 };
 
 // UserImportRowDTO::toReviewArray : ligne valide, prête ou importée. `voice`
-// est le groupe de voix (S, A, T ou B).
+// est le pupitre (S, A, T ou B).
 export type ImportRow = {
   line: number;
   last_name: string;

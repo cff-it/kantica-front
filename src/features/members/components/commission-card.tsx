@@ -3,8 +3,9 @@ import { Pencil, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getFullName } from '@/lib/names';
 
-import { getCommissionMembersLabel, getRightsLabel } from '../rights';
+import { getRightsLabel } from '../rights';
 import type { Commission } from '../types';
+import { getMembersCountLabel } from '../utils';
 
 // Chaque bouton passe l'élément cliqué : la page lui rend le focus à la
 // fermeture de sa fenêtre (`useReturnFocus`).
@@ -30,7 +31,7 @@ export function CommissionCard({
       <div className="min-w-0">
         <h3 className="text-2xl wrap-anywhere">{name}</h3>
         <p className="text-muted-foreground">
-          {getCommissionMembersLabel(members.length)}
+          {getMembersCountLabel(members.length)}
         </p>
       </div>
       {members.length > 0 ? (

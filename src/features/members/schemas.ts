@@ -8,9 +8,9 @@ import { phonesSchema } from '@/lib/phone-schema';
 
 import { IMPORT_FILE_MAX_BYTES } from './imports';
 
-// Valeurs de l'enum VoicePart du back.
+// Pupitre : valeurs de l'enum VoicePart du back.
 const voiceGroupSchema = z.enum(['S', 'A', 'T', 'B'], {
-  error: 'Choisissez la voix',
+  error: 'Choisissez le pupitre',
 });
 
 // Texte obligatoire, nettoyé (`trim`) avant validation.
@@ -51,6 +51,8 @@ export const memberRecordSchema = z.object({
   address: requiredText('Adresse requise', 2000),
   social_pseudo: optionalText(255),
   voice_group: voiceGroupSchema,
+  // Type de voix dans le pupitre (KAN-116), facultatif : son nom, ou null.
+  voice: z.string().nullable(),
   adhesion_date: requiredText('Date d\'adhésion requise', DATE_MAX_LENGTH),
   engagement_date: optionalText(DATE_MAX_LENGTH),
   engagement_place: optionalText(255),
@@ -120,3 +122,16 @@ export const commissionSchema = z.object({
 });
 
 export type CommissionFormInput = z.infer<typeof commissionSchema>;
+
+// Nom d'un type de voix (KAN-116), mêmes règles que `VoiceTypeRequest` :
+// obligatoire, 50 caractères au plus. L'unicité dans le pupitre, sans tenir
+// compte de la casse ni des accents, se juge côté back (422 sous le champ).
+export const voiceTypeSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom du type de voix est obligatoire.')
+    .max(50, 'Le nom du type de voix ne peut pas dépasser 50 caractères.'),
+});
+
+export type VoiceTypeFormInput = z.infer<typeof voiceTypeSchema>;

@@ -64,6 +64,9 @@ export const paths = {
   // « Commissions et droits » (KAN-114, admin) : le segment fixe `commissions`
   // l'emporte sur `:uuid`.
   memberCommissions: '/members/commissions',
+  // « Types de voix » de chaque pupitre (KAN-116, admin) : le segment fixe
+  // `voice-types` l'emporte sur `:uuid`.
+  memberVoiceTypes: '/members/voice-types',
   // `:uuid` est l'UUID du membre (KAN-113) : son numéro ne sert plus dans
   // aucune adresse.
   member: '/members/:uuid',

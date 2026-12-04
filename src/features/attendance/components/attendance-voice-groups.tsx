@@ -37,7 +37,7 @@ export function AttendanceVoiceGroups({
       {groupMembersByVoice(members).map((group) => (
         <section
           key={group.key}
-          aria-label={group.voice?.label ?? 'Voix non renseignée'}
+          aria-label={group.voice?.label ?? 'Pupitre non renseigné'}
           className="overflow-hidden rounded-2xl border bg-card"
         >
           <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
@@ -45,7 +45,7 @@ export function AttendanceVoiceGroups({
               <VoiceBadge voice={group.voice.value} />
             ) : (
               <span className="text-sm font-semibold text-muted-foreground">
-                Voix non renseignée
+                Pupitre non renseigné
               </span>
             )}
             <span className="text-base text-muted-foreground tabular-nums">
