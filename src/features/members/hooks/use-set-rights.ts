@@ -10,10 +10,6 @@ import { rightsKeys } from '../keys';
 import { writeHolderRights } from '../rights';
 import type { SetRightsVariables } from '../types';
 
-// Clé des envois de droits : `useToggleRight` y relit la dernière liste
-// demandée.
-export const SET_RIGHTS_KEY = [...rightsKeys.all, 'set'] as const;
-
 function getRightsErrorMessage(error: unknown): string {
   if (isNotFoundError(error)) {
     return "Cette commission n'existe plus.";
@@ -40,7 +36,7 @@ export function useSetRights() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationKey: SET_RIGHTS_KEY,
+    mutationKey: rightsKeys.set(),
     // La réponse n'est pas lue : le dernier envoi relit les droits du serveur.
     mutationFn: async ({ holder, rights }: SetRightsVariables) => {
       if (holder.kind === 'role') {
@@ -60,7 +56,7 @@ export function useSetRights() {
     },
     // L'envoi qui se termine compte encore parmi les envois en cours.
     onSettled: async () => {
-      if (queryClient.isMutating({ mutationKey: SET_RIGHTS_KEY }) > 1) {
+      if (queryClient.isMutating({ mutationKey: rightsKeys.set() }) > 1) {
         return;
       }
 

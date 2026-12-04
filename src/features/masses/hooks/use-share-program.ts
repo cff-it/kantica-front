@@ -1,7 +1,9 @@
 import { toast } from 'sonner';
 
+import { useCurrentUser } from '@/features/auth';
 import { copyText } from '@/lib/clipboard';
 import { getMassPath } from '@/lib/paths';
+import { hasRight } from '@/lib/rights';
 
 import type { ShareableProgram } from '../types';
 
@@ -58,13 +60,19 @@ async function shareLink(url: string, title: string) {
 // KAN-105, ce lien est l'adresse de la messe (`/masses/{uuid}`), déjà connue :
 // aucune requête, le partage part du geste lui-même, ce qu'exige iOS. Un
 // brouillon ne se lit pas sans connexion : une notification dit de le marquer
-// comme prêt. Le statut est rechargé à chaque ouverture de l'écran et au retour
-// sur la fenêtre.
+// comme prêt, ou, à qui ne peut pas modifier les messes (KAN-114), qu'il se
+// partagera une fois prêt. Le statut est rechargé à chaque ouverture de
+// l'écran et au retour sur la fenêtre.
 export function useShareProgram(program: ShareableProgram) {
+  const { data: user } = useCurrentUser();
+  const canEdit = hasRight(user, 'edit_masses');
+
   return async () => {
     if (program.status === 'draft') {
       toast('Ce programme est un brouillon.', {
-        description: 'Marquez-le comme prêt pour partager son lien.',
+        description: canEdit
+          ? 'Marquez-le comme prêt pour partager son lien.'
+          : 'Son lien se partagera une fois le programme marqué comme prêt.',
       });
 
       return;

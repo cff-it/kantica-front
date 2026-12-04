@@ -1348,6 +1348,12 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   - « gérer les événements » sans « saisir les présences » ne donne aucun écran : « Nouvel événement » est dans
     « Présences », qui demande « saisir les présences » ;
   - « suivre les cotisations » n'a pas d'écran.
+- **Revue de la PR** : l'ancienne adresse d'un programme (`/masses/:uuid/program`, `MassProgramRedirectPage`) mène à
+  l'aperçu de la modification avec « modifier les messes », sinon à la lecture du programme (la garde de la modification
+  renverrait au répertoire) ; le partage d'un brouillon (info-bulle, description pour les lecteurs d'écran, notification)
+  ne demande de le marquer comme prêt qu'à qui peut modifier les messes ; « Présences » sans événement ne renvoie à
+  « Nouvel événement » qu'avec « gérer les événements » ; la clé des envois de droits est dans `keys.ts`
+  (`rightsKeys.set()`).
 - Les sections plus anciennes de ce fichier décrivent les accès par rôle (« admin », « bureau et admin », `RequireRole`,
   `RoleGuard`) : depuis KAN-114, chaque accès passe par le droit correspondant, et les droits de départ (Membre : modifier
   les messes ; Bureau : tout sauf le répertoire et les partitions) reproduisent ces accès : tant que l'admin ne change rien,
@@ -1367,6 +1373,9 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   - bureau à 390 px en sombre : ni « Gestion des rôles » ni « Commissions et droits » ; fiche avec « Commissions » ;
     programme d'une messe avec « Animation : à choisir », « Choisir » et sa fenêtre (focus rendu), « Modifier » ;
     « Présences » avec « Nouvel événement » ;
+  - après la revue, membre à 390 px en sombre : sans « modifier les messes », `/masses/:uuid/program` d'un brouillon ouvre
+    sa lecture, et « Partager le programme » dit « Son lien se partagera une fois le programme marqué comme prêt. » (même
+    texte dans l'info-bulle et la description) ; avec le droit, la même adresse ouvre l'aperçu de la modification ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone.

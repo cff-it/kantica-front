@@ -4,9 +4,10 @@ import { useCallback } from 'react';
 import { toggleRight } from '@/lib/rights';
 import type { Right } from '@/types';
 
+import { rightsKeys } from '../keys';
 import { isSameHolder, readHolderRights } from '../rights';
 import type { RightsHolder, SetRightsVariables } from '../types';
-import { SET_RIGHTS_KEY, useSetRights } from './use-set-rights';
+import { useSetRights } from './use-set-rights';
 
 // Droits demandés en dernier pour ce titulaire : ceux du dernier envoi en
 // cours, sinon ceux du cache. La mise à jour optimiste n'est rangée qu'après
@@ -19,7 +20,7 @@ function getLatestRights(
 ): Right[] | undefined {
   const pending = queryClient
     .getMutationCache()
-    .findAll({ mutationKey: SET_RIGHTS_KEY, status: 'pending' })
+    .findAll({ mutationKey: rightsKeys.set(), status: 'pending' })
     .sort((a, b) => a.mutationId - b.mutationId)
     .map((mutation) => mutation.state.variables as SetRightsVariables | undefined)
     .filter(

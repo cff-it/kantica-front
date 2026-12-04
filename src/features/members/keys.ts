@@ -24,8 +24,11 @@ export const userRoleKeys = {
 
 // « Commissions et droits » (KAN-114) : droits des rôles (`GET /api/roles`) et
 // commissions (`GET /api/commissions`), rechargés ensemble après un changement.
+// `set` est la clé des envois de droits (mutations) : `useToggleRight` y relit
+// la dernière liste demandée.
 export const rightsKeys = {
   all: ['rights'] as const,
   roles: () => [...rightsKeys.all, 'roles'] as const,
   commissions: () => [...rightsKeys.all, 'commissions'] as const,
+  set: () => [...rightsKeys.all, 'set'] as const,
 };
