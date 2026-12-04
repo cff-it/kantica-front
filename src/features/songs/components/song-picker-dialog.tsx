@@ -112,6 +112,7 @@ function SongPickerResults({
           placeholder="Rechercher"
           label="Rechercher un chant : titre, nom usuel, auteur, cote, page, livret, catégorie, messe chantée ou paroles"
           className="min-w-0 flex-1"
+          inDialog
         />
         <SongFiltersButton
           ref={filtersButtonRef}

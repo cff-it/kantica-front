@@ -1,36 +1,8 @@
-import type { ReactNode } from 'react';
-
-import { cn } from '@/lib/utils';
+import { FilterChip } from '@/components/common/filter-chip';
 import { VOICES } from '@/lib/voices';
 import type { Voice } from '@/types';
 
 import type { VoiceCount } from '../types';
-
-type FilterChipProps = {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-};
-
-function FilterChip({ active, onClick, children }: FilterChipProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'inline-flex h-11 shrink-0 items-center rounded-full border px-5',
-        'text-base font-semibold transition-colors outline-none',
-        'focus-visible:ring-3 focus-visible:ring-ring/50',
-        active
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'bg-background hover:bg-muted',
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 type VoiceFilterProps = {
   value: Voice | undefined;

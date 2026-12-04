@@ -6,6 +6,7 @@ import type { User } from '@/types';
 import { getMemberName } from '../utils';
 import { MemberContactsCard } from './member-contacts-card';
 import { MemberDetailHeader } from './member-detail-header';
+import { MemberExternalsCard } from './member-externals-card';
 import { MemberIdentityCard } from './member-identity-card';
 import {
   ChoirDetailsCard,
@@ -24,6 +25,7 @@ type MemberDetailProps = {
 // voix centrés, blocs empilés ; dès `lg`, avatar et voix en ligne sous le titre
 // de l'en-tête, Identité et Contacts côte à côte. Le nom est écrit deux fois
 // (titre de l'en-tête web, titre sous l'avatar mobile) : un seul est affiché.
+// Les externes rattachés (KAN-115) suivent la carte Chorale.
 export function MemberDetail({ member }: MemberDetailProps) {
   const name = getMemberName(member);
   const fullName = getFullName(name);
@@ -47,6 +49,7 @@ export function MemberDetail({ member }: MemberDetailProps) {
           <MemberIdentityCard member={member} />
           <MemberContactsCard member={member} />
           <ChoirDetailsCard member={member} />
+          <MemberExternalsCard member={member} />
         </div>
         <div className="flex flex-col gap-6 lg:gap-8">
           <ParishDetailsCard member={member} />

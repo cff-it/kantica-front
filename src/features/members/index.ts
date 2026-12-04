@@ -11,6 +11,7 @@ export { MemberEditPage } from './pages/member-edit-page';
 export { MembersListPage } from './pages/members-list-page';
 export { RolesPage } from './pages/roles-page';
 export { CommissionsPage } from './pages/commissions-page';
+export { ExternalsPage } from './pages/externals-page';
 export { VoiceTypesPage } from './pages/voice-types-page';
 export type {
   MemberListItem,

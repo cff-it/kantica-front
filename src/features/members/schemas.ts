@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   EMERGENCY_PHONES_MAX_LENGTH,
+  isValidPhone,
   PROFILE_PHONES_MAX_LENGTH,
 } from '@/lib/phone';
 import { phonesSchema } from '@/lib/phone-schema';
@@ -135,3 +136,40 @@ export const voiceTypeSchema = z.object({
 });
 
 export type VoiceTypeFormInput = z.infer<typeof voiceTypeSchema>;
+
+// Fiche d'un externe (KAN-115), mêmes règles que `ExternalRequest` : nom et
+// type obligatoires ; prénom (100 caractères au plus), membre de rattachement
+// (choisi dans la liste des membres) et téléphone (un numéro E.164 valide pour
+// son pays) facultatifs. Que le membre fasse partie de la chorale se juge côté
+// back (422 sur `member_id`, posé sous le choix du membre).
+export const externalSchema = z.object({
+  last_name: z
+    .string()
+    .trim()
+    .min(1, 'Le nom est obligatoire.')
+    .max(100, 'Le nom ne peut pas dépasser 100 caractères.'),
+  first_name: z
+    .string()
+    .trim()
+    .max(100, 'Le prénom ne peut pas dépasser 100 caractères.'),
+  type: z.enum(['family', 'guest', 'musician'], {
+    error: 'Choisissez le type.',
+  }),
+  member: z
+    .object({
+      id: z.number(),
+      uuid: z.string(),
+      first_name: z.string().nullable(),
+      last_name: z.string(),
+    })
+    .nullable(),
+  phone: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || isValidPhone(value),
+      'Numéro de téléphone invalide',
+    ),
+});
+
+export type ExternalFormInput = z.infer<typeof externalSchema>;

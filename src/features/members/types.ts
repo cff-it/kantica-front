@@ -1,4 +1,12 @@
-import type { Paginated, Right, Role, UserStatus, Voice } from '@/types';
+import type {
+  ExternalType,
+  Paginated,
+  Right,
+  Role,
+  UserExternal,
+  UserStatus,
+  Voice,
+} from '@/types';
 
 // MemberListItemResource : une ligne de la liste des membres. `phone` et
 // `contact_mail` suivent le format de la fiche : `phone` vaut null sans fiche
@@ -120,6 +128,54 @@ export type MembersQuery = {
   search?: string;
   voice?: Voice;
   page?: number;
+};
+
+// ExternalResource (KAN-115) : un externe (famille d'un membre, invité,
+// musicien), sans compte, et son membre de rattachement, au format des membres
+// d'une commission (avec l'UUID de sa fiche), ou null.
+export type External = UserExternal & {
+  member: CommissionMember | null;
+};
+
+// Nombre d'externes de chaque type (`meta.type_counts`), dans l'ordre Famille,
+// Invité, Musicien, sans tenir compte de la recherche ni du filtre.
+export type ExternalTypeCount = {
+  type: ExternalType;
+  count: number;
+};
+
+// Clés ajoutées à `meta` par ExternalController::index : `externals_count`
+// compte tous les externes, `meta.total` suit la recherche et le filtre.
+export type ExternalsMeta = {
+  externals_count: number;
+  type_counts: ExternalTypeCount[];
+};
+
+export type ExternalsPage = Paginated<External, ExternalsMeta>;
+
+// Paramètres acceptés par ListExternalsRequest.
+export type ExternalsQuery = {
+  search?: string;
+  type?: ExternalType;
+  page?: number;
+};
+
+// Corps de POST et PUT /externals (ExternalRequest) : la fiche complète, un
+// champ facultatif à `null` est effacé. `member_id` est l'identifiant du
+// compte du membre de rattachement.
+export type ExternalInput = {
+  last_name: string;
+  first_name: string | null;
+  type: ExternalType;
+  member_id: number | null;
+  phone: string | null;
+};
+
+// Variables de `useSaveExternal` : ajout (sans `id`) ou modification (avec
+// `id`).
+export type SaveExternalVariables = {
+  id?: number;
+  input: ExternalInput;
 };
 
 // Sacrement du corps de PUT : date (jj/mm/aaaa, mm/aaaa ou aaaa) et lieu.
