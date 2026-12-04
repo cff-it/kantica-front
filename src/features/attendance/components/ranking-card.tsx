@@ -12,8 +12,9 @@ import { RankingPodium } from './ranking-podium';
 
 type RankingCardProps = {
   query: UseQueryResult<Ranking>;
-  // « Présence · Top 7 » : titre de la carte dès `lg` (lu seulement par les
-  // lecteurs d'écran sous `lg`, où l'onglet le porte).
+  // « Présence aux répétitions · Top 7 » : titre de la carte dès `lg` (lu
+  // seulement par les lecteurs d'écran sous `lg`, où l'onglet en porte la
+  // forme courte).
   title: string;
   thanks: string;
   unit: RankingUnit;

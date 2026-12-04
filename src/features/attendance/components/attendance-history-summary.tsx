@@ -4,9 +4,10 @@ import { getHistorySummaryLabel } from '../utils';
 
 // Cartes du haut de l'historique (KAN-22, maquettes 02-Historique-presence) :
 // « 8/10 présences sur les 10 derniers événements » sur fond bleu très clair ;
-// dès `lg`, une seconde carte « 149 présences depuis janvier 2023 » (le total
-// du Top 7), que la maquette mobile n'a pas. Sans événement dans
-// l'historique, la première carte n'est pas affichée.
+// dès `lg`, une seconde carte « 149 répétitions depuis janvier 2023 » (le
+// total du Top 7, qui ne compte que les répétitions depuis KAN-122), que la
+// maquette mobile n'a pas. Sans événement dans l'historique, la première carte
+// n'est pas affichée.
 export function AttendanceHistorySummary({
   meta,
 }: {
@@ -37,7 +38,7 @@ export function AttendanceHistorySummary({
           {since.total}
         </p>
         <p className="text-muted-foreground">
-          {since.total > 1 ? 'présences' : 'présence'} depuis{' '}
+          {since.total > 1 ? 'répétitions' : 'répétition'} depuis{' '}
           {formatRankingSince(since.since)}
         </p>
       </section>

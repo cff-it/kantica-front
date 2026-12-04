@@ -20,7 +20,7 @@ import {
 type RankingTab = 'attendance' | 'animation';
 
 const RANKING_TABS = [
-  { value: 'attendance', label: 'Présence · Top 7' },
+  { value: 'attendance', label: 'Répétitions · Top 7' },
   { value: 'animation', label: 'Animation · Top 3' },
 ] as const;
 
@@ -28,9 +28,11 @@ const RANKING_TABS = [
 // 04-Presence-et-classements/{mobile,web}/03-Classements). Qui a le droit
 // « saisir les présences » (KAN-114) y trouve d'abord l'entrée de la saisie
 // des présences (KAN-12), puis tous les rôles les classements : Top 7 de la
-// présence (KAN-3), podium et rangs 4 à 7, et Top 3 de l'animation (KAN-26),
-// podium seul. Sous `lg`, un classement à la fois, choisi par les onglets
-// segmentés (« Présence · Top 7 » par défaut) ; dès `lg`, les deux cartes côte
+// présence aux répétitions (KAN-3, KAN-122 : les répétitions seulement),
+// podium et rangs 4 à 7, et Top 3 de l'animation (KAN-26), podium seul. Sous
+// `lg`, un classement à la fois, choisi par les onglets segmentés
+// (« Répétitions · Top 7 » par défaut, la forme courte du titre de la carte,
+// « Présence aux répétitions · Top 7 ») ; dès `lg`, les deux cartes côte
 // à côte (colonnes `7fr / 5fr` de la maquette). « Partager » (KAN-16) ouvre
 // l'affiche du classement affiché. Sous `lg`, `px-1` donne les marges de 20 px
 // de la maquette (16 px pour les autres écrans).
@@ -88,10 +90,10 @@ export function AttendanceRankingsPage() {
         <div className="lg:grid lg:grid-cols-[7fr_5fr] lg:items-start lg:gap-6">
           <RankingCard
             query={presenceRanking}
-            title="Présence · Top 7"
+            title="Présence aux répétitions · Top 7"
             thanks="Merci pour votre fidélité !"
             unit={PRESENCE_UNIT}
-            emptyMessage={`Aucune présence saisie${sinceLabel}.`}
+            emptyMessage={`Aucune présence aux répétitions${sinceLabel}.`}
             withList
             className={cn(tab !== 'attendance' && 'max-lg:hidden')}
           />

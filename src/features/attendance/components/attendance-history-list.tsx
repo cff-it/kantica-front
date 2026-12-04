@@ -10,14 +10,17 @@ import {
   type HistoryMonth,
 } from '../utils';
 import { AttendanceStatusBadge } from './attendance-status-badge';
+import { EventTypeLabel } from './event-type-label';
 
 // Liste de l'historique (KAN-22, maquettes 02-Historique-presence) : sous
 // `lg`, groupée par mois (« OCTOBRE 2026 »), une ligne par événement (jour
-// abrégé et numéro, nom, badge) ; dès `lg`, un tableau Date, Événement,
-// Statut. Une seule mise en page montée à la fois. Chaque ligne peut recevoir
-// le focus par programme (`tabIndex={-1}`, `data-history-row`) : après
-// « Afficher les événements précédents » au clavier, il passe à la première
-// ligne chargée (`useFirstNewRowFocus`, revue de la PR).
+// abrégé et numéro, nom et type, badge) ; dès `lg`, un tableau Date,
+// Événement, Type, Statut. Le type est écrit depuis KAN-122 : l'historique
+// garde tous les événements, alors que le Top 7 ne compte que les
+// répétitions. Une seule mise en page montée à la fois. Chaque ligne peut
+// recevoir le focus par programme (`tabIndex={-1}`, `data-history-row`) :
+// après « Afficher les événements précédents » au clavier, il passe à la
+// première ligne chargée (`useFirstNewRowFocus`, revue de la PR).
 export function AttendanceHistoryList({
   items,
   listRef,
@@ -71,9 +74,13 @@ function HistoryMonthGroup({
                 </span>
                 <span className="mt-1 block text-xl font-bold">{day}</span>
               </p>
-              <p className="min-w-0 flex-1 text-lg wrap-anywhere">
-                {item.name}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="text-lg wrap-anywhere">{item.name}</p>
+                <EventTypeLabel
+                  type={item.type}
+                  className="text-base text-muted-foreground"
+                />
+              </div>
               <AttendanceStatusBadge present={item.present} />
             </li>
           );
@@ -95,11 +102,14 @@ function HistoryTable({
       <table className="w-full table-fixed text-left">
         <thead>
           <tr className="border-b text-xs font-bold tracking-widest text-muted-foreground uppercase">
-            <th scope="col" className="w-[28.4%] px-5 py-3 font-bold">
+            <th scope="col" className="w-[22%] px-5 py-3 font-bold">
               Date
             </th>
-            <th scope="col" className="w-[45.8%] px-5 py-3 font-bold">
+            <th scope="col" className="w-[38%] px-5 py-3 font-bold">
               Événement
+            </th>
+            <th scope="col" className="w-[20%] px-5 py-3 font-bold">
+              Type
             </th>
             <th scope="col" className="px-5 py-3 font-bold">
               Statut
@@ -118,6 +128,9 @@ function HistoryTable({
                 {formatHistoryDate(item.date_start)}
               </td>
               <td className="px-5 wrap-anywhere">{item.name}</td>
+              <td className="px-5">
+                <EventTypeLabel type={item.type} />
+              </td>
               <td className="px-5">
                 <AttendanceStatusBadge present={item.present} />
               </td>

@@ -151,8 +151,9 @@ export type AttendanceHistoryItem = {
 };
 
 // `meta` de l'historique : la pagination de Laravel, le résumé « 8/10 » (les
-// 10 derniers événements, moins si l'historique est court) et le total
-// depuis janvier 2023 (même compte que le Top 7).
+// 10 derniers événements, tous types, moins si l'historique est court) et le
+// total des présences aux répétitions depuis janvier 2023 (même compte que le
+// Top 7, KAN-122).
 export type AttendanceHistoryMeta = {
   summary: { present: number; events: number };
   presences_since: { since: string; total: number };
