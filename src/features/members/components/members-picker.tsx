@@ -117,6 +117,7 @@ export function MembersPicker({
         onChange={setSearch}
         placeholder="Nom ou prénom"
         label="Rechercher un membre"
+        inDialog
       />
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
         {loading ? (

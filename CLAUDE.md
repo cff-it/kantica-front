@@ -51,8 +51,8 @@ src/
 │   │   ├── types.ts          # Types de la feature
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63) ;
-│   │                         # « Commissions et droits » (KAN-114) ; « Types de voix » (KAN-116) ; choix de membres
-│   │                         # (`MembersPicker`, exporté pour les animateurs d'une messe)
+│   │                         # « Commissions et droits » (KAN-114) ; « Types de voix » (KAN-116) ; « Externes »
+│   │                         # (KAN-115) ; choix de membres (`MembersPicker`, exporté pour les animateurs d'une messe)
 │   ├── profile/              # « Mon profil » (identité, réglages, déconnexion) ; « Préférences » et préférences du
 │   │                         # compte (KAN-103) : informations de la liste du répertoire, thème, taille du texte
 │   ├── songs/                # Répertoire : liste et recherche (KAN-18), formulaire d'un chant et strophes (KAN-4),
@@ -83,7 +83,8 @@ src/
 │                             # national, valeur en E.164), PhoneListField (plusieurs numéros, un par ligne),
 │                             # InitialsAvatar (pastille d'initiales), ListPagination (pages précédente et
 │                             # suivante des listes), SearchField (recherche des listes : membres, rôles,
-│                             # répertoire), RoleBadge (badge du rôle), ThemeSwitch (interrupteur
+│                             # répertoire ; `inDialog` dans une fenêtre), FilterChip (pastille d'un filtre à
+│                             # choix unique : pupitres des membres, types des externes), RoleBadge (badge du rôle), ThemeSwitch (interrupteur
 │                             # « Mode sombre » du Profil), SegmentedControl (choix unique en segments :
 │                             # Couplet / Refrain, onglets des messes), UnsavedChangesDialog (confirmation avant de quitter un
 │                             # formulaire modifié, avec `useUnsavedChangesGuard`), SortableList (liste triable : poignée de
@@ -1302,7 +1303,7 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Déposer des partitions (`upload_scores`) | bloc « Partitions » du formulaire ; sans « gérer le répertoire », bouton « Partitions » de la fiche (`can.manage_scores`) vers « Partitions du chant » ; partitions masquées visibles |
   | Modifier les messes (`edit_masses`) | « Nouvelle messe », « Modifier » et « Dupliquer » de la liste, « Modifier » du programme, écran de modification (aperçu, PPTX, statut) |
   | Régler les messes (`configure_masses`) | « Réglages des messes » ; « Choisir » ou « Modifier » l'animation, sur le programme comme dans la modification |
-  | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export) |
+  | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export ; « Externes » depuis KAN-115) |
   | Gérer les événements (`manage_events`) | « Nouvel événement » de l'écran « Présences » |
   | Saisir les présences (`record_attendances`) | entrée « Saisir les présences » de « Présences et Classements », écran « Présences », saisie d'un événement |
   | Suivre les cotisations (`track_dues`) | aucun écran avant le lot 8 |
@@ -1469,6 +1470,93 @@ maquette : écran des listes fait d'après le besoin, sur le modèle de « Commi
 
   **Non vérifié** : la préprod (après la fusion), un ajout de membre réel avec un type, l'export et l'import (textes du
   back, vérifiés côté back), un lecteur d'écran réel, un vrai téléphone.
+
+## Externes (KAN-115, lot 7)
+
+Décisions du cadrage du lot 7 (4 décembre 2026) : un **externe** est une personne de l'entourage de la chorale qui n'en est
+pas membre (famille d'un membre, invité, musicien), **sans compte, ni mot de passe, ni pupitre**. Nom et type (Famille,
+Invité, Musicien) obligatoires ; prénom, membre de rattachement et téléphone facultatifs ; pas d'adresse mail. Gérés par qui
+gère les membres ; listés dans l'onglet Membres et sur la fiche du membre de rattachement ; choisis dans les inscriptions et
+les présences au lot 8. Aucune maquette : écran fait d'après le besoin, sur le modèle de la liste des membres et de « Types
+de voix ».
+
+- **Back** (droit « gérer les membres » pour les quatre routes, 403 sinon) :
+  - `GET /api/externals?search=&type=&page=` : 20 par page, par nom puis prénom (sans casse ni accents) ; recherche de tous
+    les mots dans le nom et le prénom ; filtre `type` (`family`, `guest`, `musician`) ; `meta.externals_count` (tous les
+    externes) et `meta.type_counts` (`[{type, count}]`, sans tenir compte de la recherche ni du filtre) ;
+  - `POST /api/externals` (201), `PUT /api/externals/{id}` (fiche complète : un champ facultatif vide est effacé) et
+    `DELETE /api/externals/{id}` (204). Corps : `last_name`, `first_name`, `type`, `member_id` (identifiant du compte, comme
+    les membres d'une commission), `phone`. Un membre de rattachement qui ne fait pas (ou plus) partie de la chorale donne
+    une 422 sur `member_id` ;
+  - la fiche d'un membre (`GET /api/members/{uuid}`) porte `externals` (`[{id, last_name, first_name, type, phone}]`, par
+    nom).
+- **Code** :
+  - types `ExternalType` et `UserExternal` (`types/user.ts`, `externals?` dans `User`), `External`, `ExternalsPage`,
+    `ExternalsQuery`, `ExternalInput` et `SaveExternalVariables` (`features/members/types.ts`) ;
+  - API `get-externals.ts`, `create-external.ts`, `update-external.ts` et `delete-external.ts` ;
+  - hooks `useExternals` (`memberKeys.externals(params)`, sous `memberKeys.all`), `useExternalsFilters` (même motif que
+    `useMembersFilters` : page remise à 1 pendant le rendu à chaque changement de recherche ou de type), `useSaveExternal`
+    et `useDeleteExternal` (ils invalident `memberKeys.all` : la liste et la fiche du membre de rattachement suivent) ;
+  - `externals.ts` (libellés des types, compteur, valeurs de départ et corps de l'envoi) et `externalSchema` (`schemas.ts`).
+- **Entrée** : bouton « Externes » (`MemberExternalsLink`) après « Exporter » dans l'en-tête de la liste des membres, pour
+  tous ceux qui voient cette liste (pleine largeur sous `sm`).
+- **Écran « Externes »** (`/members/externals`, `paths.memberExternals`, `ExternalsPage`, sous `RequireRight` « gérer les
+  membres ») :
+  - retour « Membres », titre, compteur (« 5 externes », `getExternalsCountLabel`), « Ajouter un externe » et une phrase
+    d'explication ;
+  - recherche « Rechercher un nom » et pastilles « Tous · Famille · 2 · Invités · 2 · Musiciens · 1 » (`ExternalTypeFilter`,
+    avec `FilterChip`, remontée dans `components/common/` depuis le filtre de pupitre de la liste des membres) ;
+  - deux mises en page, une seule montée (`useMediaQuery`) : lignes sous `lg` (nom, « Type · téléphone », « Rattaché à »
+    avec un lien vers la fiche du membre, boutons à icône seule), tableau dès `lg` (Nom, Type, Rattaché à, Téléphone,
+    « Modifier » et « Supprimer ») ;
+  - pagination `ListPagination`, page ramenée à la dernière (`usePageInRange`) ; chargement ; liste vide (message différent
+    pendant une recherche ou un filtre) ; erreur avec « Réessayer », ou, pour un 403, « Vous n'avez pas le droit de voir les
+    externes. ».
+- **Fenêtre « Nouvel externe » ou « Modifier l'externe »** (`ExternalFormDialog`, `SheetDialogContent`) :
+  - Nom, Prénom (facultatif), Type (`SegmentedControl`), Membre de rattachement (facultatif, `ExternalMemberField` :
+    « Choisir un membre », puis le nom avec « Changer » et « Retirer ») et Téléphone (facultatif, `PhoneField`, E.164) ;
+  - le membre se choisit **dans la même fenêtre**, à la place du formulaire (`ExternalMemberChooser` : liste des membres,
+    recherche, pagination, membre actuel coché ; toucher un membre le choisit). « Retour » ou Échap ramènent au formulaire
+    sans rien changer, et le focus revient au bouton du membre. Le formulaire est masqué, et non démonté, pendant le choix :
+    la saisie reste. Le focus va à la recherche dès `lg`, au groupe lui-même sur un téléphone (le clavier couvrirait la
+    liste) ;
+  - 422 posées sous les champs (`member_id` sous le membre de rattachement) ; 404 (« Cet externe n'existe plus. ») et 403 en
+    notification, fenêtre fermée ; pendant l'envoi, la fenêtre ne se ferme pas ; notifications « Externe ajouté. » et
+    « Externe modifié. ».
+- **Suppression** (`DeleteExternalDialog`) : « Supprimer Nirina Rabe ? Il quittera la liste des externes et la fiche de Feno
+  Andriamihaja. » (sans membre : « Il quittera la liste des externes. »), puis « Externe supprimé. ».
+- **Focus** : rendu au bouton qui a ouvert chaque fenêtre (`useReturnFocus`), ou à « Ajouter un externe » après une
+  suppression.
+- **Fiche d'un membre** : carte « Externes rattachés » (`MemberExternalsCard`) après la carte Chorale : nom, type et
+  téléphone de chacun, ou « Aucun externe rattaché. ». Sans `externals` dans la réponse, la carte n'est pas affichée. Les
+  externes se gèrent dans « Externes ».
+- **Hors ticket** : `SearchField` prend `inDialog` (champ bordé, comme les champs des formulaires) dans les trois fenêtres
+  qui ont une recherche : choix du membre de rattachement, `MembersPicker` (membres d'une commission, animateurs d'une
+  messe) et choix d'un chant. En sombre, le fond gris des pages (`muted`) a la couleur des fenêtres (`popover`) : sous `lg`,
+  le champ y était invisible (constaté à 390 px).
+- **Navigateur intégré** : panneau masqué, une fenêtre fermée reste à l'écran, `data-state="closed"`, jusqu'à la prochaine
+  image rendue (Radix attend la fin de l'animation de sortie, qui n'est pas signalée sans rendu). Ce n'est pas un défaut de
+  l'écran : panneau affiché, un seul Échap la ferme. Vérifier les fermetures panneau affiché, ou avec une capture d'écran
+  entre deux étapes.
+- **Vérifié contre le vrai back** (branches `feature/kan-115-externes`, base de dev migrée ; comptes admin et bureau par
+  jetons de test, supprimés ensuite ; externes d'essai supprimés) :
+  - admin à 1440 px en sombre : ajout (validation côté client sans requête, « Externe ajouté. »), choix du membre (recherche
+    sans accent, membre actuel marqué, Échap et « Retour » ramènent au formulaire, puis un Échap ferme la fenêtre), vrai 422
+    sur `member_id` (corps modifié dans la page : message sous le membre de rattachement), « Retirer », modification,
+    suppression avec et sans membre, recherche sans accent, filtre par type, carte de la fiche, focus rendu ; le clair à
+    1440 px n'a été vu qu'en partie (thème changé dans la page) ;
+  - admin à 390 px en sombre : lignes sans défilement horizontal (boutons de 46 × 44 px), feuille du formulaire qui défile,
+    choix du membre (focus sur le groupe, liste qui défile dans la feuille), Échap depuis le choix puis depuis le formulaire
+    (focus rendu à « Ajouter un externe »), suppression avec membre (texte, Échap, focus rendu), fiche avec « Externes
+    rattachés » et fiche avec « Aucun externe rattaché. » ;
+  - admin à 390 px en clair : liste, feuille de modification, choix du membre (membre actuel coché), fiche du membre ;
+  - bureau à 390 px en clair : liste des membres avec « Externes » et sans les boutons de l'admin, écran « Externes », ajout
+    puis suppression d'un externe d'essai (notifications, focus rendu) ;
+  - recherche bordée à 390 px en sombre dans le choix du membre, « Animation de la messe » et « Choisir un chant » ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), le 403 à l'écran (couvert par les tests du back), un lecteur d'écran réel,
+  un vrai téléphone (clavier virtuel), le choix des externes dans les inscriptions et les présences (lot 8).
 
 ## Répertoire
 

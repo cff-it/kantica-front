@@ -23,6 +23,20 @@ export type UserCommission = {
   name: string;
 };
 
+// Valeurs de l'enum ExternalType du back (KAN-115) : famille d'un membre,
+// invité, musicien.
+export type ExternalType = 'family' | 'guest' | 'musician';
+
+// Externe rattaché à un membre (KAN-115), sans compte : fiche d'un membre.
+export type UserExternal = {
+  id: number;
+  last_name: string;
+  first_name: string | null;
+  type: ExternalType;
+  // Numéro en E.164 ; null sans numéro.
+  phone: string | null;
+};
+
 // Valeurs de l'enum UserStatus du back.
 export type UserStatus = 'pending' | 'active';
 
@@ -86,7 +100,8 @@ export type MemberProfile = {
 
 // UserResource. Les relations ne sont présentes que si le back les a
 // chargées (`whenLoaded`) : c'est le cas pour `GET /api/me`, qui ajoute
-// `rights` (CurrentUserResource). La fiche d'un membre ajoute `commissions`.
+// `rights` (CurrentUserResource). La fiche d'un membre ajoute `commissions` et
+// `externals`.
 export type User = {
   id: number;
   // Désigne le compte dans les adresses (`/members/:uuid`, KAN-113) ; `id`
@@ -104,6 +119,9 @@ export type User = {
   rights?: Right[];
   // Commissions du compte, par nom (KAN-114) : fiche d'un membre.
   commissions?: UserCommission[];
+  // Externes rattachés au membre, par nom puis prénom (KAN-115) : fiche d'un
+  // membre.
+  externals?: UserExternal[];
   profile?: MemberProfile;
   created_at: string;
 };

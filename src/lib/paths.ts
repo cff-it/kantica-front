@@ -67,6 +67,9 @@ export const paths = {
   // « Types de voix » de chaque pupitre (KAN-116, admin) : le segment fixe
   // `voice-types` l'emporte sur `:uuid`.
   memberVoiceTypes: '/members/voice-types',
+  // « Externes » (KAN-115, droit « gérer les membres ») : le segment fixe
+  // `externals` l'emporte sur `:uuid`.
+  memberExternals: '/members/externals',
   // `:uuid` est l'UUID du membre (KAN-113) : son numéro ne sert plus dans
   // aucune adresse.
   member: '/members/:uuid',

@@ -27,6 +27,7 @@ import {
   MemberDetailPage,
   MemberEditPage,
   CommissionsPage,
+  ExternalsPage,
   VoiceTypesPage,
   MembersListPage,
   RolesPage,
@@ -295,6 +296,13 @@ const routes: RouteObject[] = [
                 path: paths.members,
                 element: <MembersListPage />,
                 handle: { title: 'Membres' },
+              },
+              {
+                // « Externes » (KAN-115) : ceux qui gèrent les membres gèrent
+                // aussi les externes. Avant `paths.member` (`:uuid`).
+                path: paths.memberExternals,
+                element: <ExternalsPage />,
+                handle: { title: 'Externes' },
               },
               {
                 // « Gestion des rôles » (KAN-8), « Commissions et droits »
