@@ -1620,9 +1620,10 @@ sombre), sur le modèle de la connexion et de l'écran d'attente. Seul le lien �
   - adresse transmise de la connexion au formulaire de demande, et focus rendu au champ après « Saisir une autre adresse » ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion ; `KANTICA_FRONT_URL` et l'envoi des mails y restent à configurer), un vrai
-  mail ouvert depuis une messagerie, un vrai téléphone (clavier virtuel), un lecteur d'écran réel, l'enregistrement par un
-  gestionnaire de mots de passe, le hors-ligne (`networkMode: 'always'`).
+  **Non vérifié** : la préprod (après la fusion ; le back y a `KANTICA_FRONT_URL` depuis le 5 décembre 2026, mais aucun
+  envoi de mail n'y est configuré : les mails partent dans ses journaux), un vrai mail ouvert depuis une messagerie, un
+  vrai téléphone (clavier virtuel), un lecteur d'écran réel, l'enregistrement par un gestionnaire de mots de passe, le
+  hors-ligne (`networkMode: 'always'`).
 
 ## Répertoire
 
