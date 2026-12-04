@@ -32,6 +32,7 @@ src/
 │   ├── providers.tsx         # QueryClient, ThemeProvider, Router, Toaster, handler 401
 │   ├── router.tsx            # Table des routes uniquement
 │   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole, RequireRight (KAN-114)
+│   ├── lazy-route.ts         # lazyRoute() : écran chargé à part, rechargement après une mise en ligne (KAN-124)
 │   └── layouts/
 │       ├── root-layout.tsx   # Racine de toutes les routes : défilement entre les écrans (`useScrollPositions`)
 │       ├── auth-layout.tsx   # Écrans publics et parcours « en attente » : panneau de marque (grand écran)
@@ -2709,6 +2710,13 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
   `RequireRight` « modifier les messes », comme la modification. **Chargée à part** (cadrage : l'éditeur sera lourd) : son
   `lazy` importe `features/masses/lazy.ts`, seconde entrée publique de la feature, que `index.ts` ne reprend pas (sinon l'écran
   retournerait dans le paquet principal). Le build en fait un fichier `lazy-*.js`.
+- **Chargement à part et mises en ligne** (`lazyRoute` de `app/lazy-route.ts`, à reprendre pour tout écran chargé à part) :
+  après une mise en ligne, les fichiers de l'ancienne version disparaissent (`/assets/` répond 404) et un onglet ouvert avant ne
+  trouve plus l'écran. La route affiche alors `LazyRouteReload`, qui recharge la page à l'adresse demandée (pendant `lazy`,
+  l'adresse est encore celle de l'écran d'avant) : la nouvelle version ouvre l'écran. Un seul rechargement en 10 s
+  (`sessionStorage`, clé `kantica-lazy-reload`) ; au-delà, hors ligne ou sans stockage, `LazyRouteError` : « Impossible
+  d'ouvrir cet écran : vérifiez la connexion, puis rechargez la page. » et « Recharger la page », à la place de l'erreur
+  anglaise du routeur.
 - **Entrée** : bouton « Diapositives » (icône `Presentation`, à contour) dans l'en-tête de la modification, après le changement
   de statut, en web comme en mobile.
 - **Écran** (`MassSlides`, sous `MassLoader`) :
@@ -2748,9 +2756,12 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
   - 1440 px en clair : écran et repères ;
   - 390 px en clair et en sombre : liste, rappel et repère « À mettre à jour » ; en-tête de la modification (« Marquer comme
     prêt » et « Diapositives » sur une ligne) et aperçu, en sombre ;
+  - chargement à part en échec (module rendu fautif le temps de l'essai, en dev) : l'adresse passe à `/slides`, la page se
+    recharge une fois, puis le message et « Recharger la page » s'affichent ; module rétabli, l'écran s'ouvre ;
   - `npm run lint`, `npm run build` (écran dans `lazy-*.js`, 15 Ko).
 
-  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone.
+  **Non vérifié** : la préprod (après la fusion), un vrai fichier disparu après une mise en ligne (même chemin que l'essai :
+  import rejeté), un lecteur d'écran réel, un vrai téléphone.
 
 ## Composition d'une messe
 

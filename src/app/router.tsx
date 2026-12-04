@@ -67,6 +67,7 @@ import { AuthLayout } from './layouts/auth-layout';
 import { PublicLayout } from './layouts/public-layout';
 import { ReadingLayout } from './layouts/reading-layout';
 import { RootLayout } from './layouts/root-layout';
+import { lazyRoute } from './lazy-route';
 
 // `handle.title` : titre de la page dans l'onglet, lu par `useRouteTitle` dans
 // les layouts (« Titre - Chorale Francophone de Faravohitra »).
@@ -277,12 +278,12 @@ const routes: RouteObject[] = [
               },
               {
                 // Diapositives enregistrées (KAN-124) et leur éditeur : chargés
-                // à part, à la première visite.
+                // à part, à la première visite (`lazyRoute`).
                 path: paths.massSlides,
-                lazy: async () => ({
-                  Component: (await import('@/features/masses/lazy'))
-                    .MassSlidesPage,
-                }),
+                lazy: lazyRoute(
+                  async () =>
+                    (await import('@/features/masses/lazy')).MassSlidesPage,
+                ),
                 handle: { title: 'Diapositives' },
               },
             ],
