@@ -26,7 +26,7 @@ import {
 import type { Ranking } from '../types';
 
 const POSTER_OPTIONS = [
-  { value: 'attendance', label: 'Présence · Top 7' },
+  { value: 'attendance', label: 'Répétitions · Top 7' },
   { value: 'animation', label: 'Animation · Top 3' },
 ] as const;
 

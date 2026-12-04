@@ -66,7 +66,7 @@ src/
 │   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
-│                             # présences (KAN-12) ; Top 7 de la présence (KAN-3), Top 3 de l'animation (KAN-26),
+│                             # présences (KAN-12) ; Top 7 de la présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26),
 │                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
 │
 ├── components/
@@ -1148,7 +1148,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   `id`, `name`, `type`, `date_start`, `present`) : le compte connecté seulement, les événements dont les présences ont
   été saisies, du plus récent au plus ancien, **depuis la première présence du membre** (décision du cadrage du
   1er décembre 2026 : les événements d'avant ne comptent pas comme des absences). `meta.summary` (`present` sur `events`,
-  les 10 derniers) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7).
+  les 10 derniers, tous types) et `meta.presences_since` (`since`, `total` : le même compte que le Top 7, donc les
+  présences **aux répétitions** depuis KAN-122).
 - **Données** : `useAttendanceHistory` (`useInfiniteQuery`, `attendanceKeys.history()`, 20 par page, `networkMode:
   'always'`) ; son `select` aplatit les pages en `items` (dédoublonnés par `uniqueById` de `utils.ts`, puis triés
   comme le back, date puis identifiant, par `sortHistoryByMostRecent`) et renvoie le `meta` de la première page : la
@@ -1160,13 +1161,16 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   titre « Mon historique de présence » (32 px sous `lg`, 36 px dès `lg`).
 - **Résumé** (`AttendanceHistorySummary`) : carte « 8/10 présences sur les 10 derniers événements » (fond
   `attendance-summary`, chiffre en Cormorant bleu, `getHistorySummaryLabel` accorde le texte : « 2/3 … sur les 3 derniers
-  événements », « … sur le dernier événement ») ; dès `lg`, une seconde carte « 149 présences depuis janvier 2023 »
-  (maquette web). Sans événement dans l'historique, la carte du résumé n'est pas affichée.
+  événements », « … sur le dernier événement ») ; dès `lg`, une seconde carte « 149 répétitions depuis janvier 2023 »
+  (« présences » sur la maquette web, « répétitions » depuis KAN-122 : le total ne compte plus que les répétitions). Sans
+  événement dans l'historique, la carte du résumé n'est pas affichée.
 - **Liste** (`AttendanceHistoryList`, une seule mise en page montée, `useMediaQuery`) : sous `lg`, groupée par mois
   (`groupHistoryByMonth`, « NOVEMBRE 2026 », à l'heure de la chorale ; un seul groupe par mois, son libellé sert de
-  clé), une ligne de 61 px par événement : jour abrégé
-  et numéro (« SAM. 28 »), nom, badge ; dès `lg`, tableau Date (« sam. 28 nov. », `formatHistoryDate`), Événement,
-  Statut, colonnes relevées sur la maquette (28,4 % et 45,8 %), lignes de 51 px. Badge `AttendanceStatusBadge` :
+  clé), une ligne par événement : jour abrégé
+  et numéro (« SAM. 28 »), nom et type en dessous, badge ; dès `lg`, tableau Date (« sam. 28 nov. »,
+  `formatHistoryDate`), Événement, Type, Statut (22 %, 38 %, 20 % ; 28,4 % et 45,8 % sur la maquette, sans le type),
+  lignes de 51 px. Le type (`EventTypeLabel` : carré de couleur et libellé, KAN-122) dit ce que le Top 7 compte : la
+  liste garde tous les événements, le classement les répétitions seulement. Badge `AttendanceStatusBadge` :
   « Présent » (`attendance-present`) ou « Absent » (`attendance-absent`), 30 px de haut sous `lg`, 26 px dès `lg`.
 - **Pages suivantes au défilement** (`LoadMoreTrigger`) : le bouton « Afficher les événements précédents » charge la
   page suivante dès qu'il approche de l'écran (IntersectionObserver, 200 px d'avance) et reste un vrai bouton pour le
@@ -2970,7 +2974,8 @@ l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »)
 Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), maquettes
 `04-Presence-et-classements/{mobile,web}/03-Classements`.
 
-- **Deux classements** : sous `lg`, un à la fois, choisi par les onglets segmentés « Présence · Top 7 » (par défaut) et
+- **Deux classements** : sous `lg`, un à la fois, choisi par les onglets segmentés « Répétitions · Top 7 » (par défaut,
+  « Présence · Top 7 » avant KAN-122) et
   « Animation · Top 3 » (`SegmentedControl`, 52 px de haut, à 16 px au-dessus de la carte, comme la maquette) ; la carte
   inactive est masquée (`max-lg:hidden`). Dès `lg`, les deux cartes côte à côte, sans onglets : la présence à gauche
   (`7fr`), l'animation à droite (`5fr`), relevées à 1 px de la maquette (marches de 124 px).
@@ -2984,19 +2989,21 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
 - **Back** : `GET /api/rankings/attendance` (type `Ranking`, calqué sur `RankingResource`, format commun aux
   classements) : `data[]` = `rank` (1 à 7, sans ex-aequo : égalité départagée par le nom puis le prénom, décision du
   cadrage du 1er décembre 2026), `id`, `first_name`, `last_name`, `initials` (calculées par le back), `total` ;
-  `meta.since` (`2023-01-01`) et `meta.limit`. Présences depuis le 1er janvier 2023 (heure de la chorale), tous types
-  d'événements, membres de la liste de saisie ; un membre sans présence n'est pas classé (moins de 7 rangs, ou aucun).
+  `meta.since` (`2023-01-01`) et `meta.limit`. Présences depuis le 1er janvier 2023 (heure de la chorale), **aux
+  répétitions seulement** depuis KAN-122 (tous types d'événements avant), membres de la liste de saisie ; un membre sans présence n'est pas classé (moins de 7 rangs, ou aucun).
   `useAttendanceRanking` (`attendanceKeys.ranking('attendance')`, `networkMode: 'always'`) ; une saisie des présences
   (`useRecordEventAttendances`) recharge les classements (`attendanceKeys.rankings()`).
 - **En-tête** (`RankingsHeader`) : « Présences et Classements » (décision du 29 novembre, la maquette dit
   « Classements » : le titre passe sur deux lignes à 390 px), période lue dans `meta.since` (`formatRankingSince` :
   « Présences depuis janvier 2023 » sous `lg`, « Depuis janvier 2023 » dès `lg`, ligne réservée pendant le chargement).
 - **Carte** (`RankingCard`, réutilisable pour le Top 3 de l'animation) : cadre crème (`bg-podium`) avec le titre
-  « Présence · Top 7 » (capitales dorées dès `lg`, lu seulement par les lecteurs d'écran sous `lg`), puis
+  « Présence aux répétitions · Top 7 » (KAN-122 ; capitales dorées dès `lg`, lu seulement par les lecteurs d'écran sous
+  `lg`), puis
   `RankingPodium` et `RankingList`. Sous `lg`, podium et liste sont deux cartes (podium à bords arrondis, liste bordée à
   16 px dessous) ; dès `lg`, une seule carte bordée, la liste sous le podium, dans la colonne de gauche d'une grille
   `7fr / 5fr` (colonnes de la maquette). Chargement, erreur (« Réessayer », sauf un refus 403 : « Votre compte n'a pas
-  accès aux classements. ») et classement vide (« Aucune présence saisie depuis janvier 2023. ») dans le cadre crème.
+  accès aux classements. ») et classement vide (« Aucune présence aux répétitions depuis janvier 2023. ») dans le cadre
+  crème.
   Un classement déjà affiché reste à l'écran si son rechargement échoue : l'erreur ne s'affiche que sans données (revue
   de la PR : sinon l'erreur remplaçait le podium alors que la liste du cache restait affichée).
 - **Podium** (`RankingPodium`) : « Merci pour votre fidélité ! » en Cormorant Garamond **italique** (fichier
@@ -3021,15 +3028,16 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   sous `lg`, « Partager l'affiche » dès `lg` (`SharePosterButton`, à contour, 46 et 44 px de haut, relevés), qui ouvre
   « Partager l'affiche » (`SharePosterDialog`, feuille en bas sur mobile, fenêtre centrée dès `md` ; aucune maquette pour
   ce choix). **Option A du ticket** (décision du cadrage) : l'image est dessinée **dans le navigateur**, sans code back.
-  **Une affiche par classement** (décision du cadrage) : « Présence · Top 7 » ou « Animation · Top 3 » en haut de la
+  **Une affiche par classement** (décision du cadrage) : « Répétitions · Top 7 » ou « Animation · Top 3 » en haut de la
   fenêtre (l'onglet affiché sous `lg`, la présence dès `lg`), aperçu, puis « Partager » (feuille de partage de l'appareil,
   `navigator.share` avec le fichier, affiché seulement si l'appareil accepte les fichiers) et « Télécharger » (PNG,
-  `classement-presence-top-7.png`, `classement-animation-top-3.png`, toast « Affiche téléchargée. »). Un partage refusé
+  `classement-repetitions-top-7.png` depuis KAN-122, `classement-animation-top-3.png`, toast « Affiche téléchargée. »). Un partage refusé
   par l'appareil retombe sur le téléchargement ; la feuille fermée sans choix ne fait rien.
 - **Dessin** (`poster.ts`, `renderRankingPoster`) : canvas de 1080 × 1350 px (4:5), positions relevées sur la maquette
   (1620 × 2025 px) et mises à l'échelle : fond bleu nuit `#172b52`, logo et « Chorale Francophone Faravohitra »,
-  « DEPUIS JANVIER 2023 » doré espacé (lettre par lettre : `letterSpacing` du canvas n'est pas lu partout), titre « Top 7 de
-  la présence » ou « Top 3 de l'animation », lignes espacées de 141 px (pastilles or, argent, bronze pour le podium, prénom
+  « DEPUIS JANVIER 2023 » doré espacé (lettre par lettre : `letterSpacing` du canvas n'est pas lu partout), titre « Top 7
+  des répétitions » (« Top 7 de la présence » avant KAN-122 : 1280 px de large à 156 px, pour 1352 px disponibles) ou
+  « Top 3 de l'animation », lignes espacées de 141 px (pastilles or, argent, bronze pour le podium, prénom
   en gras et nom, total à droite, filets), monogramme en filigrane (logo à 14 %), « Merci pour votre fidélité ! » ou
   « … engagement ! » en italique doré. Les couleurs sont celles du fichier (comme la diapositive du PPTX), pas celles du
   thème : fond, texte et doré lus dans les tokens `slide` (voir « Thème et charte graphique »). Les polices sont chargées
@@ -3076,6 +3084,28 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   intercepté dans la page (`classement-animation-top-3.png`, rien d'enregistré) et toast. **Non vérifié** : la feuille de
   partage d'un vrai téléphone (le navigateur intégré n'accepte pas les fichiers : seul « Télécharger » s'y affiche), Safari
   (calque SVG sur le canvas).
+
+### Classement sur les répétitions (KAN-122, lot 8)
+
+Décision du cadrage du lot 8 (5 décembre 2026) : le Top 7 ne compte plus que les **répétitions**, toujours depuis
+janvier 2023 ; le Top 3 de l'animation ne change pas ; l'historique personnel garde tous les événements, avec leur type.
+
+- Le back filtre (`GET /api/rankings/attendance` et `meta.presences_since` de `GET /api/me/attendances`) : réponses au
+  même format, aucun type à changer.
+- Textes : carte « Présence aux répétitions · Top 7 » dès `lg` ; onglet mobile et choix de l'affiche « Répétitions ·
+  Top 7 » (forme courte : le titre complet passerait sur deux lignes dans un segment de 390 px) ; classement vide
+  « Aucune présence aux répétitions depuis janvier 2023. » ; affiche « Top 7 des répétitions »
+  (`classement-repetitions-top-7.png`) ; carte de l'historique « 149 répétitions depuis janvier 2023 ».
+- Historique : type de chaque événement (`EventTypeLabel`), sous le nom sous `lg`, colonne « Type » dès `lg`.
+- L'écran garde son titre « Présences et Classements » et son adresse `/rankings` : KAN-118 les change.
+- **Vérifié contre le vrai back** (branches `feature/kan-122-classement-repetitions`, base de dev, données de
+  démonstration, compte admin par jeton de test, supprimé ensuite) : Top 7 égal aux présences aux répétitions de la base
+  (15 et 14, contre 30 et 29 tous types) ; carte « 5 répétitions depuis janvier 2023 » de l'admin ; liste de l'historique
+  avec répétitions, messes et concert, et leur type ; affiche « Top 7 des répétitions » sans coupure ; à 390 px en clair
+  et en sombre (onglets sur une ligne, aucun défilement horizontal, lignes de l'historique) et à 1440 px en clair et en
+  sombre (cartes, tableau de l'historique, fenêtre de l'affiche) ; `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, le téléchargement réel de l'affiche.
 
 ## Listes triables
 

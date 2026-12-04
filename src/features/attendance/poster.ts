@@ -57,9 +57,11 @@ const POSTER_TEXT: Record<
   { title: string; thanks: string; fileName: string }
 > = {
   attendance: {
-    title: 'Top 7 de la présence',
+    // Les répétitions seulement depuis KAN-122 ; même longueur que l'ancien
+    // « Top 7 de la présence », et même forme que « Top 3 de l'animation ».
+    title: 'Top 7 des répétitions',
     thanks: 'Merci pour votre fidélité !',
-    fileName: 'classement-presence-top-7.png',
+    fileName: 'classement-repetitions-top-7.png',
   },
   animation: {
     title: "Top 3 de l'animation",
@@ -83,7 +85,7 @@ export function getPosterFileName(type: PosterType): string {
 // au lieu de garder une affiche dégradée (revue de la PR).
 async function loadPosterFonts(): Promise<void> {
   const loaded = await Promise.all([
-    document.fonts.load(`600 156px ${HEADING}`, 'Top 7 de la présence'),
+    document.fonts.load(`600 156px ${HEADING}`, 'Top 7 des répétitions'),
     document.fonts.load(`italic 600 68px ${HEADING}`, 'Merci pour votre'),
     document.fonts.load(`700 56px ${SANS}`, 'DEPUIS JANVIER'),
     document.fonts.load(`400 56px ${SANS}`, 'Rakotoarisoa'),
