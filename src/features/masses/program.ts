@@ -12,16 +12,6 @@ import { getCycleLabel } from './utils';
 // Programme d'une messe (KAN-5) et PPTX (KAN-19) : fonctions pures, sans état
 // React.
 
-// Largeur d'une diapositive du PPTX en points (13,333 pouces, format « Grand
-// écran » de PowerPoint) : l'aperçu reprend les tailles du fichier en part de
-// sa largeur (unités `cqw` de son conteneur).
-const SLIDE_WIDTH_PT = 960;
-
-// Taille en points du PPTX, en `cqw` de l'aperçu (50 pt : 5,21 % de la largeur).
-export function toSlideUnits(points: number): string {
-  return `${(points / SLIDE_WIDTH_PT) * 100}cqw`;
-}
-
 // « Dim. 29 nov. · Année B » : sous le nom de la messe (maquettes).
 export function formatProgramDate(
   date: string,

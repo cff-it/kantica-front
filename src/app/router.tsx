@@ -266,13 +266,24 @@ const routes: RouteObject[] = [
           {
             // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17)
             // et aperçu du programme avec son PPTX (KAN-5, KAN-19), avec le
-            // droit « modifier les messes » (KAN-114 ; avant, tous les rôles).
+            // droit « modifier les messes » (KAN-114 ; avant, tous les rôles) ;
+            // ses diapositives (KAN-124), avec le même droit.
             element: <RequireRight rights={['edit_masses']} />,
             children: [
               {
                 path: paths.massEdit,
                 element: <MassEditPage />,
                 handle: { title: 'Modifier la messe' },
+              },
+              {
+                // Diapositives enregistrées (KAN-124) et leur éditeur : chargés
+                // à part, à la première visite.
+                path: paths.massSlides,
+                lazy: async () => ({
+                  Component: (await import('@/features/masses/lazy'))
+                    .MassSlidesPage,
+                }),
+                handle: { title: 'Diapositives' },
               },
             ],
           },
