@@ -17,6 +17,7 @@ import {
   PendingAccountPage,
   ProfileFormPage,
   RegisterPage,
+  ResetPasswordPage,
 } from '@/features/auth';
 import {
   ImportMembersLayout,
@@ -117,16 +118,31 @@ const routes: RouteObject[] = [
             handle: { title: 'Connexion' },
           },
           {
-            path: paths.forgotPassword,
-            element: <ForgotPasswordPage />,
-            handle: { title: 'Mot de passe oublié' },
-          },
-          {
             path: paths.register,
             element: <RegisterPage />,
             handle: { title: 'Inscription' },
           },
         ],
+      },
+    ],
+  },
+  {
+    // Mot de passe oublié (KAN-85) : demande du lien, puis « Nouveau mot de
+    // passe », ouvert par le lien du mail. Sans guard, pour servir aussi sur un
+    // appareil où quelqu'un est connecté (lien ouvert là, « Demander un nouveau
+    // lien ») ; le mot de passe enregistré, `useResetPassword` y ferme la
+    // session.
+    element: <AuthLayout />,
+    children: [
+      {
+        path: paths.forgotPassword,
+        element: <ForgotPasswordPage />,
+        handle: { title: 'Mot de passe oublié' },
+      },
+      {
+        path: paths.resetPassword,
+        element: <ResetPasswordPage />,
+        handle: { title: 'Nouveau mot de passe' },
       },
     ],
   },

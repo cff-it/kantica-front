@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -7,30 +6,10 @@ import { ActionButton } from '@/components/common/action-button';
 import { FormField } from '@/components/common/form-field';
 import { PasswordField } from '@/components/common/password-field';
 import { applyServerErrors } from '@/lib/form-errors';
-import { cn } from '@/lib/utils';
 
 import { useRegister } from '../hooks/use-register';
-import {
-  PASSWORD_MIN_LENGTH,
-  registerSchema,
-  type RegisterInput,
-} from '../schemas';
-
-// Indicateur de la maquette : vert avec une coche une fois la longueur
-// atteinte, gris avant.
-function PasswordHint({ satisfied }: { satisfied: boolean }) {
-  return (
-    <p
-      className={cn(
-        'flex items-center gap-2 text-sm',
-        satisfied ? 'text-success' : 'text-muted-foreground',
-      )}
-    >
-      {satisfied ? <Check aria-hidden className="size-4" /> : null}
-      Au moins {PASSWORD_MIN_LENGTH} caractères
-    </p>
-  );
-}
+import { registerSchema, type RegisterInput } from '../schemas';
+import { PasswordHint } from './password-hint';
 
 // Étape 1 de l'inscription : email et mot de passe. Une fois le compte créé,
 // l'utilisateur est connecté et les guards le renvoient vers l'étape 2.
@@ -68,7 +47,7 @@ export function RegisterForm() {
         label="Mot de passe"
         autoComplete="new-password"
         error={errors.password?.message}
-        hint={<PasswordHint satisfied={password.length >= PASSWORD_MIN_LENGTH} />}
+        hint={<PasswordHint password={password} />}
         {...form.register('password')}
       />
       <PasswordField

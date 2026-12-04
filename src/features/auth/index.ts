@@ -11,6 +11,7 @@ export { LoginPage } from './pages/login-page';
 export { PendingAccountPage } from './pages/pending-account-page';
 export { ProfileFormPage } from './pages/profile-form-page';
 export { RegisterPage } from './pages/register-page';
+export { ResetPasswordPage } from './pages/reset-password-page';
 export {
   createProfileSchema,
   loginSchema,
