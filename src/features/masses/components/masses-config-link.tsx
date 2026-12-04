@@ -1,15 +1,16 @@
 import { Settings } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { RoleGuard } from '@/components/common/role-guard';
+import { RightGuard } from '@/components/common/right-guard';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
-// « Réglages » de la liste des messes (KAN-107) : la structure des messes,
-// réservée à l'admin et au bureau. Icône seule sous `lg`.
+// « Réglages » de la liste des messes (KAN-107) : la structure des messes et
+// l'heure habituelle, avec le droit « régler les messes » (KAN-114). Icône
+// seule sous `lg`.
 export function MassesConfigLink() {
   return (
-    <RoleGuard roles={['admin', 'bureau']}>
+    <RightGuard rights={['configure_masses']}>
       <Button
         asChild
         variant="outline"
@@ -20,6 +21,6 @@ export function MassesConfigLink() {
           <span className="max-lg:sr-only">Réglages</span>
         </Link>
       </Button>
-    </RoleGuard>
+    </RightGuard>
   );
 }

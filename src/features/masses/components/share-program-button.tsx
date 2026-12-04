@@ -2,6 +2,8 @@ import { Share } from 'lucide-react';
 import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCurrentUser } from '@/features/auth';
+import { hasRight } from '@/lib/rights';
 
 import { useShareProgram } from '../hooks/use-share-program';
 import type { ShareableProgram } from '../types';
@@ -20,12 +22,17 @@ type ShareProgramButtonProps = {
 // est une info-bulle à la souris et une description pour les lecteurs d'écran
 // (`aria-describedby`, l'info-bulle n'apparaissant ni au toucher ni de façon
 // fiable à l'écoute, revue de la PR), et un appui la redit en notification.
+// Elle ne demande de marquer le programme comme prêt qu'à qui peut modifier
+// les messes (KAN-114).
 export function ShareProgramButton({ program, variant }: ShareProgramButtonProps) {
   const share = useShareProgram(program);
+  const { data: user } = useCurrentUser();
   const hintId = useId();
   const draft = program.status === 'draft';
   const hint = draft
-    ? 'Brouillon : marquez le programme comme prêt pour le partager.'
+    ? hasRight(user, 'edit_masses')
+      ? 'Brouillon : marquez le programme comme prêt pour le partager.'
+      : 'Brouillon : le programme se partagera une fois marqué comme prêt.'
     : undefined;
   const common = {
     type: 'button' as const,

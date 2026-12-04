@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
 // Bouton « Catégories » du répertoire (KAN-95, ancien « Thèmes » de KAN-23),
-// réservé à l'admin (`RoleGuard` de la page) : ouvre l'écran « Catégories ».
-// Icône seule sous `lg`, à côté de « + Ajouter » ; le nom accessible est
-// toujours « Catégories de chants ».
+// pour qui gère le répertoire (`RightGuard` de la page, KAN-114) : ouvre
+// l'écran « Catégories ». Icône seule sous `lg`, à côté de « + Ajouter » ; le
+// nom accessible est toujours « Catégories de chants ».
 export function CategoriesLink() {
   return (
     <Button

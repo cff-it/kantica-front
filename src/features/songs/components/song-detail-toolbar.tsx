@@ -1,15 +1,17 @@
-import { ChevronLeft, Pencil } from 'lucide-react';
+import { ChevronLeft, FileMusic, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { TextSizeButtons } from '@/components/common/text-size-buttons';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import type { LyricsSize } from '@/hooks/use-lyrics-size';
-import { getSongEditPath, paths } from '@/lib/paths';
+import { getSongEditPath, getSongScoresPath, paths } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 type SongDetailToolbarProps = {
   songId: number;
   canUpdate: boolean;
+  // Dépôt des partitions sans `canUpdate` (KAN-114) : « Partitions du chant ».
+  canManageScores: boolean;
   size: LyricsSize;
 };
 
@@ -18,11 +20,13 @@ const ICON_LINK =
 
 // Barre du haut de la fiche sous `lg` (maquette mobile « Fiche cantique ») :
 // retour au répertoire, « A− », « A+ », thème clair ou sombre (le même réglage
-// que dans Profil) et, pour qui peut modifier le cantique, le crayon. Elle
+// que dans Profil) et, pour qui peut modifier le cantique, le crayon ; pour qui
+// ne peut que déposer des partitions, l'icône des partitions (KAN-114). Elle
 // reste collée en haut de l'écran pendant la lecture.
 export function SongDetailToolbar({
   songId,
   canUpdate,
+  canManageScores,
   size,
 }: SongDetailToolbarProps) {
   return (
@@ -46,6 +50,14 @@ export function SongDetailToolbar({
             className={ICON_LINK}
           >
             <Pencil aria-hidden className="size-5" />
+          </Link>
+        ) : canManageScores ? (
+          <Link
+            to={getSongScoresPath(songId)}
+            aria-label="Partitions du chant"
+            className={ICON_LINK}
+          >
+            <FileMusic aria-hidden className="size-5" />
           </Link>
         ) : null}
       </div>

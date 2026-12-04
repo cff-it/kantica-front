@@ -31,24 +31,34 @@ type SongScoresFieldProps = {
   // Chant enregistré ; absent (nouveau chant), les partitions s'ajoutent après
   // son premier enregistrement.
   songId?: number;
-  // Partitions du chant, lues dans son cache (toutes : l'admin voit les
-  // masquées). Chaque envoi, masquage ou retrait recharge le chant : la liste
-  // et ses adresses signées suivent, sans copie locale (revue de la PR).
+  // Partitions du chant, lues dans son cache (toutes : qui peut déposer des
+  // partitions voit les masquées). Chaque envoi, masquage ou retrait recharge
+  // le chant : la liste et ses adresses signées suivent, sans copie locale
+  // (revue de la PR).
   scores: SongScore[];
+  // Écran « Partitions du chant » (KAN-114) : titre de niveau 2, sans
+  // « (facultatif) » ni « Enregistrer le chant », qui ne valent que dans le
+  // formulaire.
+  standalone?: boolean;
 };
 
-// Bloc « Partitions » du formulaire d'un chant (KAN-100, admin) : chaque
-// partition s'ouvre dans un nouvel onglet, se masque (seul l'admin la voit
-// alors) ou se retire (avec confirmation). « Ajouter une partition » envoie
-// aussitôt un PDF, un JPEG ou un PNG de 10 Mo au plus, avec sa progression :
-// les partitions ne partent pas avec « Enregistrer le chant », elles ont leurs
-// propres routes. Un nouveau chant doit d'abord être enregistré. Pendant un
+// Bloc « Partitions » du formulaire d'un chant et de « Partitions du chant »
+// (KAN-100 ; droit « déposer des partitions », KAN-114) : chaque partition
+// s'ouvre dans un nouvel onglet, se masque (seuls la voient alors les comptes
+// qui ont ce droit) ou se retire (avec confirmation). « Ajouter une
+// partition » envoie aussitôt un PDF, un JPEG ou un PNG de 10 Mo au plus, avec
+// sa progression : les partitions ne partent pas avec « Enregistrer le
+// chant », elles ont leurs propres routes. Un nouveau chant doit d'abord être enregistré. Pendant un
 // envoi, les commandes sont `aria-disabled` et non `disabled` : désactivées,
 // elles perdraient le focus du clavier ; après un retrait, le focus passe à
 // « Ajouter une partition » (le bouton qui l'a demandé n'existe plus). Les
 // notifications sont posées par les hooks (`use-song-score-mutations.ts`) :
 // elles s'affichent même si le formulaire est quitté pendant un envoi.
-export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
+export function SongScoresField({
+  songId,
+  scores,
+  standalone = false,
+}: SongScoresFieldProps) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -111,10 +121,18 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
 
   return (
     <section aria-labelledby={titleId} className="space-y-3">
-      <h3 id={titleId} className="font-sans text-base font-semibold">
-        Partitions
-        <span className="font-normal text-muted-foreground"> (facultatif)</span>
-      </h3>
+      {standalone ? (
+        <h2 id={titleId} className="font-sans text-lg font-semibold">
+          Partitions
+        </h2>
+      ) : (
+        <h3 id={titleId} className="font-sans text-base font-semibold">
+          Partitions
+          <span className="font-normal text-muted-foreground">
+            {' (facultatif)'}
+          </span>
+        </h3>
+      )}
 
       {songId === undefined ? (
         <p className="text-muted-foreground">
@@ -157,7 +175,9 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
                       )}
                       <span className="block text-muted-foreground">
                         {getFileSizeLabel(score.size)}
-                        {score.is_masked ? ' · Masquée : seul l\'admin la voit' : ''}
+                        {score.is_masked
+                          ? ' · Masquée : visible par qui dépose les partitions'
+                          : ''}
                       </span>
                     </span>
                   </div>
@@ -235,8 +255,9 @@ export function SongScoresField({ songId, scores }: SongScoresFieldProps) {
             Ajouter une partition
           </Button>
           <p className="text-sm text-muted-foreground">
-            PDF, JPEG ou PNG, 10 Mo au plus. Envoyée aussitôt, sans attendre
-            « Enregistrer le chant ».
+            {standalone
+              ? 'PDF, JPEG ou PNG, 10 Mo au plus. Envoyée aussitôt.'
+              : 'PDF, JPEG ou PNG, 10 Mo au plus. Envoyée aussitôt, sans attendre « Enregistrer le chant ».'}
           </p>
           {progress !== null ? (
             <div className="space-y-1">

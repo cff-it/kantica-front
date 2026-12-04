@@ -12,7 +12,8 @@ import { YoutubeIcon } from './youtube-icon';
 
 type SongMediaProps = {
   links: SongLink[];
-  // Partitions renvoyées par le back : sans les masquées, sauf pour l'admin.
+  // Partitions renvoyées par le back : sans les masquées, sauf pour qui peut
+  // déposer des partitions (KAN-114).
   scores: SongScore[];
 };
 
@@ -22,7 +23,8 @@ const PILL =
 // Bloc « Écouter » et « Partitions » de la fiche d'un chant (KAN-100) : chaque
 // lien et chaque partition ouvre un nouvel onglet (décision du cadrage). Le
 // premier de chaque rangée est le bouton rapide du répertoire. Une partition
-// masquée (montrée à l'admin seul) le dit. Rien sans lien ni partition.
+// masquée (montrée à qui peut déposer des partitions) le dit. Rien sans lien
+// ni partition.
 export function SongMedia({
   links: allLinks,
   scores: allScores,

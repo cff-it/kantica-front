@@ -26,6 +26,7 @@ import {
   MemberCreatePage,
   MemberDetailPage,
   MemberEditPage,
+  CommissionsPage,
   MembersListPage,
   RolesPage,
 } from '@/features/members';
@@ -46,6 +47,7 @@ import {
   SongCreatePage,
   SongDetailPage,
   SongEditPage,
+  SongScoresPage,
   SongsListPage,
 } from '@/features/songs';
 import { paths } from '@/lib/paths';
@@ -54,6 +56,7 @@ import {
   RequireAuth,
   RequireGuest,
   RequirePending,
+  RequireRight,
   RequireRole,
 } from './guards';
 import { AppLayout } from './layouts/app-layout';
@@ -171,11 +174,11 @@ const routes: RouteObject[] = [
             handle: { title: 'Répertoire' },
           },
           {
-            // Ajout et modification d'un cantique (KAN-13, KAN-4) : réservés à
-            // l'admin. L'ajout est ouvert par « + Ajouter » du répertoire, la
-            // modification par le crayon de la fiche (KAN-25). `new` passe
-            // avant `paths.song` (`:id`).
-            element: <RequireRole roles={['admin']} />,
+            // Ajout et modification d'un chant (KAN-13, KAN-4) : droit « gérer
+            // le répertoire » (KAN-114 ; avant, l'admin). L'ajout est ouvert
+            // par « + Ajouter » du répertoire, la modification par le crayon de
+            // la fiche (KAN-25). `new` passe avant `paths.song` (`:id`).
+            element: <RequireRight rights={['manage_songs']} />,
             children: [
               {
                 path: paths.songNew,
@@ -216,6 +219,19 @@ const routes: RouteObject[] = [
             ],
           },
           {
+            // Partitions d'un chant (KAN-114) : droit « déposer des
+            // partitions », pour qui ne gère pas le répertoire (le formulaire
+            // du chant a les mêmes). Ouvertes par « Partitions » de la fiche.
+            element: <RequireRight rights={['upload_scores']} />,
+            children: [
+              {
+                path: paths.songScores,
+                element: <SongScoresPage />,
+                handle: { title: 'Partitions du chant' },
+              },
+            ],
+          },
+          {
             // Fiche d'un cantique (KAN-25) : tous les rôles, ouverte depuis une
             // ligne du répertoire.
             path: paths.song,
@@ -223,18 +239,24 @@ const routes: RouteObject[] = [
             handle: { title: 'Fiche du chant' },
           },
           {
-            // Messes (KAN-21) : tous les rôles listent et créent les messes.
+            // Messes (KAN-21) : tous les rôles les listent ; la création suit
+            // le droit « modifier les messes » (KAN-114).
             path: paths.masses,
             element: <MassesListPage />,
             handle: { title: 'Messes' },
           },
           {
             // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17)
-            // et aperçu du programme avec son PPTX (KAN-5, KAN-19), pour tous
-            // les rôles.
-            path: paths.massEdit,
-            element: <MassEditPage />,
-            handle: { title: 'Modifier la messe' },
+            // et aperçu du programme avec son PPTX (KAN-5, KAN-19), avec le
+            // droit « modifier les messes » (KAN-114 ; avant, tous les rôles).
+            element: <RequireRight rights={['edit_masses']} />,
+            children: [
+              {
+                path: paths.massEdit,
+                element: <MassEditPage />,
+                handle: { title: 'Modifier la messe' },
+              },
+            ],
           },
           {
             // Ancienne adresse du programme (KAN-5) : renvoie à l'aperçu de la
@@ -243,9 +265,10 @@ const routes: RouteObject[] = [
             element: <MassProgramRedirectPage />,
           },
           {
-            // « Réglages des messes » (KAN-107) : la structure des messes,
-            // réservée à l'admin et au bureau.
-            element: <RequireRole roles={['admin', 'bureau']} />,
+            // « Réglages des messes » (KAN-107) : la structure des messes et
+            // l'heure habituelle, droit « régler les messes » (KAN-114 ; avant,
+            // l'admin et le bureau).
+            element: <RequireRight rights={['configure_masses']} />,
             children: [
               {
                 path: paths.massesConfig,
@@ -256,13 +279,16 @@ const routes: RouteObject[] = [
           },
           {
             // « Présences et Classements » : tous les rôles ; l'entrée vers la
-            // saisie des présences n'est montrée qu'au bureau et à l'admin.
+            // saisie des présences n'est montrée qu'avec le droit « saisir les
+            // présences » (KAN-114).
             path: paths.rankings,
             element: <AttendanceRankingsPage />,
             handle: { title: 'Présences et Classements' },
           },
           {
-            element: <RequireRole roles={['admin', 'bureau']} />,
+            // Membres : droit « gérer les membres » (KAN-114 ; avant, le bureau
+            // et l'admin).
+            element: <RequireRight rights={['manage_members']} />,
             children: [
               {
                 path: paths.members,
@@ -270,14 +296,20 @@ const routes: RouteObject[] = [
                 handle: { title: 'Membres' },
               },
               {
-                // « Gestion des rôles » (KAN-8) : admin seulement, ouverte
-                // depuis la liste des membres. Avant `paths.member` (`:id`).
+                // « Gestion des rôles » (KAN-8) et « Commissions et droits »
+                // (KAN-114) : admin seulement, ouverts depuis la liste des
+                // membres. Avant `paths.member` (`:uuid`).
                 element: <RequireRole roles={['admin']} />,
                 children: [
                   {
                     path: paths.memberRoles,
                     element: <RolesPage />,
                     handle: { title: 'Gestion des rôles' },
+                  },
+                  {
+                    path: paths.memberCommissions,
+                    element: <CommissionsPage />,
+                    handle: { title: 'Commissions et droits' },
                   },
                 ],
               },
@@ -322,10 +354,11 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            // Présences (KAN-12) : bureau et admin. « Présences » (choix de
-            // l'événement, création) s'ouvre depuis « Présences et Classements »
-            // et mène à la saisie d'un événement.
-            element: <RequireRole roles={['admin', 'bureau']} />,
+            // Présences (KAN-12) : droit « saisir les présences » (KAN-114 ;
+            // avant, le bureau et l'admin). « Présences » (choix de l'événement,
+            // création avec le droit « gérer les événements ») s'ouvre depuis
+            // « Présences et Classements » et mène à la saisie d'un événement.
+            element: <RequireRight rights={['record_attendances']} />,
             children: [
               {
                 path: paths.attendances,

@@ -1,6 +1,8 @@
 import { useId } from 'react';
 
 import { FormField } from '@/components/common/form-field';
+import { useCurrentUser } from '@/features/auth';
+import { hasRight } from '@/lib/rights';
 
 import { useSongForm } from '../hooks/use-song-form';
 import type { Song } from '../types';
@@ -20,7 +22,8 @@ import { SongScoresField } from './song-scores-field';
 // la page du chant dans chaque livret (KAN-96, `SongLibrettiField`) et sa messe
 // chantée (KAN-99, `SongMassSettingField`). Enfin les liens (KAN-100,
 // `SongLinksField`, enregistrés avec le chant) et les partitions
-// (`SongScoresField`, envoyées aussitôt ; pour un chant déjà enregistré).
+// (`SongScoresField`, envoyées aussitôt ; pour un chant déjà enregistré), avec
+// le droit « déposer des partitions » (KAN-114).
 type SongInfoCardProps = {
   // Chant modifié ; absent pour un nouveau chant.
   song?: Song;
@@ -28,6 +31,7 @@ type SongInfoCardProps = {
 
 export function SongInfoCard({ song }: SongInfoCardProps) {
   const titleId = useId();
+  const { data: user } = useCurrentUser();
   const {
     register,
     formState: { errors },
@@ -75,7 +79,9 @@ export function SongInfoCard({ song }: SongInfoCardProps) {
         <SongLibrettiField />
         <SongMassSettingField />
         <SongLinksField />
-        <SongScoresField songId={song?.id} scores={song?.scores ?? []} />
+        {hasRight(user, 'upload_scores') ? (
+          <SongScoresField songId={song?.id} scores={song?.scores ?? []} />
+        ) : null}
       </div>
     </section>
   );

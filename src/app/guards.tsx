@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 
 import { useCurrentUser } from '@/features/auth';
 import { getPendingPath, paths } from '@/lib/paths';
+import { hasAnyRight } from '@/lib/rights';
 import { hasAnyRole } from '@/lib/roles';
-import type { Role } from '@/types';
+import type { Right, Role } from '@/types';
 
 // Compte connecté qui n'a pas pu être lu (`GET /api/me` en échec : réseau,
 // erreur du serveur ; un 401 donne `null`, sans erreur), plein écran, avec
@@ -115,12 +116,26 @@ export function RequireGuest() {
   return <Outlet />;
 }
 
-// Guard par rôle. Pure ergonomie : la vraie barrière reste les Policies
-// Laravel côté back. Un rôle insuffisant renvoie à l'accueil (`/`).
+// Guard par rôle : écrans de l'admin seul (« Gestion des rôles »,
+// « Commissions et droits »). Pure ergonomie : la vraie barrière reste les
+// Policies Laravel côté back. Un rôle insuffisant renvoie à l'accueil (`/`).
 export function RequireRole({ roles }: { roles: Role[] }) {
   const { data: user } = useCurrentUser();
 
   if (!hasAnyRole(user, roles)) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Outlet />;
+}
+
+// Guard par droit (KAN-114) : l'écran s'ouvre avec l'un des droits donnés
+// (`rights` de `GET /api/me`). Pure ergonomie, comme `RequireRole` ; sans le
+// droit, retour à l'accueil (`/`).
+export function RequireRight({ rights }: { rights: Right[] }) {
+  const { data: user } = useCurrentUser();
+
+  if (!hasAnyRight(user, rights)) {
     return <Navigate to="/" replace />;
   }
 

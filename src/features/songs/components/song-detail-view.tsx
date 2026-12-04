@@ -1,11 +1,11 @@
-import { ChevronLeft, Pencil } from 'lucide-react';
+import { ChevronLeft, FileMusic, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { TextSizeButtons } from '@/components/common/text-size-buttons';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useLyricsSize } from '@/hooks/use-lyrics-size';
-import { getSongEditPath, paths } from '@/lib/paths';
+import { getSongEditPath, getSongScoresPath, paths } from '@/lib/paths';
 
 import type { SongDetail } from '../types';
 import { SongDetailToolbar } from './song-detail-toolbar';
@@ -25,14 +25,22 @@ type SongDetailViewProps = {
 // - web : fil « ‹ Répertoire », titre avec « A− », « A+ », « Mode sombre » et
 //   « Modifier » à droite, auteur et référence, paroles en colonne centrée.
 // Le crayon et « Modifier » n'apparaissent que si le back le permet
-// (`can.update`, admin) ; ils ouvrent « Modifier le cantique ».
+// (`can.update`, droit « gérer le répertoire ») ; ils ouvrent « Modifier le
+// cantique », qui a aussi les partitions. Sans lui, qui peut déposer des
+// partitions (`can.manage_scores`, KAN-114) a « Partitions » à la place.
 export function SongDetailView({ song }: SongDetailViewProps) {
   const size = useLyricsSize();
   const canUpdate = song.can.update;
+  const canManageScores = song.can.manage_scores;
 
   return (
     <>
-      <SongDetailToolbar songId={song.id} canUpdate={canUpdate} size={size} />
+      <SongDetailToolbar
+        songId={song.id}
+        canUpdate={canUpdate}
+        canManageScores={canManageScores}
+        size={size}
+      />
 
       {/* `px-2` : sur la maquette mobile, le contenu est à 24 px des bords. */}
       <div className="px-2 lg:px-0">
@@ -65,6 +73,20 @@ export function SongDetailView({ song }: SongDetailViewProps) {
                 >
                   <Pencil aria-hidden className="size-5" />
                   Modifier
+                </Link>
+              </Button>
+            ) : canManageScores ? (
+              <Button
+                asChild
+                variant="outline"
+                className="h-11 gap-2 rounded-xl border-input bg-card px-4 text-base font-semibold text-link hover:text-link dark:bg-card"
+              >
+                <Link
+                  to={getSongScoresPath(song.id)}
+                  aria-label="Partitions du chant"
+                >
+                  <FileMusic aria-hidden className="size-5" />
+                  Partitions
                 </Link>
               </Button>
             ) : null}

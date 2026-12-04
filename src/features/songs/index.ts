@@ -6,6 +6,7 @@ export { SongCategoriesPage } from './pages/song-categories-page';
 export { SongCreatePage } from './pages/song-create-page';
 export { SongDetailPage } from './pages/song-detail-page';
 export { SongEditPage } from './pages/song-edit-page';
+export { SongScoresPage } from './pages/song-scores-page';
 export { SongsListPage } from './pages/songs-list-page';
 export { getSongAuthorAndCategories } from './utils';
 // Catégories de chants (KAN-95) : l'ordinaire de la liturgie sert à la structure

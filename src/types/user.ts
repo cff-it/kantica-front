@@ -4,6 +4,25 @@
 // Valeurs de l'enum RoleName du back.
 export type Role = 'admin' | 'bureau' | 'membre';
 
+// Valeurs de l'enum PermissionName du back (KAN-114), dans son ordre : les huit
+// droits d'accès. Un compte a ceux de son rôle et ceux de ses commissions ;
+// l'admin les a tous.
+export type Right =
+  | 'manage_songs'
+  | 'upload_scores'
+  | 'edit_masses'
+  | 'configure_masses'
+  | 'manage_members'
+  | 'manage_events'
+  | 'record_attendances'
+  | 'track_dues';
+
+// Commission d'un compte (KAN-114) : fiche d'un membre.
+export type UserCommission = {
+  id: number;
+  name: string;
+};
+
 // Valeurs de l'enum UserStatus du back.
 export type UserStatus = 'pending' | 'active';
 
@@ -63,7 +82,8 @@ export type MemberProfile = {
 };
 
 // UserResource. Les relations ne sont présentes que si le back les a
-// chargées (`whenLoaded`) : c'est le cas pour `GET /api/me`.
+// chargées (`whenLoaded`) : c'est le cas pour `GET /api/me`, qui ajoute
+// `rights` (CurrentUserResource). La fiche d'un membre ajoute `commissions`.
 export type User = {
   id: number;
   // Désigne le compte dans les adresses (`/members/:uuid`, KAN-113) ; `id`
@@ -76,6 +96,11 @@ export type User = {
   email_verified: boolean;
   firstnames?: Firstname[];
   roles?: Role[];
+  // Droits du compte (KAN-114), dans l'ordre de PermissionName : seulement dans
+  // `GET /api/me`. Tous pour l'admin, aucun pour un compte sans rôle.
+  rights?: Right[];
+  // Commissions du compte, par nom (KAN-114) : fiche d'un membre.
+  commissions?: UserCommission[];
   profile?: MemberProfile;
   created_at: string;
 };

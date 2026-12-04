@@ -2,8 +2,10 @@ import type { UseQueryResult } from '@tanstack/react-query';
 
 import { ListPagination } from '@/components/common/list-pagination';
 import { Button } from '@/components/ui/button';
+import { useCurrentUser } from '@/features/auth';
 import { isPageOutOfRange } from '@/hooks/use-page-in-range';
 import { isForbiddenError } from '@/lib/api-errors';
+import { hasRight } from '@/lib/rights';
 import { cn } from '@/lib/utils';
 
 import type { AttendanceOverview } from '../types';
@@ -20,12 +22,16 @@ type AttendanceOverviewResultsProps = {
 // Résultat de l'écran « Présences » : chargement, erreur, aucun événement, ou
 // les groupes avec la pagination de « Déjà saisis ». Pendant un changement de
 // filtre ou de page, les groupes précédents restent affichés, estompés
-// (`keepPreviousData`).
+// (`keepPreviousData`). Sans événement, la liste vide ne renvoie à « Nouvel
+// événement » que si le compte le voit (droit « gérer les événements »,
+// KAN-114).
 export function AttendanceOverviewResults({
   query,
   filtered,
   onPageChange,
 }: AttendanceOverviewResultsProps) {
+  const { data: user } = useCurrentUser();
+
   if (query.isPending) {
     return (
       <p role="status" className="py-12 text-center text-muted-foreground">
@@ -80,7 +86,9 @@ export function AttendanceOverviewResults({
       <p className="py-12 text-center text-muted-foreground">
         {filtered
           ? 'Aucun événement de ce type pour le moment.'
-          : 'Aucun événement pour le moment. Créez-en un avec « Nouvel événement ».'}
+          : hasRight(user, 'manage_events')
+            ? 'Aucun événement pour le moment. Créez-en un avec « Nouvel événement ».'
+            : 'Aucun événement pour le moment.'}
       </p>
     );
   }

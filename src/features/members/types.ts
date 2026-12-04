@@ -1,8 +1,10 @@
-import type { Paginated, Role, UserStatus, Voice } from '@/types';
+import type { Paginated, Right, Role, UserStatus, Voice } from '@/types';
 
 // MemberListItemResource : une ligne de la liste des membres. `phone` et
 // `contact_mail` suivent le format de la fiche : `phone` vaut null sans fiche
-// saisie, `contact_mail` est toujours l'email du compte.
+// saisie, `contact_mail` est toujours l'email du compte. Ces coordonnées ne
+// sont envoyées qu'avec le droit « gérer les membres » (KAN-114) : la liste
+// sert aussi à choisir les animateurs d'une messe (« régler les messes »).
 export type MemberListItem = {
   id: number;
   uuid: string;
@@ -10,9 +12,62 @@ export type MemberListItem = {
   first_name: string | null;
   voice_group: string | null;
   voice: string | null;
-  phone: string | null;
-  contact_mail: string;
+  phone?: string | null;
+  contact_mail?: string;
   status: UserStatus;
+};
+
+// Membre coché dans un choix de membres (`MembersPicker`) : animateur d'une
+// messe (KAN-26, nom null possible) ou membre d'une commission (KAN-114).
+export type PickedMember = {
+  id: number;
+  first_name: string | null;
+  last_name: string | null;
+};
+
+// Membre d'une commission (CommissionResource) : au format des animateurs
+// d'une messe, avec l'UUID de sa fiche.
+export type CommissionMember = {
+  id: number;
+  uuid: string;
+  // Prénoms rejoints ; null sans prénom.
+  first_name: string | null;
+  last_name: string;
+};
+
+// CommissionResource (KAN-114) : nom, droits dans l'ordre du back, membres
+// triés comme la liste des membres.
+export type Commission = {
+  id: number;
+  name: string;
+  rights: Right[];
+  members: CommissionMember[];
+};
+
+// Corps de POST et PUT /commissions (CommissionRequest).
+export type CommissionInput = {
+  name: string;
+};
+
+// RoleRightsResource (KAN-114) : droits d'un rôle. `editable` est faux pour
+// l'admin, qui a tous les droits, toujours.
+export type RoleRights = {
+  name: Role;
+  rights: Right[];
+  editable: boolean;
+};
+
+// Qui reçoit des droits dans « Commissions et droits » : le Bureau, le Membre
+// (`PUT /roles/{role}/rights`) ou une commission
+// (`PUT /commissions/{id}/rights`).
+export type RightsHolder =
+  | { kind: 'role'; role: Exclude<Role, 'admin'> }
+  | { kind: 'commission'; id: number };
+
+// Variables de `useSetRights` : la liste complète des droits du titulaire.
+export type SetRightsVariables = {
+  holder: RightsHolder;
+  rights: Right[];
 };
 
 // Effectif par groupe de voix (MemberListResultDTO::$voiceCounts).

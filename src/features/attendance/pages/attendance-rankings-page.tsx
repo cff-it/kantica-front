@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 
-import { RoleGuard } from '@/components/common/role-guard';
+import { RightGuard } from '@/components/common/right-guard';
 import { SegmentedControl } from '@/components/common/segmented-control';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
@@ -25,14 +25,15 @@ const RANKING_TABS = [
 ] as const;
 
 // « Présences et Classements » (onglet Classements, `/rankings`, maquettes
-// 04-Presence-et-classements/{mobile,web}/03-Classements). Le bureau et
-// l'admin y trouvent d'abord l'entrée de la saisie des présences (KAN-12),
-// puis tous les rôles les classements : Top 7 de la présence (KAN-3), podium
-// et rangs 4 à 7, et Top 3 de l'animation (KAN-26), podium seul. Sous `lg`, un
-// classement à la fois, choisi par les onglets segmentés (« Présence · Top 7 »
-// par défaut) ; dès `lg`, les deux cartes côte à côte (colonnes `7fr / 5fr` de
-// la maquette). « Partager » (KAN-16) ouvre l'affiche du classement affiché. Sous `lg`, `px-1` donne les marges de 20 px de la maquette
-// (16 px pour les autres écrans).
+// 04-Presence-et-classements/{mobile,web}/03-Classements). Qui a le droit
+// « saisir les présences » (KAN-114) y trouve d'abord l'entrée de la saisie
+// des présences (KAN-12), puis tous les rôles les classements : Top 7 de la
+// présence (KAN-3), podium et rangs 4 à 7, et Top 3 de l'animation (KAN-26),
+// podium seul. Sous `lg`, un classement à la fois, choisi par les onglets
+// segmentés (« Présence · Top 7 » par défaut) ; dès `lg`, les deux cartes côte
+// à côte (colonnes `7fr / 5fr` de la maquette). « Partager » (KAN-16) ouvre
+// l'affiche du classement affiché. Sous `lg`, `px-1` donne les marges de 20 px
+// de la maquette (16 px pour les autres écrans).
 export function AttendanceRankingsPage() {
   // Identifiant sans espaces : `aria-labelledby` découpe sa valeur dessus.
   const presenceTitleId = useId();
@@ -61,7 +62,7 @@ export function AttendanceRankingsPage() {
           />
         }
       />
-      <RoleGuard roles={['admin', 'bureau']}>
+      <RightGuard rights={['record_attendances']}>
         <section
           aria-labelledby={presenceTitleId}
           className="max-w-xl space-y-3"
@@ -74,7 +75,7 @@ export function AttendanceRankingsPage() {
           </h2>
           <AttendanceEntryLink />
         </section>
-      </RoleGuard>
+      </RightGuard>
       <div className="space-y-4 lg:space-y-0">
         <SegmentedControl
           name="ranking-tab"

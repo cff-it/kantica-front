@@ -1,5 +1,6 @@
 export { useMembers } from './hooks/use-members';
 export { memberKeys } from './keys';
+export { MembersPicker } from './components/members-picker';
 export { ImportMembersLayout } from './components/import-members-layout';
 export { ImportMembersPage } from './pages/import-members-page';
 export { ImportReportPage } from './pages/import-report-page';
@@ -9,10 +10,12 @@ export { MemberDetailPage } from './pages/member-detail-page';
 export { MemberEditPage } from './pages/member-edit-page';
 export { MembersListPage } from './pages/members-list-page';
 export { RolesPage } from './pages/roles-page';
+export { CommissionsPage } from './pages/commissions-page';
 export type {
   MemberListItem,
   MembersMeta,
   MembersPage,
   MembersQuery,
+  PickedMember,
   VoiceCount,
 } from './types';

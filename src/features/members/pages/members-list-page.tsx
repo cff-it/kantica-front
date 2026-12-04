@@ -5,6 +5,7 @@ import { usePageInRange } from '@/hooks/use-page-in-range';
 import { AddMemberLink } from '../components/add-member-link';
 import { ExportMembersDialog } from '../components/export-members-dialog';
 import { ImportMembersLink } from '../components/import-members-link';
+import { MemberCommissionsLink } from '../components/member-commissions-link';
 import { MemberRolesLink } from '../components/member-roles-link';
 import { MembersResults } from '../components/members-results';
 import { VoiceFilter } from '../components/voice-filter';
@@ -12,9 +13,10 @@ import { useMembers } from '../hooks/use-members';
 import { useMembersFilters } from '../hooks/use-members-filters';
 import { getExportCount, getRegisteredLabel } from '../utils';
 
-// Liste des membres (bureau, admin), maquette 05-Liste-membres. L'export
-// reprend le filtre de voix actif, mais pas la recherche (le back n'exporte
-// que par voix).
+// Liste des membres (droit « gérer les membres », KAN-114), maquette
+// 05-Liste-membres. L'export reprend le filtre de voix actif, mais pas la
+// recherche (le back n'exporte que par voix). « Gestion des rôles » et
+// « Commissions et droits » : admin seulement.
 export function MembersListPage() {
   const filters = useMembersFilters();
   const members = useMembers(filters.query);
@@ -35,6 +37,7 @@ export function MembersListPage() {
               voice={filters.voice}
             />
             <MemberRolesLink className="col-span-2 sm:col-span-1" />
+            <MemberCommissionsLink className="col-span-2 sm:col-span-1" />
           </div>
         }
       />
