@@ -8,10 +8,10 @@ import { attendanceKeys } from '../keys';
 // Rien n'est gardé en cache d'une visite à l'autre et rien n'est rechargé
 // pendant la saisie, sinon on enregistrerait une liste périmée et on effacerait
 // un pointage fait entre-temps (pointage du membre lui-même, autre saisie).
-export function useEventAttendances(eventId: number) {
+export function useEventAttendances(uuid: string) {
   return useQuery({
-    queryKey: attendanceKeys.event(eventId),
-    queryFn: () => getEventAttendances(eventId),
+    queryKey: attendanceKeys.event(uuid),
+    queryFn: () => getEventAttendances(uuid),
     gcTime: 0,
     staleTime: Infinity,
     refetchOnWindowFocus: false,

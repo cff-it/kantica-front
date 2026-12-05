@@ -1,7 +1,7 @@
 import {
   BookOpen,
+  CalendarCheck,
   CalendarDays,
-  Trophy,
   UserRound,
   Users,
   type LucideIcon,
@@ -30,14 +30,15 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: paths.songs, label: 'Répertoire', icon: BookOpen },
   { to: paths.masses, label: 'Messes', icon: CalendarDays },
-  // « Présences et Classements » : classements pour tous, saisie des présences
-  // avec le droit « saisir les présences » (KAN-12, KAN-114). Les sous-écrans des présences sont sous
-  // `/rankings`, l'onglet reste donc actif dessus.
+  // « Répétitions et événements » (KAN-118, à la place de « Présences et
+  // Classements ») : liste et fiches pour tous, « À saisir » avec le droit
+  // « saisir les présences ». Classements, réglages et saisie des présences
+  // sont sous `/events` : l'onglet reste actif dessus.
   {
-    to: paths.rankings,
-    label: 'Présences et Classements',
-    shortLabel: 'Classements',
-    icon: Trophy,
+    to: paths.events,
+    label: 'Répétitions et événements',
+    shortLabel: 'Événements',
+    icon: CalendarCheck,
   },
   {
     to: paths.members,

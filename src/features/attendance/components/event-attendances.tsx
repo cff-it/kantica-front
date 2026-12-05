@@ -8,7 +8,8 @@ import { UnsavedChangesDialog } from '@/components/common/unsaved-changes-dialog
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useUnsavedChangesGuard } from '@/hooks/use-unsaved-changes-guard';
 import { isNotFoundError } from '@/lib/api-errors';
-import { paths } from '@/lib/paths';
+import { formatChoirDay } from '@/lib/choir-time';
+import { getEventPath, paths } from '@/lib/paths';
 
 import { useRecordEventAttendances } from '../hooks/use-record-event-attendances';
 import { attendanceSchema, type AttendanceInput } from '../schemas';
@@ -16,7 +17,6 @@ import type { EventAttendance } from '../types';
 import {
   countPresent,
   filterMembers,
-  formatEventDay,
   getAttendanceErrorMessage,
   getPresentIds,
 } from '../utils';
@@ -27,7 +27,7 @@ import { AttendanceSubmitBar } from './attendance-submit-bar';
 import { AttendanceVoiceGroups } from './attendance-voice-groups';
 
 type EventAttendancesProps = {
-  eventId: number;
+  uuid: string;
   attendance: EventAttendance;
 };
 
@@ -39,7 +39,7 @@ type EventAttendancesProps = {
 // cases cochées restent dans le formulaire, et le compteur, « Tout cocher » et
 // « Tout décocher » portent sur tous les membres, pas sur les résultats.
 export function EventAttendances({
-  eventId,
+  uuid,
   attendance,
 }: EventAttendancesProps) {
   const isDesktop = useMediaQuery(LG_MEDIA_QUERY);
@@ -48,7 +48,7 @@ export function EventAttendances({
   // rechargement en arrière-plan ne doit pas réécrire la saisie en cours.
   const [current, setCurrent] = useState(attendance);
   const [search, setSearch] = useState('');
-  const recordAttendances = useRecordEventAttendances(eventId);
+  const recordAttendances = useRecordEventAttendances(uuid);
   const form = useForm<AttendanceInput>({
     resolver: zodResolver(attendanceSchema),
     defaultValues: { present_member_ids: getPresentIds(attendance.members) },
@@ -102,8 +102,8 @@ export function EventAttendances({
   };
 
   // Après l'enregistrement, l'écran reste ouvert sur la liste à jour (celle du
-  // back) : la saisie peut se corriger tout de suite. Le retour vers l'écran de
-  // choix de l'événement est le lien de l'en-tête.
+  // back) : la saisie peut se corriger tout de suite. Le retour vers la fiche
+  // de l'événement est le lien de l'en-tête.
   const onSubmit = form.handleSubmit((values) => {
     recordAttendances.mutate(values.present_member_ids, {
       onSuccess: (saved) => {
@@ -116,10 +116,10 @@ export function EventAttendances({
 
         // Un événement supprimé entre-temps (404) : chaque nouvel essai
         // échouerait pareil et la garde de sortie retiendrait l'utilisateur sur
-        // une saisie devenue inutile. Retour au choix de l'événement, sans
+        // une saisie devenue inutile. Retour à la liste des événements, sans
         // confirmation.
         if (isNotFoundError(error)) {
-          leaveWithoutConfirmation(() => void navigate(paths.attendances));
+          leaveWithoutConfirmation(() => void navigate(paths.events));
         }
       },
     });
@@ -147,7 +147,8 @@ export function EventAttendances({
       >
         <AttendanceHeader
           eventName={event.name}
-          dayLabel={formatEventDay(event.date_start)}
+          eventPath={getEventPath(uuid)}
+          dayLabel={formatChoirDay(event.date_start)}
           present={presentCount}
           total={members.length}
           canCheckAll={presentCount < members.length}

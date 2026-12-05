@@ -33,8 +33,8 @@ import {
 import { useSaveExternal } from '../hooks/use-save-external';
 import { externalSchema, type ExternalFormInput } from '../schemas';
 import type { CommissionMember, External } from '../types';
-import { ExternalMemberChooser } from './external-member-chooser';
 import { ExternalMemberField } from './external-member-field';
+import { MemberChooser } from './member-chooser';
 
 // Fenêtre du formulaire : elle défile si elle dépasse l'écran (téléphone).
 const FORM_CONTENT_CLASS = 'max-h-[92dvh] overflow-y-auto md:max-w-xl';
@@ -284,7 +284,8 @@ function ExternalForm({
       </form>
 
       {choosing ? (
-        <ExternalMemberChooser
+        <MemberChooser
+          label="Choisir le membre de rattachement"
           selectedId={form.getValues('member')?.id ?? null}
           onPick={(member) => {
             pickMember(member);

@@ -1,0 +1,17 @@
+import type { EventsQuery } from './types';
+
+export const eventKeys = {
+  all: ['events'] as const,
+  // Listes « À venir » et « Passés » (période, type et page), « À saisir » et
+  // fiches : `records()` les regroupe, pour les recharger après un changement
+  // d'événement ou une saisie des présences.
+  records: () => [...eventKeys.all, 'records'] as const,
+  lists: () => [...eventKeys.records(), 'list'] as const,
+  list: (query: EventsQuery) => [...eventKeys.lists(), query] as const,
+  toRecord: (type: number | undefined) =>
+    [...eventKeys.records(), 'to-record', type ?? null] as const,
+  detail: (uuid: string) => [...eventKeys.records(), 'detail', uuid] as const,
+  // Réglages (KAN-117) : types d'événements et lieux.
+  types: () => [...eventKeys.all, 'types'] as const,
+  places: () => [...eventKeys.all, 'places'] as const,
+};

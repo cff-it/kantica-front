@@ -6,7 +6,6 @@ import {
 
 import {
   AttendanceHistoryPage,
-  AttendanceOverviewPage,
   AttendanceRankingsPage,
   EventAttendancesPage,
 } from '@/features/attendance';
@@ -19,6 +18,11 @@ import {
   RegisterPage,
   ResetPasswordPage,
 } from '@/features/auth';
+import {
+  EventPage,
+  EventsListPage,
+  EventsSettingsPage,
+} from '@/features/events';
 import {
   ImportMembersLayout,
   ImportMembersPage,
@@ -53,7 +57,7 @@ import {
   SongScoresPage,
   SongsListPage,
 } from '@/features/songs';
-import { paths } from '@/lib/paths';
+import { EVENTS_TO_RECORD_PATH, paths } from '@/lib/paths';
 
 import {
   RequireAuth,
@@ -296,12 +300,51 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            // « Présences et Classements » : tous les rôles ; l'entrée vers la
-            // saisie des présences n'est montrée qu'avec le droit « saisir les
-            // présences » (KAN-114).
-            path: paths.rankings,
+            // « Répétitions et événements » (KAN-118) : tous les rôles ; l'onglet
+            // « À saisir » avec le droit « saisir les présences ».
+            path: paths.events,
+            element: <EventsListPage />,
+            handle: { title: 'Répétitions et événements' },
+          },
+          {
+            // Classements (KAN-3, KAN-26), sous-page des événements depuis
+            // KAN-118, tous les rôles. Segment fixe : avant `paths.event`.
+            path: paths.eventRankings,
             element: <AttendanceRankingsPage />,
-            handle: { title: 'Présences et Classements' },
+            handle: { title: 'Classements' },
+          },
+          {
+            // « Réglages des événements » (KAN-117) : types et lieux, droit
+            // « gérer les événements ».
+            element: <RequireRight rights={['manage_events']} />,
+            children: [
+              {
+                path: paths.eventsSettings,
+                element: <EventsSettingsPage />,
+                handle: { title: 'Réglages des événements' },
+              },
+            ],
+          },
+          {
+            // Fiche d'un événement (KAN-118), tous les rôles.
+            path: paths.event,
+            element: <EventPage />,
+            handle: { title: 'Événement' },
+          },
+          {
+            // Anciennes adresses de « Présences et Classements » (KAN-12,
+            // KAN-3) : les classements, et l'onglet « À saisir » pour l'écran
+            // « Présences » et la saisie d'un événement par son numéro.
+            path: paths.legacyRankings,
+            element: <Navigate to={paths.eventRankings} replace />,
+          },
+          {
+            path: paths.legacyAttendances,
+            element: <Navigate to={EVENTS_TO_RECORD_PATH} replace />,
+          },
+          {
+            path: paths.legacyEventAttendances,
+            element: <Navigate to={EVENTS_TO_RECORD_PATH} replace />,
           },
           {
             // Membres : droit « gérer les membres » (KAN-114 ; avant, le bureau
@@ -385,17 +428,11 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            // Présences (KAN-12) : droit « saisir les présences » (KAN-114 ;
-            // avant, le bureau et l'admin). « Présences » (choix de l'événement,
-            // création avec le droit « gérer les événements ») s'ouvre depuis
-            // « Présences et Classements » et mène à la saisie d'un événement.
+            // Saisie des présences d'un événement (KAN-12) : droit « saisir les
+            // présences » (KAN-114), ouverte depuis la fiche de l'événement ou
+            // l'onglet « À saisir » (KAN-118).
             element: <RequireRight rights={['record_attendances']} />,
             children: [
-              {
-                path: paths.attendances,
-                element: <AttendanceOverviewPage />,
-                handle: { title: 'Présences' },
-              },
               {
                 path: paths.eventAttendances,
                 element: <EventAttendancesPage />,

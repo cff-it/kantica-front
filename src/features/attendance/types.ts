@@ -1,11 +1,14 @@
+import type { EventType } from '@/features/events';
 import type { Paginated } from '@/types';
 
 // Types calqués sur `EventAttendanceResource` du back (`GET` et `PUT
-// /api/events/{event}/attendances`). Les champs restent en snake_case, comme
+// /api/events/{uuid}/attendances`). Les champs restent en snake_case, comme
 // renvoyés par l'API ; la réponse est enveloppée dans `{ data }`.
 
 export type AttendanceEvent = {
   id: number;
+  // Identifiant des adresses depuis KAN-117 (`/events/{uuid}/attendances`).
+  uuid: string;
   name: string;
   // ISO 8601, avec le fuseau du back.
   date_start: string;
@@ -39,81 +42,6 @@ export type EventAttendance = {
   members: AttendanceMember[];
 };
 
-// Type d'un événement (`EventType` du back) : filtre et pastille de couleur de
-// l'écran « Présences ».
-export type EventType = 'repetition' | 'messe' | 'concert' | 'autre';
-
-// Un événement de `GET /api/events/attendance-overview`. `date_start` est en
-// UTC (ISO 8601) : l'écran le lit à l'heure de la chorale (voir `utils.ts`).
-export type OverviewEvent = {
-  id: number;
-  name: string;
-  type: EventType;
-  date_start: string;
-  location: string | null;
-};
-
-// Événement « Déjà saisi » : `present_count` sur `total`, l'effectif de la
-// liste de saisie (« 8 / 9 présents »).
-export type RecordedEvent = OverviewEvent & {
-  present_count: number;
-  total: number;
-};
-
-// Totaux de chaque groupe, pour les pastilles : `upcoming` peut dépasser les 10
-// lignes affichées.
-export type OverviewCounts = {
-  to_record: number;
-  upcoming: number;
-  recorded: number;
-};
-
-// Réponse de l'aperçu : trois groupes, dont seul « Déjà saisis » est paginé.
-export type AttendanceOverview = {
-  data: {
-    to_record: OverviewEvent[];
-    upcoming: OverviewEvent[];
-    recorded: RecordedEvent[];
-  };
-  meta: {
-    counts: OverviewCounts;
-    page: number;
-    per_page: number;
-    last_page: number;
-  };
-};
-
-// Filtre de type (sans lui, tous les types) et page de « Déjà saisis ».
-export type AttendanceOverviewQuery = {
-  type?: EventType;
-  page?: number;
-};
-
-// Corps de `POST /api/events` (formulaire « Nouvel événement »). `date_start`
-// sans décalage (« 2026-12-05 17:00 ») : le back le lit à l'heure de la chorale.
-export type CreateEventInput = {
-  type: EventType;
-  name: string;
-  date_start: string;
-  location: string | null;
-};
-
-// Début de l'`EventResource` renvoyée à la création (le front n'en lit rien
-// d'autre : la liste est rechargée).
-export type CreatedEvent = {
-  id: number;
-  name: string;
-  type: EventType;
-  date_start: string;
-  location: string | null;
-};
-
-// Une ligne de l'aperçu : le groupe dit dans quelle section elle est, donc ce
-// qu'elle porte (« Déjà saisis » ajoute le décompte des présences).
-export type OverviewRowProps =
-  | { group: 'to_record' | 'upcoming'; event: OverviewEvent }
-  | { group: 'recorded'; event: RecordedEvent };
-
 // Une ligne d'un classement (`RankingResource` du back, KAN-3) : rang de 1 à 7
 // sans ex-aequo (égalité départagée par le nom), le membre et son total.
 export type RankingEntry = {
@@ -144,7 +72,9 @@ export type Ranking = {
 // statut du membre connecté.
 export type AttendanceHistoryItem = {
   id: number;
+  uuid: string;
   name: string;
+  // Type de l'événement (KAN-117) : nom et couleur choisis par la chorale.
   type: EventType;
   date_start: string;
   present: boolean;

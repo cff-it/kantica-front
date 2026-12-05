@@ -1,93 +1,9 @@
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
+import { CHOIR_TIME_ZONE, getChoirDateParts } from '@/lib/choir-time';
 import { getValidationMessage } from '@/lib/form-errors';
 import { VOICES, type VoiceOption } from '@/lib/voices';
 
-import { getDefaultEventName } from './event-types';
-import type { CreateEventFormInput } from './schemas';
-import type {
-  AttendanceMember,
-  AttendanceOverview,
-  CreateEventInput,
-  OverviewEvent,
-} from './types';
-
-// Identifiant d'événement de l'adresse : entier positif, comme la route du back
-// (chiffres seulement). Sinon `undefined` : l'écran « introuvable » s'affiche
-// sans appel au back.
-export function parseEventId(value: string | undefined): number | undefined {
-  if (!value || !/^[0-9]+$/.test(value)) {
-    return undefined;
-  }
-
-  const id = Number(value);
-
-  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
-}
-
-// Fuseau de la chorale (Antananarivo, UTC+3). Le back renvoie les dates en UTC,
-// mais « le jour de l'événement » (règle du jour J) se lit à cette heure : les
-// événements s'affichent donc à l'heure de la chorale, quel que soit le fuseau
-// de l'appareil, et la date saisie dans « Nouvel événement » s'y lit aussi.
-const CHOIR_TIME_ZONE = 'Indian/Antananarivo';
-
-const dayFormatter = new Intl.DateTimeFormat('fr-FR', {
-  timeZone: CHOIR_TIME_ZONE,
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
-
-const dateBlockFormatter = new Intl.DateTimeFormat('fr-FR', {
-  timeZone: CHOIR_TIME_ZONE,
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-
-const timeFormatter = new Intl.DateTimeFormat('fr-FR', {
-  timeZone: CHOIR_TIME_ZONE,
-  hour: 'numeric',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-// Le format anglais du Canada écrit la date comme un champ `type="date"`
-// (« 2026-12-05 »).
-const todayFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: CHOIR_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function readPart(
-  parts: Intl.DateTimeFormatPart[],
-  type: Intl.DateTimeFormatPartTypes,
-): string {
-  return parts.find((part) => part.type === type)?.value ?? '';
-}
-
-// « Samedi 24 octobre », à l'heure de la chorale.
-export function formatEventDay(value: string): string {
-  const text = dayFormatter.format(new Date(value));
-
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-// Bloc date des lignes de l'écran « Présences » : « sam. », « 7 », « nov. ».
-export function getEventDateParts(value: string): {
-  weekday: string;
-  day: string;
-  month: string;
-} {
-  const parts = dateBlockFormatter.formatToParts(new Date(value));
-
-  return {
-    weekday: readPart(parts, 'weekday'),
-    day: readPart(parts, 'day'),
-    month: readPart(parts, 'month'),
-  };
-}
+import type { AttendanceMember } from './types';
 
 const monthFormatter = new Intl.DateTimeFormat('fr-FR', {
   timeZone: CHOIR_TIME_ZONE,
@@ -98,7 +14,9 @@ const monthFormatter = new Intl.DateTimeFormat('fr-FR', {
 // Historique de présence (KAN-22), date d'une ligne web : « sam. 7 nov. », à
 // l'heure de la chorale.
 export function formatHistoryDate(value: string): string {
-  return dateBlockFormatter.format(new Date(value));
+  const { weekday, day, month } = getChoirDateParts(value);
+
+  return `${weekday} ${day} ${month}`;
 }
 
 // Éléments gardés une seule fois par identifiant, dans l'ordre (le premier
@@ -169,39 +87,6 @@ export function getHistorySummaryLabel(present: number, events: number): string 
   return events > 1
     ? `${presences} sur les ${events} derniers événements`
     : `${presences} sur le dernier événement`;
-}
-
-// « 15 h 00 » (« 9 h 00 » le matin), à l'heure de la chorale.
-export function formatEventTime(value: string): string {
-  const parts = timeFormatter.formatToParts(new Date(value));
-
-  return `${Number(readPart(parts, 'hour'))} h ${readPart(parts, 'minute')}`;
-}
-
-// « 15 h 00 · Salle paroissiale », ou l'heure seule quand le lieu est absent.
-export function formatEventTimeAndPlace(
-  event: Pick<OverviewEvent, 'date_start' | 'location'>,
-): string {
-  return [formatEventTime(event.date_start), event.location?.trim()]
-    .filter(Boolean)
-    .join(' · ');
-}
-
-// Mention sous « À venir » : le groupe n'affiche que les 10 prochains
-// événements, son total en compte parfois davantage.
-export function getMoreUpcomingLabel(count: number): string {
-  return count === 1
-    ? 'et 1 autre événement à venir'
-    : `et ${count} autres événements à venir`;
-}
-
-// Page de « Déjà saisis » sous la forme que lisent `usePageInRange` et
-// `isPageOutOfRange` (`current_page`, `last_page`).
-export function getPageMeta(meta: AttendanceOverview['meta']): {
-  current_page: number;
-  last_page: number;
-} {
-  return { current_page: meta.page, last_page: meta.last_page };
 }
 
 // Identifiants des membres déjà présents : valeur de départ de la saisie.
@@ -291,29 +176,4 @@ export function getAttendanceErrorMessage(error: unknown): string {
   }
 
   return 'Impossible d\'enregistrer les présences. Réessayez.';
-}
-
-// Valeurs de départ du formulaire « Nouvel événement » : une répétition le jour
-// même (à l'heure de la chorale) à 15 h, l'heure des répétitions de la maquette.
-export function getCreateEventDefaults(): CreateEventFormInput {
-  return {
-    type: 'repetition',
-    name: getDefaultEventName('repetition'),
-    date: todayFormatter.format(new Date()),
-    time: '15:00',
-    location: '',
-  };
-}
-
-// Corps du POST : date et heure jointes sans décalage (« 2026-12-05 15:00 »), le
-// back les lit à l'heure de la chorale. Un lieu vide part en `null`.
-export function toCreateEventInput(
-  values: CreateEventFormInput,
-): CreateEventInput {
-  return {
-    type: values.type,
-    name: values.name.trim(),
-    date_start: `${values.date} ${values.time}`,
-    location: values.location.trim() || null,
-  };
 }

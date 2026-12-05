@@ -11,13 +11,14 @@ import {
 } from '../components/profile-section';
 
 // « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
-// « Mon historique de présence » ouvre l'historique (KAN-22) ; les événements
-// et les paiements n'existent pas encore : leurs lignes portent le badge
-// « Bientôt ». Réglages : « Modifier ma fiche » (fiche de choriste, retour au
-// Profil) et « Préférences » (KAN-103), puis « Mode sombre ». « Gestion des rôles »,
-// fonction d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
-// « Saisir les présences », fonction du bureau et de l'admin, est dans
-// « Présences et Classements » (onglet Classements) et non dans Présence.
+// « Mon historique de présence » ouvre l'historique (KAN-22) ; « Événements »
+// ouvre « Répétitions et événements » (KAN-118) ; les paiements n'existent pas
+// encore : leur ligne porte le badge « Bientôt ». Réglages : « Modifier ma
+// fiche » (fiche de choriste, retour au Profil) et « Préférences » (KAN-103),
+// puis « Mode sombre ». « Gestion des rôles », fonction d'admin, est dans
+// Membres et non dans Réglages comme sur la maquette ; « Saisir les
+// présences » est l'onglet « À saisir » de « Répétitions et événements », et
+// non une ligne de Présence.
 // « Se déconnecter » : en haut à droite dès `lg`, en bas de l'écran en dessous.
 export function ProfilePage() {
   const { data: user } = useCurrentUser();
@@ -45,7 +46,11 @@ export function ProfilePage() {
           />
         </ProfileSection>
         <ProfileSection title="Vie de la chorale">
-          <ProfileSoonRow label="Événements" />
+          <ProfileLinkRow
+            label="Événements"
+            description="Répétitions, messes, concerts"
+            to={paths.events}
+          />
           <ProfileSoonRow
             label="Paiements"
             description="Cotisations et reste à payer"
