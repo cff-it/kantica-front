@@ -3503,7 +3503,8 @@ existante.
   (`SegmentedControl`, légende « Vue de la saisie ») ; « Inscrits » par défaut. Le choix change la vue tout de suite et
   s'enregistre dans les préférences (`useAttendanceView` de `features/profile` : `PATCH` avec mise à jour optimiste de
   `useUpdatePreferences`). Pendant la lecture des préférences, « Chargement de la liste… » plutôt qu'une vue qui
-  changerait sous les yeux ; si elle échoue, « Inscrits ». Sans inscriptions : vue par pupitre, sans le choix.
+  changerait sous les yeux ; si elle échoue, ou si la réponse n'a pas la clé `attendance_view` (back d'avant KAN-121,
+  déploiement décalé), « Inscrits ». Sans inscriptions : vue par pupitre, sans le choix.
 - **Tableau des inscrits** (`AttendanceSubscribersView`, `buildSubscribersTable` de `utils.ts`) :
   - section « Inscrits » (« 2 / 2 présents ») : chaque inscrit, puis ses invités en retrait (« Externe · Invité ·
     invitation de Soa Ravelo »). Sans inscrit : « Aucun inscrit pour l'instant : cherchez une personne pour la cocher
@@ -3529,8 +3530,10 @@ existante.
     ajout et présence cochée. » (ou « présence cochée. », « présence déjà cochée. ») s'affiche sous le champ, dans une zone
     `role="status"` toujours présente, et s'efface à la frappe suivante ; le nombre de résultats est lu par une zone
     masquée ;
-  - sous `lg`, le champ remonte en haut de la page à son focus (le clavier couvrirait la liste) ; la liste passe au-dessus
-    de la barre « Enregistrer les présences » (`z-35`), sous la barre d'onglets.
+  - sous `lg`, le champ remonte en haut de la page à son focus s'il est sous le premier quart de l'écran (le clavier
+    couvrirait la liste) ; plus haut, il ne bouge pas, pour ne pas faire sauter la page à chaque retour dans le champ
+    (retour de la revue). La liste passe au-dessus de la barre « Enregistrer les présences » (`z-35`), sous la barre
+    d'onglets.
 - **Vue « Toute la chorale »** (`AttendanceChoirView`) : la saisie par pupitre de KAN-12, puis la section « Externes »
   (`AttendanceExternalsSection`) : « Famille, invités, musiciens : leur présence est enregistrée, sans compter dans les
   classements. », une recherche « Ajouter un externe » (externes seulement) et les externes attendus (invités) ou présents,
@@ -3561,9 +3564,13 @@ existante.
     (« ajout et présence cochée. », ligne dans « Sans inscription »), horaires coupés après le tiret et non dans l'heure ;
   - 390 px en sombre : « Toute la chorale » et sa section « Externes » ; répétition sans inscriptions : vue par pupitre
     seule, sans le choix ;
-  - aucun défilement horizontal à 375 px ; `npm run lint`, `npm run build`.
+  - aucun défilement horizontal à 375 px ; `npm run lint`, `npm run build` ;
+  - après la revue, à 390 × 844 : champ à 320 px du haut, il remonte ; à 134 ou 200 px, il ne bouge pas ; à 260 px, il
+    remonte (événements `focusin` déclenchés par script : le panneau du navigateur intégré, sans le focus du système,
+    ne les envoie pas pour un `focus()`).
 
-  **Non vérifié** : la préprod (après la fusion) ; le tableau sans aucun inscrit ; la 422 d'un externe supprimé
+  **Non vérifié** : la préprod (après la fusion) ; le tableau sans aucun inscrit ; une réponse des préférences sans
+  `attendance_view` (seulement relu dans le code) ; la 422 d'un externe supprimé
   entre-temps (couverte par les tests du back) ; un vrai téléphone (clavier virtuel, défilement au focus) ; un lecteur d'écran réel. La console
   signale « Encountered a script tag while rendering React component » : c'est la balise `<script>` que pose
   `next-themes` (React 19), sans rapport avec cet écran.
