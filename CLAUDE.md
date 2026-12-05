@@ -71,7 +71,8 @@ src/
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
-│   │                         # inscriptions et liste des inscrits (KAN-119)
+│   │                         # inscriptions et liste des inscrits (KAN-119) ; cotisations : bloc de la fiche, tableau
+│   │                         # d'un événement et « Mes cotisations » (KAN-120)
 │   └── attendance/           # Saisie des présences d'un événement (KAN-12, par UUID depuis KAN-118) ; Top 7 de la
 │                             # présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26), affiches à
 │                             # partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -116,6 +117,8 @@ src/
 │   │                         # événements, KAN-117)
 │   ├── choir-time.ts         # Heure de la chorale (`Indian/Antananarivo`) : jour, date et heure d'un événement, champs
 │   │                         # de date et d'heure (KAN-118 ; tiré de `features/attendance`)
+│   ├── ariary.ts             # Montants en ariary : formatAriary() (« 10 000 Ar », espaces insécables) et parseAriary()
+│   │                         # (saisie « 10 000 ») ; cotisations des événements (KAN-120)
 │   ├── roles.ts              # hasAnyRole(), getHighestRole(), getRoleLabel(), ROLE_OPTIONS (libellés et
 │                             # couleurs des badges) : guards, navigation, carte de l'utilisateur, rôles
 │   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des huit droits), toggleRight() :
@@ -527,8 +530,8 @@ mobile garde le libellé court « Événements » (`shortLabel` de `nav-items.ts
 390 px avec le nom complet. Le nom accessible de l'onglet reste le libellé complet (`aria-label` posé par `AppLayout`
 quand `shortLabel` existe) : un lecteur d'écran annonce « Répétitions et événements ».
 
-Paiements est rangé dans Profil (« Vie de la chorale », badge « Bientôt ») en attendant son écran ; « Événements » y
-mène à la liste des événements depuis KAN-118. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y
+Paiements est rangé dans Profil (« Vie de la chorale ») : la ligne « Mes cotisations » depuis KAN-120, à la place du badge
+« Bientôt » ; « Événements » y mène à la liste des événements depuis KAN-118. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y
 inventer d'interface.
 
 **Hauteur de la barre d'onglets** : une seule source, les variables `--tabbar-item-height` (3,5 rem, un onglet) et
@@ -1142,8 +1145,9 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
 - **Sections** (`ProfileSection`, titre au-dessus de la carte sous `lg`, dans la carte dès `lg` ; trois colonnes
   dès `lg`) : Présence : « Mon historique de présence » ouvre l'historique (`ProfileLinkRow`, toute la ligne est le
   lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale : « Événements » (« Répétitions,
-  messes, concerts », `ProfileLinkRow` vers la liste des événements, KAN-118) et « Paiements » (ligne « Bientôt » sans
-  lien, `ProfileSoonRow` : son écran n'existe pas). Réglages (KAN-103) : « Modifier ma
+  messes, concerts », `ProfileLinkRow` vers la liste des événements, KAN-118) et « Mes cotisations » (« Cotisations des
+  événements, reste à payer », `ProfileLinkRow` vers `/profile/dues`, KAN-120 : il remplace la ligne « Paiements » au
+  badge « Bientôt », et `ProfileSoonRow` a disparu avec elle). Réglages (KAN-103) : « Modifier ma
   fiche » (`/profile/edit`, retour au Profil) et « Préférences » (`/profile/preferences`), deux `ProfileLinkRow` avec
   une phrase sous le libellé, puis « Mode sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
   maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
@@ -1151,7 +1155,8 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
   « À saisir » de « Répétitions et événements » (décisions du 29 novembre et du 5 décembre 2026).
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
-  « Modifier ma fiche » et « Préférences » ajoutés aux Réglages (absents de la maquette, KAN-103).
+  « Modifier ma fiche » et « Préférences » ajoutés aux Réglages (absents de la maquette, KAN-103) ; « Mes cotisations » à
+  la place de « Paiements » (KAN-120).
 
 ## Historique de présence
 
@@ -1327,7 +1332,7 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export ; « Externes » depuis KAN-115) |
   | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) ; « Voir les inscrits » de tout événement (KAN-119 ; le responsable voit ceux du sien) |
   | Saisir les présences (`record_attendances`) | onglet « À saisir » de la liste des événements, « Saisir les présences » ou « Corriger les présences » de la fiche (`can.record_attendances`), saisie d'un événement |
-  | Suivre les cotisations (`track_dues`) | aucun écran avant le lot 8 |
+  | Suivre les cotisations (`track_dues`) | « Suivi des cotisations » du bloc « Cotisation » de la fiche, tableau des cotisations d'un événement (`/events/:uuid/dues`) : enregistrer et annuler les paiements (KAN-120) |
 
   Restent à l'admin seul (`RequireRole`, `RoleGuard`) : « Gestion des rôles », « Commissions et droits » et « Changer » le
   rôle sur la fiche d'un membre.
@@ -1371,7 +1376,8 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   - sans « modifier les messes », aucun écran ne montre l'aperçu, le PPTX ni le statut d'une messe : le programme se lit ;
   - ~~« gérer les événements » sans « saisir les présences » ne donne aucun écran~~ : réglé par KAN-118 (« Nouvel
     événement » et les actions de la fiche sont dans « Répétitions et événements », ouvert à tous) ;
-  - « suivre les cotisations » n'a pas d'écran.
+  - ~~« suivre les cotisations » n'a pas d'écran~~ : réglé par KAN-120 (tableau des cotisations d'un événement, ouvert
+    depuis sa fiche).
 - **Revue de la PR** : l'ancienne adresse d'un programme (`/masses/:uuid/program`, `MassProgramRedirectPage`) mène à
   l'aperçu de la modification avec « modifier les messes », sinon à la lecture du programme (la garde de la modification
   renverrait au répertoire) ; le partage d'un brouillon (info-bulle, description pour les lecteurs d'écran, notification)
@@ -3287,7 +3293,9 @@ voix », « Externes »). Code dans `features/events` ; la saisie et les classem
     Profil ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone (champs natifs de date et
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt`).
+
+  **Non vérifié** : les écrans en préprod, un lecteur d'écran réel, un vrai téléphone (champs natifs de date et
   d'heure), le 403 à l'écran (couvert par les tests du back).
 - **Relecture de la PR** (faite par Claude, la revue de la CI étant indisponible ce jour-là) :
   - filtre par type : tous les types, masqués compris ; il cachait un type masqué, dont les événements restent dans
@@ -3414,8 +3422,129 @@ ouvertes. La liste des inscrits est lue par le responsable et par qui gère les 
     (concert et événement particulier cochés, répétition décochée) ; aucun défilement horizontal ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion), le courriel au responsable (couvert par les tests du back ; journaux en
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt`).
+
+  **Non vérifié** : les écrans en préprod, le courriel au responsable (couvert par les tests du back ; journaux en
   local), la limite de 10 invités à l'écran (deux externes dans la base de dev), un lecteur d'écran réel, un vrai téléphone.
+
+### Cotisations (KAN-120, lot 8)
+
+Décisions du cadrage du lot 8 (5 décembre 2026) : un événement qui prend des inscriptions peut demander une **cotisation
+par personne**, en ariary ; l'inscrit la paie pour lui et pour chacun de ses invités. Les paiements se font de la main à la
+main : qui a le droit « suivre les cotisations » les **enregistre**, en plusieurs fois au besoin (montant, jour,
+commentaire), jamais au-delà du reste à payer ; un paiement erroné est **annulé**, jamais effacé. Un inscrit qui annule ne
+doit plus rien, et ce qu'il a payé est à lui rendre. Chacun voit sa situation sur la fiche et dans « Mes cotisations » du
+Profil, à la place de la ligne « Paiements · Bientôt ». Aucune maquette : écrans faits d'après le besoin, sur le modèle de
+la liste des inscrits et de « Mon historique de présence ».
+
+- **Back** (section « Cotisations des événements » de `kantica-back/CLAUDE.md`) :
+  - formulaire de l'événement : `dues_amount` (entier de 1 à 10 000 000, `null` sans cotisation, refusé sans
+    inscriptions) ; retirer une cotisation qui a des paiements non annulés, ou fermer ses inscriptions, donne une 422 sur
+    `dues_amount` (« Des paiements sont enregistrés pour cette cotisation : annulez-les avant de retirer la cotisation ou
+    les inscriptions. ») ;
+  - fiche : `dues_amount`, `me.dues` (`due`, `paid`, `remaining`, `overpaid` du compte connecté ; `null` s'il ne doit rien
+    et n'a rien payé) et `can.track_dues` (le droit, sur un événement qui demande une cotisation) ;
+  - droit « suivre les cotisations » (403 sinon) : `GET /api/events/{uuid}/dues` (une ligne par inscrit : inscriptions en
+    cours par nom, puis inscriptions annulées qui ont des paiements ; sa situation et tous ses paiements, annulés compris,
+    avec qui les a saisis ou annulés et quand ; `meta.dues_amount` et `meta.totals`), `POST …/dues/payments` (`member_id`,
+    `amount`, `paid_on`, `comment` ; 201) et `PUT …/dues/payments/{id}/cancellation`. Les écritures renvoient le tableau
+    entier. 422 sur `amount` (au-delà du reste à payer), `paid_on` (dans le futur), `comment`, `member_id` (personne qui
+    n'est pas inscrite) ou `dues` (événement sans cotisation ou annulé) ;
+  - `GET /api/me/dues` (tous) : les cotisations du compte connecté, de l'événement le plus récent au plus ancien, avec ses
+    paiements non annulés (sans commentaire) ; `meta.remaining` et `meta.overpaid`, tous événements confondus.
+- **Code** :
+  - `lib/ariary.ts` : `formatAriary` (« 10 000 Ar » : espace fine insécable entre les milliers, espace insécable avant
+    « Ar », comme `Ariary::format` du back ; un montant ne se coupe jamais en fin de ligne) et `parseAriary` (« 10 000 » ou
+    « 10000 » ; `null` pour une virgule, un point, un signe ou des lettres) ;
+  - types `DuesSituation`, `DuesPayment`, `DuesPerson`, `EventDuesRow`, `EventDuesTotals`, `EventDuesResponse`,
+    `DuesPaymentInput`, `MyDuesItem` et `MyDuesResponse` ; `dues_amount`, `me.dues` et `can.track_dues` dans `EventDetail`,
+    `dues_amount` dans `EventInput` ;
+  - API `api/dues.ts` ; hooks `useEventDues` (`eventKeys.dues(uuid)`) et `useMyDues` (`eventKeys.myDues()`), sous
+    `eventKeys.records()` (rechargés avec les fiches) et relus à chaque ouverture (`refetchOnMount: 'always'`) ;
+    `useRecordDuesPayment` et `useCancelDuesPayment` (`networkMode: 'always'`) partagent `useDuesPaymentCache` : le tableau
+    renvoyé remplace celui du cache, la fiche et « Mes cotisations » sont relues, et une erreur fait relire le tableau ;
+  - `dues.ts` : état et libellé d'une situation, jour d'un paiement (« 1er décembre 2026 », `formatPaidOn`), rappels des
+    fenêtres de l'inscription, valeurs de départ et corps d'un paiement ; `schemas.ts` : règle de `dues_amount` dans
+    `eventFormSchema`, `createDuesPaymentSchema(remaining)`, `DUES_AMOUNT_MAX` et `DUES_COMMENT_MAX` ;
+  - `SubscriberName` (nom et surnom d'un inscrit) remplace `MemberName` de la liste des inscrits : le tableau des
+    cotisations s'en sert aussi.
+- **Formulaire de l'événement** (`DuesAmountField`, dans `EventSubscriptionsFields`, après la clôture) : « Cotisation par
+  personne (facultatif) », « Ar » au bout du champ, aide qui redit le montant lu (« 10 000 Ar par personne : l'inscrit la
+  paie pour lui et pour chacun de ses invités. » ; vide, « … Vide : pas de cotisation. »). Montant contrôlé sans requête
+  (« Saisissez un montant en ariary, sans virgule (ex. 10 000). », de 1 Ar à 10 000 000 Ar), seulement quand l'événement
+  prend des inscriptions : la case décochée masque le champ, la cotisation part à `null`, et la phrase « La cotisation par
+  personne est retirée avec les inscriptions. » le dit ; une saisie invalide dans le champ masqué ne bloque pas l'envoi.
+  La 422 du back sur `dues_amount` va sous le champ, ou, quand il est masqué, sous la case « Prendre des inscriptions »,
+  qui prend le focus (`root.dues`).
+- **Bloc « Cotisation » de la fiche** (`EventDuesCard`, sous « Inscriptions », pour tous, sur un événement qui demande une
+  cotisation) : badge « 10 000 Ar par personne », « Chaque inscrit la paie pour lui et pour chacun de ses invités. » (ou,
+  événement annulé, « … la cotisation n'est plus due, les paiements reçus sont à rendre. »), puis :
+  - « Ma cotisation » : badge de la situation (`DuesStateBadge` : « Reste 5 000 Ar », « Tout payé », « À vous rendre
+    15 000 Ar », « Rien à payer »), chiffres Dû (« pour vous et 1 invité »), Payé, puis Reste ou À rendre (`DuesFigures`,
+    trois colonnes qui tiennent à 390 px), lien « Mes cotisations » ; sans dû ni paiement, « Rien à payer de votre part. » ;
+  - « Suivi des cotisations » (`can.track_dues`) : « 15 000 Ar encaissés sur 20 000 Ar dus » (« , rien n'est dû » quand
+    rien n'est dû), « 1 inscrit doit encore 5 000 Ar · 2 inscrits ont tout payé · 8 000 Ar à rendre », puis « Suivre les
+    cotisations » (le tableau, avec `state.from`). Les totaux sont ceux du tableau (`useEventDues`) : s'il ne se charge
+    pas, seul le lien reste.
+- **Rappels dans les fenêtres de l'inscription** : « S'inscrire » et « Modifier mon inscription » donnent le total, qui
+  suit les invités choisis (« Cotisation : 10 000 Ar par personne, soit 20 000 Ar pour vous et 1 invité. ») ; « Annuler mon
+  inscription » ajoute « Vous ne devrez plus la cotisation. », ou « … ; les 15 000 Ar déjà payés seront à vous rendre. ».
+- **Tableau des cotisations** (`/events/:uuid/dues`, `paths.eventDues`, `getEventDuesPath`, `EventDuesPage`,
+  `RequireRight` « suivre les cotisations », titre de l'onglet « Cotisations ») :
+  - en-tête : retour à la fiche (« Fiche de l'événement », chevron seul sous `lg`, `state` rendu), type, « Cotisations »,
+    intitulé et date, « 10 000 Ar par personne : chaque inscrit la paie pour lui et pour chacun de ses invités. » ;
+    événement annulé : « Événement annulé : il ne prend plus de paiement, et ce qui a été payé est à rendre. » ;
+  - totaux (`DuesSummary`) : « Encaissé » (« sur 20 000 Ar dus », ou « Rien n'est dû »), « Reste à encaisser » (qui doit
+    encore, qui a tout payé), et « À rendre » (tuile `failure`) s'il y a un trop-perçu ;
+  - « Inscriptions en cours », puis les « Inscriptions annulées » qui ont des paiements (« Elles ne doivent plus rien ; ce
+    qu'elles ont payé est à rendre. ») ;
+  - deux mises en page, une seule montée (`DuesList`, `useMediaQuery`) : lignes sous `lg` (nom et surnom, « avec 1 invité »
+    ou « Inscription annulée le … », badge, « Dû 20 000 Ar · Payé 15 000 Ar », boutons pleine largeur sous `sm`) ; tableau
+    dès `lg` (Inscrit, Dû, Payé, Situation ; boutons « Paiement » et « Paiements (2) ») ; le nom de la personne complète le
+    nom accessible des boutons (« Paiement à enregistrer pour Soa Ravelo », « Paiements (2) de Soa Ravelo ») ;
+  - « Enregistrer un paiement » pour une inscription en cours qui doit encore, sur un événement non annulé
+    (`canRecordDuesPayment`) ; « Paiements (n) » dès qu'il y a un paiement, annulés compris ;
+  - chargement, 403 (« Seules les personnes qui suivent les cotisations voient ce tableau. »), erreur avec « Réessayer »,
+    événement sans cotisation (« Cet événement ne demande pas de cotisation. »), « Aucun inscrit pour le moment. ».
+- **« Enregistrer un paiement »** (`RecordDuesPaymentDialog`, feuille en bas sur mobile, fenêtre centrée dès `md`) : rappel
+  (« Soa Ravelo, avec 1 invité : 20 000 Ar dus, 15 000 Ar déjà payés. »), Montant (le reste à payer proposé ; aide
+  « 15 000 Ar : il restera 5 000 Ar à payer. » ou « … : tout sera payé. »), Date du paiement (aujourd'hui proposé, jamais
+  après, à l'heure de la chorale), Commentaire facultatif (« Mode de paiement, numéro de reçu… », 500 caractères). Un
+  montant au-delà du reste est refusé sans requête (« Le paiement dépasse le reste à payer (5 000 Ar). »), avec le reste
+  relu dans le tableau. 422 sous les champs ; sur `member_id` ou `dues` (inscription annulée, cotisation retirée ou
+  événement annulé entre-temps), la raison du back en notification et la fenêtre fermée ; 404 et 403 en notification.
+  Réussi : « Paiement enregistré. » ; le focus revient au bouton, ou, s'il a disparu (tout est payé), à la ligne.
+- **« Paiements de Soa Ravelo »** (`DuesPaymentsDialog`) : la situation, puis les paiements du plus ancien au plus récent :
+  montant et jour, commentaire, « Saisi le samedi 5 décembre par Tojo Randria » ; un paiement annulé reste, barré, avec le
+  badge « Annulé » et « Annulé le … par … ». « Annuler » demande confirmation **dans la même fenêtre** (« Annuler ce
+  paiement ? », « Le paiement restera dans l'historique, barré, et ne comptera plus dans le payé. », « Garder le paiement »
+  ou « Annuler le paiement » ; Échap revient à la liste). Réussi : « Paiement annulé. », focus sur le paiement annulé ;
+  404 : « Ce paiement n'existe plus. » ; 403 : fenêtre fermée. Le titre prend le focus à l'ouverture et quand la
+  confirmation remplace la liste ; « Garder le paiement » rend le focus à son « Annuler ». Pendant l'envoi, la fenêtre ne
+  se ferme pas.
+- **« Mes cotisations »** (`/profile/dues`, `paths.myDues`, `MyDuesPage`, tous les rôles, onglet Profil actif) : retour au
+  Profil (« Mon profil », chevron seul sous `lg`), carte du total (« 5 000 Ar à payer, tous événements confondus » ou
+  « Vous êtes à jour de vos cotisations. », puis « 15 000 Ar à vous rendre (…) »), et une ligne par cotisation
+  (`MyDuesList` : type, intitulé en lien vers la fiche, date et montant par personne, badge « Annulé » d'un événement
+  annulé, situation, chiffres, « Paiements reçus »). Vide : « Aucune cotisation pour l'instant : celles des événements où
+  vous vous inscrivez s'afficheront ici. » ; erreur avec « Réessayer » (sans, pour un 403).
+- **Vérifié contre le vrai back** (branches `feature/kan-120-cotisations`, base de dev migrée ; concert d'essai à
+  10 000 Ar par personne, avec un membre inscrit et son invité ; comptes admin et membre par jetons de test) :
+  - admin à 1440 px en sombre : bloc de la fiche, tableau, « Enregistrer un paiement » (montant trop élevé refusé sans
+    requête ; 15 000 puis 5 000 Ar ; focus sur la ligne une fois tout payé), « Paiements » (« Garder le paiement », Échap,
+    annulation confirmée, focus sur le paiement annulé) ;
+  - admin à 1440 px en clair (thème changé dans la page) : tableau, fenêtre des paiements, trop-perçu (« À rendre ») et
+    « Inscriptions annulées » ;
+  - admin à 390 px en sombre : lignes, feuilles du bas, fiche, champ de la cotisation dans le formulaire ;
+  - formulaire : vrai 422 du back (inscriptions décochées sur un événement qui a un paiement : message sous la case),
+    montant changé puis enregistré, saisie invalide dans le champ masqué sans blocage de l'envoi ;
+  - membre à 390 px en sombre : fiche (« Ma cotisation »), rappel dans la fenêtre d'inscription, phrase de l'annulation,
+    Profil, « Mes cotisations » ; à 1440 px en clair : « Mes cotisations » et fiche ; à 390 px en clair : « À vous
+    rendre » (inscription payée puis annulée) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion) ; le tableau ouvert par un compte sans le droit (même garde que les autres
+  écrans ; le back répond 403) ; une erreur réseau ; le 404 d'un paiement ; un lecteur d'écran réel ; un vrai téléphone.
 
 ## Saisie des présences et classements
 
@@ -3583,7 +3712,9 @@ existante.
   - troisième revue, à 1440 px en sombre : « ra » tapé (6 résultats), Échap (liste fermée, focus gardé), clic dans le
     champ : liste rouverte avec ses 6 résultats.
 
-  **Non vérifié** : la préprod (après la fusion) ; le tableau sans aucun inscrit ; une réponse des préférences sans
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt`).
+
+  **Non vérifié** : les écrans en préprod ; le tableau sans aucun inscrit ; une réponse des préférences sans
   `attendance_view` (seulement relu dans le code) ; le glissement de la barre de défilement de la liste (barres
   superposées du navigateur intégré : le glissement simulé ne l'a pas saisie) ; le défilement de la liste au doigt (sur un
   écran tactile, `mousedown` n'est envoyé qu'après un toucher sans glissement : son `preventDefault`, qui garde le focus,
@@ -3727,7 +3858,9 @@ janvier 2023 ; le Top 3 de l'animation ne change pas ; l'historique personnel ga
   et en sombre (onglets sur une ligne, aucun défilement horizontal, lignes de l'historique) et à 1440 px en clair et en
   sombre (cartes, tableau de l'historique, fenêtre de l'affiche) ; `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, le téléchargement réel de l'affiche.
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt`).
+
+  **Non vérifié** : les écrans en préprod, un lecteur d'écran réel, le téléchargement réel de l'affiche.
 
 ## Listes triables
 

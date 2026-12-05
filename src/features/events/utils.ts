@@ -1,3 +1,4 @@
+import { parseAriary } from '@/lib/ariary';
 import {
   formatChoirDay,
   formatChoirTime,
@@ -395,6 +396,7 @@ export function getEventFormDefaults(
       open_time: '',
       close_date: '',
       close_time: '',
+      dues_amount: '',
     };
   }
 
@@ -418,6 +420,7 @@ export function getEventFormDefaults(
     open_time: openAt ? toChoirTimeInput(openAt) : '',
     close_date: closeAt ? toChoirDateInput(closeAt) : '',
     close_time: closeAt ? toChoirTimeInput(closeAt) : '',
+    dues_amount: event.dues_amount === null ? '' : String(event.dues_amount),
   };
 }
 
@@ -452,6 +455,10 @@ export function toEventInput(
       values.close_date,
       values.close_time,
     ),
+    // Vide, ou sans inscriptions : pas de cotisation.
+    dues_amount: values.subscriptions_enabled
+      ? parseAriary(values.dues_amount)
+      : null,
   };
 
   if (!creating || !values.manager_is_default) {

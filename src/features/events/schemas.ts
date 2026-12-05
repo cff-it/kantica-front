@@ -1,6 +1,35 @@
 import { z } from 'zod';
 
+import { formatAriary, parseAriary } from '@/lib/ariary';
+import { toChoirDateInput } from '@/lib/choir-time';
+
 import { parseCoordinates } from './coordinates';
+
+// Montant en ariary d'une cotisation ou d'un paiement (KAN-120) : de 1 à
+// 10 000 000, comme le back. Commentaire d'un paiement : 500 caractères.
+export const DUES_AMOUNT_MAX = 10_000_000;
+export const DUES_COMMENT_MAX = 500;
+
+const AMOUNT_FORMAT_MESSAGE =
+  'Saisissez un montant en ariary, sans virgule (ex. 10 000).';
+
+// Message d'un montant saisi (« 10 000 ») hors des bornes, ou `null` : `what`
+// nomme le montant (« La cotisation », « Le montant »).
+function getAmountIssue(value: string, what: string): string | null {
+  const amount = parseAriary(value);
+
+  if (amount === null) {
+    return AMOUNT_FORMAT_MESSAGE;
+  }
+
+  if (amount < 1) {
+    return `${what} doit être d'au moins ${formatAriary(1)}.`;
+  }
+
+  return amount > DUES_AMOUNT_MAX
+    ? `${what} ne peut pas dépasser ${formatAriary(DUES_AMOUNT_MAX)}.`
+    : null;
+}
 
 // Formulaire d'un événement (KAN-117) : la date et l'heure de début, puis de
 // fin, viennent de champs natifs et sont jointes à l'envoi (`toEventInput`).
@@ -8,6 +37,8 @@ import { parseCoordinates } from './coordinates';
 // son erreur s'affiche sous le champ. `manager_is_default` : à la création,
 // responsable laissé au créateur (le back le pose lui-même). Inscriptions
 // (KAN-119) : ouverture et clôture facultatives, chacune en date et heure.
+// Cotisation (KAN-120) : montant par personne facultatif, saisi en texte
+// (« 10 000 »), lu seulement quand l'événement prend des inscriptions.
 export const eventFormSchema = z
   .object({
     event_type_id: z.number().int().positive('Type requis'),
@@ -37,6 +68,7 @@ export const eventFormSchema = z
     open_time: z.string(),
     close_date: z.string(),
     close_time: z.string(),
+    dues_amount: z.string(),
   })
   .superRefine((values, context) => {
     // Une date de fin sans heure ne dit pas quand l'événement finit ; une
@@ -75,8 +107,64 @@ export const eventFormSchema = z
         });
       }
     }
+
+    // Inscriptions décochées : le champ est masqué et la cotisation ne part
+    // pas, une saisie invalide n'y bloque pas l'envoi.
+    const duesIssue =
+      !values.subscriptions_enabled || values.dues_amount.trim() === ''
+        ? null
+        : getAmountIssue(values.dues_amount, 'La cotisation');
+
+    if (duesIssue) {
+      context.addIssue({
+        code: 'custom',
+        path: ['dues_amount'],
+        message: duesIssue,
+      });
+    }
   });
 export type EventFormInput = z.infer<typeof eventFormSchema>;
+
+// « Enregistrer un paiement » (KAN-120) : montant (au plus le reste à payer de
+// la personne, que le back contrôle de nouveau), jour du paiement (jamais
+// après aujourd'hui, à l'heure de la chorale) et commentaire facultatif.
+export function createDuesPaymentSchema(remaining: number) {
+  return z.object({
+    amount: z.string().superRefine((value, context) => {
+      const issue =
+        value.trim() === ''
+          ? 'Montant requis'
+          : getAmountIssue(value, 'Le montant');
+      const amount = parseAriary(value);
+
+      if (issue) {
+        context.addIssue({ code: 'custom', message: issue });
+      } else if (amount !== null && amount > remaining) {
+        context.addIssue({
+          code: 'custom',
+          message: `Le paiement dépasse le reste à payer (${formatAriary(remaining)}).`,
+        });
+      }
+    }),
+    paid_on: z
+      .string()
+      .min(1, 'Date requise')
+      .refine(
+        (value) => value <= toChoirDateInput(),
+        'La date du paiement ne peut pas être dans le futur.',
+      ),
+    comment: z
+      .string()
+      .trim()
+      .max(
+        DUES_COMMENT_MAX,
+        `Commentaire trop long (${DUES_COMMENT_MAX} caractères au plus)`,
+      ),
+  });
+}
+export type DuesPaymentFormInput = z.infer<
+  ReturnType<typeof createDuesPaymentSchema>
+>;
 
 // Message d'une inscription et de son annulation : 1000 caractères au plus,
 // comme le back. Dix invités au plus.

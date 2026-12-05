@@ -19,6 +19,7 @@ import { ExternalChooser, type ChosenExternal } from '@/features/members';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { applyShownServerErrors } from '@/lib/form-errors';
 
+import { formatSubscriptionDues } from '../dues';
 import { SELECT_CLASS } from '../form-styles';
 import { useSaveOwnSubscription } from '../hooks/use-save-own-subscription';
 import {
@@ -279,6 +280,11 @@ function SubscriptionForm({
             setGuestsFocusRequest((count) => count + 1);
           }}
         />
+        {event.dues_amount !== null ? (
+          <p className="text-base text-muted-foreground">
+            {formatSubscriptionDues(event.dues_amount, guests.length)}
+          </p>
+        ) : null}
         {errors.root?.server?.message ? (
           <p role="alert" className="text-sm text-destructive">
             {errors.root.server.message}
@@ -327,10 +333,12 @@ type SubscriptionFormDialogProps = {
 
 // Fenêtre « S'inscrire », « Modifier mon inscription » ou « Me réinscrire »
 // (KAN-119) : motif, message et invités, tous facultatifs. Feuille en bas sur
-// mobile, fenêtre centrée dès `md`. Les invités se choisissent dans la même
-// fenêtre, à la place du formulaire : « Retour » ou Échap y ramènent sans rien
-// changer. Le formulaire repart de l'inscription à chaque ouverture ; une
-// réinscription repart de zéro. Pendant l'envoi, la fenêtre ne se ferme pas.
+// mobile, fenêtre centrée dès `md`. Sur un événement qui demande une
+// cotisation, le total à payer suit les invités choisis (KAN-120). Les invités
+// se choisissent dans la même fenêtre, à la place du formulaire : « Retour » ou
+// Échap y ramènent sans rien changer. Le formulaire repart de l'inscription à
+// chaque ouverture ; une réinscription repart de zéro. Pendant l'envoi, la
+// fenêtre ne se ferme pas.
 export function SubscriptionFormDialog({
   event,
   open,

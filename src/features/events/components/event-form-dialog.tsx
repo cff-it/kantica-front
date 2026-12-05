@@ -76,6 +76,7 @@ const SHOWN_FIELDS = new Set([
   'manager_id',
   'subscriptions_open_at',
   'subscriptions_close_at',
+  'dues_amount',
 ]);
 
 // Erreurs du back posées sous une rangée de date et d'heure : erreur du
@@ -238,6 +239,19 @@ function EventForm({
 
       if (options?.shouldFocus) {
         form.setFocus(form.getValues(row.date) ? row.date : row.time);
+      }
+
+      return;
+    }
+
+    // Cotisation refusée (des paiements empêchent de la retirer) alors que les
+    // inscriptions sont décochées : le champ est masqué, l'erreur va sous la
+    // case « Prendre des inscriptions », qui prend le focus.
+    if (field === 'dues_amount' && !form.getValues('subscriptions_enabled')) {
+      form.setError('root.dues', error);
+
+      if (options?.shouldFocus) {
+        form.setFocus('subscriptions_enabled');
       }
 
       return;

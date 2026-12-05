@@ -100,14 +100,29 @@ export type EventManager = {
   last_name: string | null;
 };
 
+// Situation d'une personne pour la cotisation d'un événement (KAN-120), en
+// ariary : le dû (montant par personne, pour l'inscrit et chacun de ses
+// invités ; rien pour une inscription ou un événement annulés), le payé
+// (paiements non annulés), le reste à payer et le trop-perçu (à rendre).
+export type DuesSituation = {
+  due: number;
+  paid: number;
+  remaining: number;
+  overpaid: number;
+};
+
 // Fiche d'un événement (`EventDetailResource`) : ce que le compte connecté peut
 // faire est dans `can` (`delete` : sans présence, inscription ni paiement ;
 // `record_attendances` : événement non annulé dont le jour est arrivé ;
 // `subscribe` : inscriptions ouvertes ; `cancel_subscription` : inscription en
 // cours, événement à venir ; `view_subscriptions` : responsable ou droit
-// « gérer les événements »). Inscriptions (KAN-119) : réglage tel que saisi
-// (sans clôture, elles ferment au début), inscriptions en cours et leurs
-// invités, et celle du compte connecté (`me.subscription`, même annulée).
+// « gérer les événements » ; `track_dues` : droit « suivre les cotisations »,
+// sur un événement qui demande une cotisation). Inscriptions (KAN-119) :
+// réglage tel que saisi (sans clôture, elles ferment au début), inscriptions en
+// cours et leurs invités, et celle du compte connecté (`me.subscription`, même
+// annulée). Cotisation (KAN-120) : montant par personne (`dues_amount`, null
+// sans cotisation) et situation du compte connecté (`me.dues`, null s'il ne
+// doit rien et n'a rien payé).
 export type EventDetail = Omit<EventListItem, 'me'> & {
   manager: EventManager | null;
   subscriptions_enabled: boolean;
@@ -116,10 +131,12 @@ export type EventDetail = Omit<EventListItem, 'me'> & {
   subscriptions_count: number;
   guests_count: number;
   attendances_recorded: boolean;
+  dues_amount: number | null;
   me?: {
     present: boolean | null;
     subscribed?: boolean;
     subscription?: OwnSubscription | null;
+    dues?: DuesSituation | null;
   };
   can: {
     update: boolean;
@@ -129,6 +146,7 @@ export type EventDetail = Omit<EventListItem, 'me'> & {
     subscribe: boolean;
     cancel_subscription: boolean;
     view_subscriptions: boolean;
+    track_dues: boolean;
   };
 };
 
@@ -156,6 +174,76 @@ export type EventSubscriptionsResponse = {
     guests_count: number;
     cancelled_count: number;
   };
+};
+
+// Compte qui a saisi ou annulé un paiement (`PersonNameResource`, même forme
+// que le responsable) ; null pour un compte supprimé depuis.
+export type DuesPerson = EventManager;
+
+// Un paiement de cotisation (`DuesPaymentResource`, KAN-120), annulé compris :
+// montant en ariary, jour du paiement (« 2026-12-01 »), commentaire, qui l'a
+// saisi et quand, et, s'il est annulé, quand et par qui.
+export type DuesPayment = {
+  id: number;
+  amount: number;
+  paid_on: string;
+  comment: string | null;
+  recorded_by: DuesPerson | null;
+  recorded_at: string;
+  cancelled_at: string | null;
+  cancelled_by: DuesPerson | null;
+};
+
+// Une ligne du tableau des cotisations (`EventDuesRowResource`) : l'inscrit
+// (comme dans la liste des inscrits), son inscription (nombre d'invités,
+// annulation), sa situation et tous ses paiements, du plus ancien au plus
+// récent.
+export type EventDuesRow = DuesSituation & {
+  member: EventSubscription['member'];
+  subscription: { guests_count: number; cancelled_at: string | null };
+  payments: DuesPayment[];
+};
+
+// Totaux du tableau : sommes des lignes, personnes qui doivent encore et
+// personnes qui ont tout payé.
+export type EventDuesTotals = DuesSituation & {
+  owing_count: number;
+  settled_count: number;
+};
+
+// `GET /api/events/{uuid}/dues` (droit « suivre les cotisations ») :
+// inscriptions en cours par nom, puis inscriptions annulées qui ont des
+// paiements, de la plus récente à la plus ancienne. Les écritures renvoient le
+// même tableau.
+export type EventDuesResponse = {
+  data: EventDuesRow[];
+  meta: { dues_amount: number | null; totals: EventDuesTotals };
+};
+
+// Corps de `POST /api/events/{uuid}/dues/payments` : la personne qui paie
+// (identifiant de son compte), le montant en ariary, le jour du paiement
+// (« 2026-12-05 », jamais après aujourd'hui) et un commentaire facultatif.
+export type DuesPaymentInput = {
+  member_id: number;
+  amount: number;
+  paid_on: string;
+  comment: string | null;
+};
+
+// Une cotisation de « Mes cotisations » (`MyDuesResource`) : l'événement
+// (comme une ligne de la liste), le montant par personne, la situation du
+// compte connecté et ses paiements non annulés (sans commentaire).
+export type MyDuesItem = DuesSituation & {
+  event: Omit<EventListItem, 'me'>;
+  dues_amount: number | null;
+  payments: { id: number; amount: number; paid_on: string }[];
+};
+
+// `GET /api/me/dues` : du plus récent au plus ancien ; `meta` : reste à payer
+// et trop-perçu, tous événements confondus.
+export type MyDuesResponse = {
+  data: MyDuesItem[];
+  meta: { remaining: number; overpaid: number };
 };
 
 // Corps de `PUT /api/events/{uuid}/subscription` : s'inscrire, ou modifier
@@ -200,6 +288,8 @@ export type AttendanceOverview = {
 // de la chorale. `manager_id` absent à la création : le créateur.
 // Inscriptions (KAN-119) : ouverture vide, tout de suite ; clôture vide, au
 // début de l'événement ; sans inscriptions, les dates partent vides.
+// Cotisation (KAN-120) : montant par personne en ariary, null sans cotisation
+// (toujours null sans inscriptions : le back la refuse).
 export type EventInput = {
   event_type_id: number;
   name: string;
@@ -210,6 +300,7 @@ export type EventInput = {
   subscriptions_enabled: boolean;
   subscriptions_open_at: string | null;
   subscriptions_close_at: string | null;
+  dues_amount: number | null;
 };
 
 // Corps de `POST` et `PUT /api/places` (`SavePlaceRequest`) : la latitude et la

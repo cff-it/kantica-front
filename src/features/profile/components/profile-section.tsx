@@ -92,30 +92,6 @@ export function ProfileLinkRow({
   );
 }
 
-// Ligne d'un écran pas encore construit : grisée, badge « Bientôt », pas de
-// lien (comme les écrans des lots ultérieurs, voir `ComingSoon`).
-export function ProfileSoonRow({
-  label,
-  description,
-}: {
-  label: string;
-  description?: string;
-}) {
-  return (
-    <li className={ROW}>
-      <div className="min-w-0">
-        <p className="text-lg font-semibold text-muted-foreground">{label}</p>
-        {description ? (
-          <p className="text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      <span className="shrink-0 rounded-lg bg-muted px-3 py-1 text-base font-semibold text-muted-foreground">
-        Bientôt
-      </span>
-    </li>
-  );
-}
-
 // Ligne avec une commande à droite (interrupteur « Mode sombre »). `labelId`
 // relie le libellé à la commande.
 export function ProfileControlRow({

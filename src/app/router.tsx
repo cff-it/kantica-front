@@ -19,10 +19,12 @@ import {
   ResetPasswordPage,
 } from '@/features/auth';
 import {
+  EventDuesPage,
   EventPage,
   EventSubscriptionsPage,
   EventsListPage,
   EventsSettingsPage,
+  MyDuesPage,
 } from '@/features/events';
 import {
   ImportMembersLayout,
@@ -353,6 +355,18 @@ const routes: RouteObject[] = [
             handle: { title: 'Inscrits' },
           },
           {
+            // Tableau des cotisations d'un événement (KAN-120) : droit
+            // « suivre les cotisations », ouvert depuis la fiche.
+            element: <RequireRight rights={['track_dues']} />,
+            children: [
+              {
+                path: paths.eventDues,
+                element: <EventDuesPage />,
+                handle: { title: 'Cotisations' },
+              },
+            ],
+          },
+          {
             // Anciennes adresses de « Présences et Classements » (KAN-12,
             // KAN-3) : les classements, et l'onglet « À saisir » pour l'écran
             // « Présences » et la saisie d'un événement par son numéro.
@@ -462,8 +476,8 @@ const routes: RouteObject[] = [
             ],
           },
           {
-            // « Mon profil » (maquettes 06-Profil) : identité, réglages et
-            // déconnexion ; présence, événements et paiements « Bientôt ».
+            // « Mon profil » (maquettes 06-Profil) : identité, présence,
+            // événements et cotisations, réglages et déconnexion.
             path: paths.profile,
             element: <ProfilePage />,
             handle: { title: 'Mon profil' },
@@ -473,6 +487,13 @@ const routes: RouteObject[] = [
             path: paths.attendanceHistory,
             element: <AttendanceHistoryPage />,
             handle: { title: 'Mon historique de présence' },
+          },
+          {
+            // « Mes cotisations » (KAN-120), ouvert depuis le Profil, tous les
+            // rôles : le compte connecté seulement.
+            path: paths.myDues,
+            element: <MyDuesPage />,
+            handle: { title: 'Mes cotisations' },
           },
           {
             // « Préférences » (KAN-103), ouvert depuis le Profil, tous les
