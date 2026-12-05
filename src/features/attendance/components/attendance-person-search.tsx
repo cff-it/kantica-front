@@ -237,11 +237,18 @@ export function AttendancePersonSearch({
           onFocus={(event) => {
             setOpen(true);
 
-            // Sous `lg`, le clavier du téléphone couvre le bas de l'écran : le
-            // champ remonte en haut de la page pour laisser la place à la
-            // liste.
-            if (!window.matchMedia(LG_MEDIA_QUERY).matches) {
-              event.currentTarget.scrollIntoView({ block: 'start' });
+            // Sous `lg`, le clavier du téléphone couvre le bas de l'écran : un
+            // champ placé bas remonte en haut de la page pour laisser la place
+            // à la liste. Déjà dans le premier quart de l'écran, il laisse
+            // assez de place et ne bouge pas : pas de saut de page à chaque
+            // retour dans le champ. `behavior: 'auto'` suit le CSS : aucun
+            // défilement animé imposé (« réduire les animations » respecté).
+            const field = event.currentTarget;
+            if (
+              !window.matchMedia(LG_MEDIA_QUERY).matches &&
+              field.getBoundingClientRect().top > window.innerHeight / 4
+            ) {
+              field.scrollIntoView({ block: 'start', behavior: 'auto' });
             }
           }}
           onBlur={() => setOpen(false)}
