@@ -1,4 +1,4 @@
-import { ChevronLeft, RotateCcw } from 'lucide-react';
+import { ChevronLeft, MonitorPlay, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -13,6 +13,7 @@ import {
 } from '../hooks/use-mass-slide-actions';
 import type { MassComposition } from '../types';
 import { formatMassTime } from '../utils';
+import { DownloadPptxButton } from './download-pptx-button';
 import { ResetSlidesDialog } from './reset-slides-dialog';
 
 type MassSlidesHeaderProps = {
@@ -22,13 +23,25 @@ type MassSlidesHeaderProps = {
   // « Réinitialiser les diapositives » : grand écran seulement (consultation
   // seule sur mobile).
   canReset: boolean;
+  // « Projeter » (KAN-128), avec le bouton qui l'a demandé (focus rendu à la
+  // fin) ; `null` sans diapositive à projeter.
+  onProject: ((opener: HTMLElement) => void) | null;
+  // « Télécharger le PPTX » dans l'en-tête : grand écran (fixé en bas sur
+  // mobile, comme l'aperçu du programme).
+  showDownload: boolean;
 };
 
 // En-tête des diapositives d'une messe (KAN-124) : retour à la modification
 // (chevron seul sous `lg`), « Diapositives », la messe (nom, date, heure) et le
-// nombre de diapositives ; dès `lg`, « Réinitialiser les diapositives », après
-// confirmation.
-export function MassSlidesHeader({ mass, count, canReset }: MassSlidesHeaderProps) {
+// nombre de diapositives ; « Projeter » (KAN-128) ; dès `lg`, « Réinitialiser
+// les diapositives » (après confirmation) et « Télécharger le PPTX ».
+export function MassSlidesHeader({
+  mass,
+  count,
+  canReset,
+  onProject,
+  showDownload,
+}: MassSlidesHeaderProps) {
   const [confirming, setConfirming] = useState(false);
   const reset = useResetMassSlides(mass.uuid);
   const pending = useIsSlideActionPending(mass.uuid);
@@ -57,22 +70,43 @@ export function MassSlidesHeader({ mass, count, canReset }: MassSlidesHeaderProp
               : ` · ${count} diapositive${count > 1 ? 's' : ''}`}
           </p>
         </div>
-        {canReset ? (
-          <Button
-            type="button"
-            variant="outline"
-            aria-disabled={pending || undefined}
-            onClick={(event) => {
-              if (!pending) {
-                returnFocus.remember(event.currentTarget);
-                setConfirming(true);
-              }
-            }}
-            className="h-11 gap-2 rounded-xl px-5 text-base font-semibold aria-disabled:opacity-60"
-          >
-            <RotateCcw aria-hidden className="size-5" />
-            Réinitialiser les diapositives
-          </Button>
+        {canReset || onProject || showDownload ? (
+          <div className="flex flex-wrap gap-3">
+            {canReset ? (
+              <Button
+                type="button"
+                variant="outline"
+                aria-disabled={pending || undefined}
+                onClick={(event) => {
+                  if (!pending) {
+                    returnFocus.remember(event.currentTarget);
+                    setConfirming(true);
+                  }
+                }}
+                className="h-11 gap-2 rounded-xl px-5 text-base font-semibold aria-disabled:opacity-60"
+              >
+                <RotateCcw aria-hidden className="size-5" />
+                Réinitialiser les diapositives
+              </Button>
+            ) : null}
+            {onProject ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={(event) => onProject(event.currentTarget)}
+                className="h-11 gap-2 rounded-xl px-5 text-base font-semibold"
+              >
+                <MonitorPlay aria-hidden className="size-5" />
+                Projeter
+              </Button>
+            ) : null}
+            {showDownload ? (
+              <DownloadPptxButton
+                massUuid={mass.uuid}
+                className="h-11 w-auto gap-2 px-5"
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
       <ResetSlidesDialog

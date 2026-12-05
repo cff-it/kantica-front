@@ -83,9 +83,10 @@ export function getProjectedTextLabel(part: MassProgramPart): string | null {
     : `Texte projeté · ${count}`;
 }
 
-// Message d'un échec de la génération du PPTX : 422, la raison du back (messe
-// sans cantique) ; 404, la messe a disparu ; 403, droit retiré ; sinon, un
-// nouvel essai.
+// Message d'un échec du téléchargement du PPTX : 422, la raison du back (rien à
+// projeter : messe sans chant, ou toutes ses diapositives supprimées depuis
+// KAN-128) ; 404, la messe a disparu ; 403, droit retiré ; sinon, un nouvel
+// essai.
 export function getPptxErrorMessage(error: unknown): string {
   if (isNotFoundError(error)) {
     return "Cette messe n'existe plus.";
@@ -97,6 +98,6 @@ export function getPptxErrorMessage(error: unknown): string {
 
   return (
     getValidationMessage(error, 'mass') ??
-    'Impossible de générer le PPTX. Réessayez.'
+    'Impossible de télécharger le PPTX. Réessayez.'
   );
 }

@@ -13,7 +13,7 @@ import { formatMassShortDate, getReadyPartsLabel } from '../composition';
 import type { MassComposition } from '../types';
 import { formatMassTime } from '../utils';
 import { CycleBadge } from './cycle-badge';
-import { GeneratePptxButton } from './generate-pptx-button';
+import { DownloadPptxButton } from './download-pptx-button';
 import { MassAnimators } from './mass-animators';
 import { MassStatusBadge } from './mass-status-badge';
 import { MassStatusButton } from './mass-status-button';
@@ -86,7 +86,7 @@ export function MassEditHeader({ mass, view, onViewChange }: MassEditHeaderProps
         </Button>
         <div className="hidden lg:contents">
           <ShareProgramButton program={mass} variant="web" />
-          <GeneratePptxButton
+          <DownloadPptxButton
             massUuid={mass.uuid}
             className="h-11 w-auto gap-2 px-5"
           />

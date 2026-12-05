@@ -66,7 +66,8 @@ src/
 │   │                         # programme avec ou sans connexion (KAN-105, KAN-11), modification : composition (KAN-7,
 │   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
-│   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`)
+│   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
+│   │                         # « Télécharger le PPTX » (KAN-128)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; Top 7 de la présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26),
 │                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -118,6 +119,7 @@ src/
 │   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (members et auth)
 │   ├── sortable.ts           # Listes triables : moveItem(), annonces en français, consignes du clavier (KAN-93)
 │   ├── lyrics-size.ts        # Cran de la taille des paroles : gardé dans le navigateur, abonnements (KAN-25, KAN-103)
+│   ├── fullscreen.ts         # Plein écran de la page : demande, sortie, état (projection des diapositives, KAN-128)
 │   └── utils.ts              # cn(), formatage de dates et d'heures (formatShortDate, formatTime)
 │
 ├── assets/brand/             # Logo et filigranes (PNG transparents, voir Points d'attention)
@@ -2386,8 +2388,8 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
   l'ancien en-tête de la composition) : retour « Programme » vers la lecture (chevron seul sous `lg`), « N / 7 parties
   prêtes » et l'icône de partage en haut à droite sous `lg`, nom, date, badges, animation (`MassAnimators`, modifiable par la
   secrétaire et l'admin), puis « Marquer comme prêt » / « Repasser en brouillon », « Diapositives » (KAN-124, voir
-  « Diapositives d'une messe ») et dès `lg` « Partager le programme » et « Générer le PPTX ». Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
-  et « Aperçu » (`MassProgramPreview` : aperçu de la 1re diapositive et liste des parties ; sous `lg`, « Générer le PPTX » fixé en
+  « Diapositives d'une messe ») et dès `lg` « Partager le programme » et « Télécharger le PPTX » (« Générer le PPTX » avant KAN-128). Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
+  et « Aperçu » (`MassProgramPreview` : aperçu de la 1re diapositive et liste des parties ; sous `lg`, « Télécharger le PPTX » fixé en
   bas). La vue est dans l'adresse (`?view=preview`) ; changer de vue remplace l'entrée de l'historique et ne touche qu'à ce
   paramètre (revue de la PR). « Prévisualiser le programme » et sa barre fixée en bas de la composition ont disparu.
 - **Pictogrammes** : `PartIcon` (une note, `Music` de lucide) remplace la pastille numérotée (`PartNumber`, retiré) dans les
@@ -2762,6 +2764,77 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
 
   **Non vérifié** : la préprod (après la fusion), un vrai fichier disparu après une mise en ligne (même chemin que l'essai :
   import rejeté), un lecteur d'écran réel, un vrai téléphone.
+- Depuis KAN-128 : « Projeter » et « Télécharger le PPTX » dans l'en-tête, la diapositive choisie tenue par l'écran (voir
+  « PPTX fidèle et projection »).
+
+## PPTX fidèle et projection (KAN-128, lot 9)
+
+Décisions du cadrage du lot 9 (5 décembre 2026) : le PPTX **lit les diapositives enregistrées** (KAN-124) ; « Télécharger le
+PPTX » remplace « Générer le PPTX » ; « Projeter » s'ajoute à l'écran des diapositives (question Q31 : plein écran, flèches) ;
+sous `lg`, l'écran reste une consultation (diapositives, repères, « Télécharger le PPTX »). Côté back, deux temps : le fichier
+fait des diapositives enregistrées (premier temps, fusionné), puis les polices incluses dans le fichier, une fois vérifiées
+dans PowerPoint (section « PPTX fidèle aux diapositives » de `kantica-back/CLAUDE.md`). Aucune maquette : fait d'après le
+besoin.
+
+- **Back** : `GET /api/masses/{uuid}/pptx` ne change pas pour le front. Il accorde d'abord les diapositives à la messe, comme
+  l'ouverture de l'écran, puis dessine celles qui sont enregistrées, dans leur ordre, sans les supprimées ; une diapositive
+  retouchée qui attend un choix part telle qu'enregistrée. Nouvelle 422 sur `mass` quand toutes les diapositives ont été
+  supprimées : sa raison s'affiche en notification (`getPptxErrorMessage`, inchangé).
+- **« Télécharger le PPTX »** (`DownloadPptxButton`, `GeneratePptxButton` renommé ; même hook `useDownloadMassPptx`) :
+  notification « PPTX téléchargé. » (« PPTX généré. » avant), échec « Impossible de télécharger le PPTX. Réessayez. ». Il
+  attend aussi la fin d'un choix en route sur une diapositive (`useIsSlideActionPending`) : le fichier est fait des
+  diapositives enregistrées. Ses places : en-tête de la modification (dès `lg`) et vue « Aperçu » (fixé en bas sous `lg`),
+  comme avant ; écran des diapositives, s'il y en a : dans l'en-tête dès `lg`, fixé en bas sous `lg`, au-dessus de la barre
+  d'onglets (`bottom-(--tabbar-height)`, liste en `pb-20`).
+- **« Projeter »** (`MassSlidesHeader`, à contour, icône `MonitorPlay`, en web comme en mobile, s'il y a des diapositives) :
+  la projection part de la diapositive choisie dès `lg`, de la première sous `lg`. À la fin, la dernière diapositive affichée
+  devient la choisie (dès `lg`) et le focus revient à « Projeter » (`useReturnFocus`).
+- **Diapositive choisie** (`useSlideSelection`, `hooks/use-slide-selection.ts`) : sortie de `SlidesWorkspace` (props
+  `selectedUuid` et `onSelect`) et tenue par `MassSlides`, pour que « Projeter » parte d'elle. Même règle qu'avant
+  (`keepSelection`, motif « ajuster un état pendant le rendu ») ; la projection se sert du même hook pour sa diapositive
+  affichée, qui reste la même si la liste est rechargée pendant la projection. Liste vidée : la projection s'arrête.
+- **Projection** (`SlidesProjection`) : fenêtre Radix (`DialogContent` surchargé : tout l'écran, fond `slide`, sans zoom à
+  l'ouverture), une diapositive à la fois, aussi grande que l'écran le permet (`SlideView` en
+  `w-[min(100vw,calc(100dvh*16/9))]`), centrée. Titre et consigne pour les lecteurs d'écran ; région `aria-live` « Diapositive
+  3 sur 16 : Chant d'entrée · Couplet 4 ».
+  - **Plein écran** de toute la page (`requestPageFullscreen` de `lib/fullscreen.ts`), demandé pendant le clic sur
+    « Projeter » (le navigateur le refuse plus tard). En sortir (Échap, geste, menu du navigateur) arrête la projection ;
+    l'arrêter (« Quitter », écran quitté, liste vidée) sort du plein écran. Sans l'API (Safari sur iPhone) ou après un refus,
+    la projection occupe la fenêtre et Échap la ferme.
+  - **Changer de diapositive** : flèches, Page précédente et Page suivante (télécommandes de présentation), Espace et Entrée
+    (la suivante, sauf sur une commande, qu'ils actionnent), Retour arrière, Début, Fin ; clic ou toucher (tiers gauche : la
+    précédente, ailleurs : la suivante) ; glissement du doigt de 40 px au moins (vers la gauche : la suivante). Rien avant la
+    première ni après la dernière.
+  - **Commandes** (pastille en bas : « Diapositive précédente », « 3 / 16 », « Diapositive suivante », « Quitter ») :
+    visibles à l'ouverture, quand la souris bouge, au toucher et au focus du clavier (`has-[:focus-visible]`), puis effacées
+    avec le pointeur après 2,5 s sans mouvement, sauf pendant le survol de la pastille. Le premier toucher sur des commandes
+    effacées ne fait que les montrer, pour atteindre « Quitter » sans changer de diapositive. Après un clic de souris sur
+    « Précédente » ou « Suivante », le focus revient à la projection : Espace, pressé ensuite, actionnerait sinon le bouton
+    cliqué.
+  - L'écran reste allumé pendant la projection (`useWakeLock`), comme pour « Suivre la messe ».
+- **Polices des diapositives** : `slide-view.tsx` importe aussi Cormorant Garamond italique, gras et gras italique, et
+  Source Sans 3 italique : une zone en gras ou en italique a les vraies lettres de la police, comme le PPTX, et non des
+  lettres épaissies ou penchées par le navigateur. Le navigateur ne télécharge chaque fichier que si une diapositive affichée
+  s'en sert.
+- **Vérifié contre le vrai back** (branches `feature/kan-128-pptx-fidele`, base de dev du lot 9, messe de 16 diapositives,
+  compte membre par jeton de test) :
+  - 1440 px, en sombre et en clair : « Projeter » depuis la 3e diapositive choisie ; flèche droite, Fin (16 sur 16, puis rien
+    au-delà), Début ; clic à droite et dans le tiers gauche ; commandes effacées avec le pointeur après 2,5 s, revenues au
+    mouvement de la souris, gardées pendant le survol de la pastille ; « Suivante » et « Précédente » à la souris (focus
+    rendu à la projection, Espace avance ensuite) ; Tab jusqu'à « Quitter » puis Entrée ; Échap ; à la fin, la dernière
+    diapositive affichée est la choisie (« Diapositive 2 sur 16 », miniature `aria-current`) et le focus est sur
+    « Projeter » ; « Télécharger le PPTX » dans l'en-tête ;
+  - 390 px, en sombre et en clair : liste, « Projeter » (la première diapositive, 390 × 219 px, centrée), barre fixe
+    « Télécharger le PPTX » sans masquer la fin de la liste, aucun défilement horizontal ; au toucher (événements tactiles
+    simulés dans la page) : premier toucher qui ne fait que montrer les commandes, toucher à droite et dans le tiers gauche,
+    glissement vers la gauche, puis « Quitter » (focus rendu à « Projeter ») ;
+  - `GET /api/masses/{uuid}/pptx` lu dans la page (200, fichier PPTX de 68 Ko et son nom), sans cliquer sur le bouton (rien
+    d'enregistré sur le poste) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : le vrai plein écran (le navigateur intégré n'y entre jamais, aucun événement : seul le repli a été vu),
+  un vrai téléphone (toucher réel, Safari sur iPhone), une vraie télécommande de présentation, un lecteur d'écran réel, un
+  second écran ou un vidéoprojecteur, la préprod (après la fusion).
 
 ## Composition d'une messe
 
@@ -2859,9 +2932,9 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   avec « Réessayer »). `useMassProgram` (`massKeys.program`) ; chaque réponse de la composition (`applyCompositionResponse`)
   invalide le programme, pour qu'il ne soit jamais en retard sur elle.
 - **Web** (dès `lg`) : « ‹ Composition », « Programme · 1er dimanche de l'Avent » (36 px), « Dim. 29 nov. · Année B »,
-  « Générer le PPTX » à droite ; aperçu de la 1re diapositive à gauche, « PROGRAMME DES CHANTS » à droite (colonnes de la
+  « Télécharger le PPTX » à droite ; aperçu de la 1re diapositive à gauche, « PROGRAMME DES CHANTS » à droite (colonnes de la
   maquette dès `xl`, deux colonnes égales entre 1024 et 1280 px). **Mobile** : barre collée en haut (retour à la composition,
-  « Programme »), nom de la messe (28 px) et date, aperçu, liste des parties, « Générer le PPTX » fixé en bas au-dessus de la
+  « Programme »), nom de la messe (28 px) et date, aperçu, liste des parties, « Télécharger le PPTX » fixé en bas au-dessus de la
   barre d'onglets.
 - **Aperçu** (`SlidePreview`) : le gabarit du PPTX (`MassSlideDeck` du back) à l'échelle de sa largeur : positions et tailles
   en `cqw` d'un conteneur `@container` (`toSlideUnits` : points du PPTX sur 960), taille des paroles celle du back pour cette
@@ -2874,17 +2947,18 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   ignorée » (maquette web) ou « Aucune strophe chantée : partie ignorée » (cantique sans section cochée), en 16 px. Le résumé
   (« R · C1 · R · C2 ») reste en 14 px, comme sur les cartes de la composition (KAN-7) : un repère court, pas du texte
   courant. Un lecteur d'écran entend le numéro avant le nom.
-- **Générer le PPTX** (`GeneratePptxButton`, `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
+- **Télécharger le PPTX** (« Générer le PPTX » et `GeneratePptxButton` avant KAN-128, `DownloadPptxButton` depuis ;
+  `useDownloadMassPptx`, `networkMode: 'always'`) : un appui, chargement (bouton
   désactivé, second appui ignoré ; aussi tant qu'un envoi de la composition est en route, `useIsMutating` sur
   `massKeys.composition`, sans quoi le fichier serait généré sans lui : revue de la PR), puis téléchargement (`downloadBlob`)
-  et toast « PPTX généré. », tous deux dans le hook : ils aboutissent même si l'écran est quitté (les rappels de `mutate` ne
+  et toast « PPTX téléchargé. » (« PPTX généré. » avant KAN-128), tous deux dans le hook : ils aboutissent même si l'écran est quitté (les rappels de `mutate` ne
   sont plus appelés une fois le composant démonté, revue de la PR). Échec (`getPptxErrorMessage`) : la raison du back pour une 422 (relue par `readBlobErrorBody`, la
   réponse étant lue en `Blob`), « Cette messe n'existe plus. » (404), refus (403), sinon « Réessayez ».
 - **Mesures relevées sur les PNG** (canvas) : web, titre et date à 1 px, « Générer le PPTX » à 1 px en hauteur, aperçu de 642 ×
   361 px (surtitre et première ligne de paroles à 0,1 % de la hauteur près), carte de 46 px d'en-tête et lignes de 75 px ; mobile,
   titre (28 px), date, aperçu, légende et liste à 2 px au plus, lignes de 84 px.
 - **Partager le programme** (`ShareProgramButton`, `useShareProgram`) : « Partager le programme » à contour à gauche de
-  « Générer le PPTX » en web, icône de partage à droite de la barre du haut en mobile. Depuis KAN-110, le lien
+  « Télécharger le PPTX » en web, icône de partage à droite de la barre du haut en mobile. Depuis KAN-110, le lien
   (`/public/masses/{jeton}`) d'un programme prêt ou terminé part sans requête dans la feuille de partage du téléphone
   (`navigator.share`, pointeur tactile) ou est copié (toast « Lien du programme copié. ») ; copie refusée : toast « Lien du
   programme prêt. » avec le lien et un bouton « Copier » (nouveau geste). Un brouillon n'a pas de lien : voir « Statuts du
@@ -2892,7 +2966,7 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   ce qui faisait perdre à iOS le geste exigé par sa feuille de partage native. **Depuis KAN-105**, le lien partagé est
   l'adresse de la messe, `/masses/{uuid}`, et le bouton est dans l'en-tête de la modification et dans la lecture.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
-  mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
+  mobile ; libellé du bouton du PPTX en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
   seule graisse chargée par l'application (le PPTX utilise la graisse normale). Depuis KAN-124, les diapositives chargent
   aussi la graisse normale (400) et l'aperçu l'utilise, comme le PPTX.
 - **Vérifié contre le vrai back** (branches `feature/kan-5-kan-19-programme-pptx`, base de dev, compte admin, messes et sections

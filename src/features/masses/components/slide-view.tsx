@@ -1,6 +1,15 @@
-// Graisse normale de Cormorant Garamond, celle des paroles des diapositives
-// (l'interface ne charge que la 600) : chargée avec le dessin des diapositives.
+// Graisses et styles des diapositives, que l'interface ne charge pas (elle n'a
+// que Cormorant Garamond 600 et Source Sans 3 droit) : chargés avec leur
+// dessin. Cormorant Garamond normal (les paroles), italique, gras et gras
+// italique ; Source Sans 3 italique (KAN-128 : une zone en italique ou en gras
+// a les vraies lettres de la police, comme dans le PPTX, et non des lettres
+// penchées ou épaissies par le navigateur). Chaque fichier n'est téléchargé
+// que si une diapositive affichée s'en sert.
 import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/cormorant-garamond/700-italic.css';
+import '@fontsource-variable/source-sans-3/wght-italic.css';
 
 import logo from '@/assets/brand/logo-cff.png';
 import { cn } from '@/lib/utils';
