@@ -77,6 +77,15 @@ export function EventAttendances({
   );
   const [chosenView, setChosenView] = useState<AttendanceView | null>(null);
   const { view: preferredView, saveView } = useAttendanceView();
+  // Vue préférée telle qu'au premier affichage : une préférence lue après coup
+  // (lecture réussie après un premier échec) ne change pas la vue sous les
+  // yeux. Seul le choix fait sur l'écran (`chosenView`) la change ensuite.
+  const [shownPreferredView, setShownPreferredView] = useState(preferredView);
+
+  if (shownPreferredView === undefined && preferredView !== undefined) {
+    setShownPreferredView(preferredView);
+  }
+
   const recordAttendances = useRecordEventAttendances(uuid);
   const form = useForm<AttendanceInput>({
     resolver: zodResolver(attendanceSchema),
@@ -109,9 +118,9 @@ export function EventAttendances({
   const view: AttendanceView | undefined = !takesSubscriptions
     ? 'choir'
     : (chosenView ??
-      (preferredView === undefined
+      (shownPreferredView === undefined
         ? undefined
-        : (preferredView ?? 'subscribers')));
+        : (shownPreferredView ?? 'subscribers')));
   const hostNames = new Map<number, string>();
 
   for (const member of members) {

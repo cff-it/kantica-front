@@ -169,6 +169,13 @@ export function AttendancePersonSearch({
 
       if (active) {
         pick(active);
+      } else if (searching) {
+        // Les externes ne sont pas encore arrivés (retard de la recherche) :
+        // le champ reste ouvert, la phrase dit d'attendre.
+        setAnnouncement((previous) => ({
+          text: 'Recherche en cours, réessayez dans un instant.',
+          repeat: !previous.repeat,
+        }));
       } else {
         // Rien à choisir : ferme seulement le clavier du mobile.
         event.currentTarget.blur();
@@ -255,8 +262,12 @@ export function AttendancePersonSearch({
           onKeyDown={onKeyDown}
           className="h-12 rounded-xl border-transparent bg-muted pl-12 text-base md:text-base lg:border-input lg:bg-background dark:bg-muted dark:lg:bg-card"
         />
+        {/* Le champ garde le focus pendant un appui dans la liste (option,
+            barre de défilement, phrase d'état) : la liste reste ouverte
+            jusqu'au choix, et le clavier du mobile ne se ferme pas. */}
         <div
           hidden={!expanded}
+          onMouseDown={(event) => event.preventDefault()}
           className="absolute inset-x-0 top-full z-35 mt-2 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg"
         >
           <ul
@@ -277,9 +288,6 @@ export function AttendancePersonSearch({
                   id={optionId}
                   role="option"
                   aria-selected={isActive}
-                  // Le champ garde le focus : la liste reste ouverte jusqu'au
-                  // choix, et le clavier du mobile ne se ferme pas.
-                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(option)}
                   className={cn(
                     'flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2',
