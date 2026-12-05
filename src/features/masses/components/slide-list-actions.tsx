@@ -30,7 +30,11 @@ const BUTTON_CLASS =
 //   qui donne son UUID ; un second clic pendant l'attente est ignoré ;
 // - « Supprimer » retire la diapositive choisie tout de suite, sans
 //   confirmation : le back la met à la corbeille, « Annuler » la remet. La
-//   suivante devient le choix, et le focus reste sur le bouton.
+//   suivante devient le choix, et le focus reste sur le bouton. La suppression
+//   n'est annoncée aux lecteurs d'écran qu'une fois confirmée par le back ; un
+//   échec l'est par sa notification (revue de la PR). Pendant un ajout, le
+//   bouton attend lui aussi : la place de la diapositive ajoutée et son
+//   annonce restent justes.
 export function SlideListActions({
   slide,
   index,
@@ -104,9 +108,19 @@ export function SlideListActions({
           <Button
             type="button"
             variant="outline"
+            aria-disabled={adding !== null || undefined}
             onClick={() => {
-              editor.remove(slide.uuid);
-              onAnnounce(`Diapositive « ${getSlideTitle(slide)} » supprimée.`);
+              if (adding) {
+                return;
+              }
+
+              const title = getSlideTitle(slide);
+
+              void editor.remove(slide.uuid).then((removed) => {
+                if (removed) {
+                  onAnnounce(`Diapositive « ${title} » supprimée.`);
+                }
+              });
             }}
             className={BUTTON_CLASS}
           >

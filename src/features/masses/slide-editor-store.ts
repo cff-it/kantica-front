@@ -326,13 +326,14 @@ export class SlideEditorStore {
 
   // Supprime une diapositive : mise en corbeille par le back, « Annuler » la
   // remet. Ses retouches en attente partent d'abord : la corbeille garde son
-  // dernier contenu.
-  remove = (slideUuid: string) => {
+  // dernier contenu. La diapositive disparaît tout de suite ; la promesse dit
+  // si le back a confirmé (l'annonce aux lecteurs d'écran attend sa réponse).
+  remove = (slideUuid: string): Promise<boolean> => {
     const displayed = this.#displayed();
     const slide = displayed.find((item) => item.uuid === slideUuid);
 
     if (!slide) {
-      return;
+      return Promise.resolve(false);
     }
 
     const entry: PresenceEntry = {
@@ -343,7 +344,8 @@ export class SlideEditorStore {
 
     this.seal();
     this.#record(entry);
-    this.#sendRemoval(slideUuid, () => this.#drop(entry));
+
+    return this.#sendRemoval(slideUuid, () => this.#drop(entry));
   };
 
   // UUID de la diapositive à choisir pour voir le changement annulé ou
@@ -530,7 +532,7 @@ export class SlideEditorStore {
 
     entry.slide = this.#shown(displayed[index]);
     this.#pass(entry, direction);
-    this.#sendRemoval(slideUuid, (definitive) =>
+    void this.#sendRemoval(slideUuid, (definitive) =>
       this.#revert(entry, direction, definitive),
     );
 
@@ -572,19 +574,25 @@ export class SlideEditorStore {
   }
 
   // Suppression envoyée après les retouches en attente ; une fois faite, le
-  // brouillon de la diapositive n'a plus où aller.
-  #sendRemoval(slideUuid: string, onFailure: (definitive: boolean) => void) {
+  // brouillon de la diapositive n'a plus où aller. Vrai une fois faite.
+  async #sendRemoval(
+    slideUuid: string,
+    onFailure: (definitive: boolean) => void,
+  ): Promise<boolean> {
     this.sendPending();
-    void this.#change(
+
+    const result = await this.#change(
       { kind: 'remove', slideUuid },
       { kind: 'remove', slideUuid },
       onFailure,
-    ).then((result) => {
-      if (result) {
-        this.#dropDraft(slideUuid);
-        this.#emit();
-      }
-    });
+    );
+
+    if (result) {
+      this.#dropDraft(slideUuid);
+      this.#emit();
+    }
+
+    return result !== null;
   }
 
   // Envoie un changement de la liste, montré avant la réponse par `layout`.

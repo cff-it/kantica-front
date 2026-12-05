@@ -3047,9 +3047,12 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
     « Nouvelle diapositive ajoutée : diapositive 3 sur 17. » ou « Diapositive dupliquée : diapositive 2 sur 20. » ; le focus
     reste sur le bouton ;
   - « Supprimer » retire la diapositive tout de suite, sans confirmation (le back la met à la corbeille, « Annuler » la
-    remet) ; la suivante devient la choisie ; annonce « Diapositive « … » supprimée. » ; le focus reste sur le bouton.
+    remet) ; la suivante devient la choisie ; le focus reste sur le bouton. L'annonce « Diapositive « … » supprimée. »
+    attend la réponse du back (`editor.remove` rend une promesse, vraie une fois la suppression faite) : après un échec,
+    seule la notification de l'échec est lue (revue de la PR). Pendant un ajout, « Supprimer » est `aria-disabled` et
+    ignore les appuis, comme les deux autres boutons : la place de la diapositive ajoutée et son annonce restent justes.
     « Supprimer » de l'encadré d'une diapositive retirée de la messe (KAN-124) passe aussi par l'éditeur : plus de
-    notification, le focus passe à la miniature de la suivante.
+    notification, le focus passe à la miniature de la suivante, et l'annonce attend de même la réponse.
 - **Avant la réponse** : un déplacement, une suppression et le retour d'une diapositive se voient tout de suite (`layout`),
   un ajout à la réponse. La liste reçue remplace celle du cache avant que le changement montré soit retiré : l'ancien ordre ne
   réapparaît pas un instant.
@@ -3090,10 +3093,15 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
     sombre et en clair (consultation seule, diapositives vierges avec le logo et « Ajoutée », aucun défilement horizontal) ;
   - après la revue de la PR (bouton libéré par `.finally`, même si l'ajout lève une erreur) : ajout depuis la liste vide,
     puis derrière la diapositive, boutons sans `aria-busy` ni `aria-disabled` après la réponse ;
+  - après la seconde revue, à 1440 px en sombre (requêtes suivies dans la page) : ajout retardé de 2 s, « Supprimer »
+    `aria-disabled` pendant l'attente et appui sans effet (aucun `DELETE`), annonce « diapositive 2 sur 2 » juste ;
+    « Supprimer » : annonce lue 5 ms après le `DELETE` 200 ; `DELETE` détourné vers un UUID inconnu (404) : aucune annonce,
+    notification « Cette diapositive n'existe plus : la liste a été rechargée. », diapositive revenue ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : l'échec d'un changement de la liste à l'écran (réseau coupé, 422 sur `after` venu d'un autre onglet ;
-  couverts par le code et les tests du back), la sortie de l'écran pendant un changement en route, le plafond de 300
+  **Non vérifié** : l'échec d'un changement de la liste à l'écran autre que ce 404 (réseau coupé, 422 sur `after` venu d'un
+  autre onglet ; couverts par le code et les tests du back), « Supprimer » de l'encadré d'une diapositive retirée de la messe
+  après la seconde revue (même fonction de l'éditeur), la sortie de l'écran pendant un changement en route, le plafond de 300
   diapositives à l'écran, un glisser-déposer au toucher (tablette), un lecteur d'écran réel, la préprod (après la fusion).
 
 ## Composition d'une messe

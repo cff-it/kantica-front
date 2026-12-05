@@ -163,8 +163,13 @@ export function SlidesWorkspace({
                 slide={slide}
                 onDone={focusThumbnail}
                 onRemove={() => {
-                  editor.remove(slide.uuid);
-                  announce(`Diapositive « ${getSlideTitle(slide)} » supprimée.`);
+                  const title = getSlideTitle(slide);
+
+                  void editor.remove(slide.uuid).then((removed) => {
+                    if (removed) {
+                      announce(`Diapositive « ${title} » supprimée.`);
+                    }
+                  });
                   focusThumbnail();
                 }}
               />
