@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { paths } from '@/lib/paths';
 
-// Identifiant inconnu (404 du back) ou illisible dans l'adresse.
+// UUID inconnu (404 du back) ou illisible dans l'adresse (ancien numéro des
+// adresses de KAN-12 compris).
 export function EventNotFound() {
   return (
     <div className="flex flex-col items-center gap-4 py-12 text-center">
@@ -16,7 +17,7 @@ export function EventNotFound() {
         variant="outline"
         className="h-12 rounded-xl px-5 text-base font-semibold"
       >
-        <Link to={paths.attendances}>Retour aux présences</Link>
+        <Link to={paths.events}>Retour aux événements</Link>
       </Button>
     </div>
   );

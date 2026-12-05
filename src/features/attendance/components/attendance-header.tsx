@@ -1,9 +1,8 @@
 import { ArrowLeft, ChevronLeft } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { ActionButton } from '@/components/common/action-button';
 import { Button } from '@/components/ui/button';
-import { paths } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 type AttendanceCounterProps = {
@@ -42,6 +41,8 @@ function AttendanceCounter({ present, total, layout }: AttendanceCounterProps) {
 
 type AttendanceHeaderProps = {
   eventName: string;
+  // Fiche de l'événement, où mène le retour.
+  eventPath: string;
   dayLabel: string;
   present: number;
   total: number;
@@ -63,9 +64,12 @@ const FOCUS_RING =
 // - web : fil de retour, intitulé et date, puis compteur, « Tout cocher »,
 //   « Tout décocher » et « Enregistrer les présences » à droite.
 // « Tout décocher » est grisé quand personne n'est coché (compteur à 0).
-// Le retour mène à l'écran « Présences » (choix de l'événement).
+// Le retour mène à la fiche de l'événement (KAN-118), avec l'état reçu : la
+// fiche y lit l'adresse de la liste quittée (`from`, onglet « À saisir »
+// compris) pour son propre retour.
 export function AttendanceHeader({
   eventName,
+  eventPath,
   dayLabel,
   present,
   total,
@@ -74,13 +78,16 @@ export function AttendanceHeader({
   onCheckAll,
   onUncheckAll,
 }: AttendanceHeaderProps) {
+  const { state } = useLocation();
+
   return (
     <>
       <header className="space-y-4 lg:hidden">
         <div className="flex items-center justify-between">
           <Link
-            to={paths.attendances}
-            aria-label="Retour aux présences"
+            to={eventPath}
+            state={state}
+            aria-label="Retour à l'événement"
             className={`-ml-3 flex size-11 items-center justify-center rounded-full ${FOCUS_RING}`}
           >
             <ArrowLeft aria-hidden className="size-6" />
@@ -119,11 +126,12 @@ export function AttendanceHeader({
 
       <header className="hidden lg:block">
         <Link
-          to={paths.attendances}
+          to={eventPath}
+          state={state}
           className={`-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg pr-2 text-base font-semibold text-link ${FOCUS_RING}`}
         >
           <ChevronLeft aria-hidden className="size-5" />
-          Présences
+          Retour à l'événement
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="min-w-0">

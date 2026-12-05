@@ -117,6 +117,10 @@ export type User = {
   // Droits du compte (KAN-114), dans l'ordre de PermissionName : seulement dans
   // `GET /api/me`. Tous pour l'admin, aucun pour un compte sans rôle.
   rights?: Right[];
+  // Compte d'un choriste (KAN-117) : seulement dans `GET /api/me`, faux pour le
+  // compte administrateur originel (compte technique de la chorale). Seul un
+  // choriste devient responsable d'un événement qu'il crée.
+  choir_member?: boolean;
   // Commissions du compte, par nom (KAN-114) : fiche d'un membre.
   commissions?: UserCommission[];
   // Externes rattachés au membre, par nom puis prénom (KAN-115) : fiche d'un

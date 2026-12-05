@@ -1,16 +1,16 @@
 import { useId, type Ref } from 'react';
 
+import { EventTypeLabel } from '@/features/events';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
+import { getChoirDateParts } from '@/lib/choir-time';
 
 import type { AttendanceHistoryItem } from '../types';
 import {
   formatHistoryDate,
-  getEventDateParts,
   groupHistoryByMonth,
   type HistoryMonth,
 } from '../utils';
 import { AttendanceStatusBadge } from './attendance-status-badge';
-import { EventTypeLabel } from './event-type-label';
 
 // Liste de l'historique (KAN-22, maquettes 02-Historique-presence) : sous
 // `lg`, groupée par mois (« OCTOBRE 2026 »), une ligne par événement (jour
@@ -59,7 +59,7 @@ function HistoryMonthGroup({
       </h2>
       <ul className="mt-1 divide-y divide-border/70">
         {month.items.map((item) => {
-          const { weekday, day } = getEventDateParts(item.date_start);
+          const { weekday, day } = getChoirDateParts(item.date_start);
 
           return (
             <li

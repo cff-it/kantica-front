@@ -68,9 +68,12 @@ src/
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
 │   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
 │   │                         # « Télécharger le PPTX » (KAN-128)
-│   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
-│                             # présences (KAN-12) ; Top 7 de la présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26),
-│                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
+│   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
+│   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
+│   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence)
+│   └── attendance/           # Saisie des présences d'un événement (KAN-12, par UUID depuis KAN-118) ; Top 7 de la
+│                             # présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26), affiches à
+│                             # partager (KAN-16) ; historique de présence du membre (KAN-22)
 │
 ├── components/
 │   ├── ui/                   # Composants shadcn générés par le CLI
@@ -107,7 +110,10 @@ src/
 │                             # (message d'une 422 pour une action sans formulaire)
 │   ├── page-title.ts         # APP_NAME et format du titre de l'onglet
 │   ├── paths.ts              # Chemins des écrans et destination d'un compte « en attente »
-│   ├── uuid.ts               # parseUuid() : UUID lu dans une adresse (messes, KAN-105 ; membres, KAN-113)
+│   ├── uuid.ts               # parseUuid() : UUID lu dans une adresse (messes, KAN-105 ; membres, KAN-113 ;
+│   │                         # événements, KAN-117)
+│   ├── choir-time.ts         # Heure de la chorale (`Indian/Antananarivo`) : jour, date et heure d'un événement, champs
+│   │                         # de date et d'heure (KAN-118 ; tiré de `features/attendance`)
 │   ├── roles.ts              # hasAnyRole(), getHighestRole(), getRoleLabel(), ROLE_OPTIONS (libellés et
 │                             # couleurs des badges) : guards, navigation, carte de l'utilisateur, rôles
 │   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des huit droits), toggleRight() :
@@ -323,7 +329,7 @@ même back servira plus tard une app mobile. Pas de session, pas de cookies, pas
 ### Comptes « en attente » (`status: 'pending'`)
 
 Parcours : `/register` (étape 1, visiteurs) → `/register/profile` (étape 2) → `/pending-account`.
-Les chemins sont dans `lib/paths.ts` et **toujours en anglais** (`/songs`, `/masses`, `/rankings`, `/members`,
+Les chemins sont dans `lib/paths.ts` et **toujours en anglais** (`/songs`, `/masses`, `/events`, `/members`,
 `/profile`) : un nouvel écran ajoute sa clé dans `paths`, le routeur et la navigation l'utilisent, aucun
 chemin n'est écrit en dur ailleurs.
 
@@ -509,17 +515,19 @@ plus du rôle.
 
 | Compte | Onglets |
 |---|---|
-| sans le droit « gérer les membres » (le Membre, au départ) | Répertoire, Messes, Classements, Profil |
-| avec le droit « gérer les membres » (le Bureau au départ, l'admin toujours) | Répertoire, Messes, Classements, Membres, Profil |
+| sans le droit « gérer les membres » (le Membre, au départ) | Répertoire, Messes, Événements, Profil |
+| avec le droit « gérer les membres » (le Bureau au départ, l'admin toujours) | Répertoire, Messes, Événements, Membres, Profil |
 
-L'onglet « Classements » s'appelle **« Présences et Classements »** (titre de l'écran, onglet du navigateur,
-barre latérale web) : la saisie des présences y est rangée (voir « Présences et Classements »). La barre d'onglets
-mobile garde le libellé court « Classements » (`shortLabel` de `nav-items.ts`) : cinq onglets ne tiennent pas sur
+L'onglet « Événements » s'appelle **« Répétitions et événements »** (KAN-118, à la place de « Présences et
+Classements » : titre de l'écran, onglet du navigateur, barre latérale web) ; classements, saisie des présences et
+réglages sont sous `/events`, l'onglet reste actif dessus (voir « Répétitions et événements »). La barre d'onglets
+mobile garde le libellé court « Événements » (`shortLabel` de `nav-items.ts`) : cinq onglets ne tiennent pas sur
 390 px avec le nom complet. Le nom accessible de l'onglet reste le libellé complet (`aria-label` posé par `AppLayout`
-quand `shortLabel` existe) : un lecteur d'écran annonce « Présences et Classements ».
+quand `shortLabel` existe) : un lecteur d'écran annonce « Répétitions et événements ».
 
-Événements et Paiements sont rangés dans Profil (« Vie de la chorale », badge « Bientôt ») en attendant leurs
-écrans. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y inventer d'interface.
+Paiements est rangé dans Profil (« Vie de la chorale », badge « Bientôt ») en attendant son écran ; « Événements » y
+mène à la liste des événements depuis KAN-118. Les routes des lots ultérieurs affichent `<ComingSoon />` : ne pas y
+inventer d'interface.
 
 **Hauteur de la barre d'onglets** : une seule source, les variables `--tabbar-item-height` (3,5 rem, un onglet) et
 `--tabbar-height` (onglet, bordure de 1 px et zone du geste d'accueil `env(safe-area-inset-bottom)`) de
@@ -1131,13 +1139,14 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
   dès `lg`, email et téléphones à droite (« email · +261 … »).
 - **Sections** (`ProfileSection`, titre au-dessus de la carte sous `lg`, dans la carte dès `lg` ; trois colonnes
   dès `lg`) : Présence : « Mon historique de présence » ouvre l'historique (`ProfileLinkRow`, toute la ligne est le
-  lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale (« Événements », « Paiements »)
-  : lignes « Bientôt » sans lien (`ProfileSoonRow`), leurs écrans n'existent pas. Réglages (KAN-103) : « Modifier ma
+  lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale : « Événements » (« Répétitions,
+  messes, concerts », `ProfileLinkRow` vers la liste des événements, KAN-118) et « Paiements » (ligne « Bientôt » sans
+  lien, `ProfileSoonRow` : son écran n'existe pas). Réglages (KAN-103) : « Modifier ma
   fiche » (`/profile/edit`, retour au Profil) et « Préférences » (`/profile/preferences`), deux `ProfileLinkRow` avec
   une phrase sous le libellé, puis « Mode sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
   maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
-  présences » n'y est pas non plus** : c'est une fonction de la secrétaire et de l'admin, rangée dans « Présences
-  et Classements » (décision du 29 novembre 2026).
+  présences » n'y est pas non plus** : c'est une fonction du droit « saisir les présences », rangée dans l'onglet
+  « À saisir » de « Répétitions et événements » (décisions du 29 novembre et du 5 décembre 2026).
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
   « Modifier ma fiche » et « Préférences » ajoutés aux Réglages (absents de la maquette, KAN-103).
@@ -1173,7 +1182,7 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   clé), une ligne par événement : jour abrégé
   et numéro (« SAM. 28 »), nom et type en dessous, badge ; dès `lg`, tableau Date (« sam. 28 nov. »,
   `formatHistoryDate`), Événement, Type, Statut (22 %, 38 %, 20 % ; 28,4 % et 45,8 % sur la maquette, sans le type),
-  lignes de 51 px. Le type (`EventTypeLabel` : carré de couleur et libellé, KAN-122) dit ce que le Top 7 compte : la
+  lignes de 51 px. Le type (`EventTypeLabel` de `features/events` depuis KAN-118 : carré de couleur et libellé, KAN-122) dit ce que le Top 7 compte : la
   liste garde tous les événements, le classement les répétitions seulement. Badge `AttendanceStatusBadge` :
   « Présent » (`attendance-present`) ou « Absent » (`attendance-absent`), 30 px de haut sous `lg`, 26 px dès `lg`.
 - **Pages suivantes au défilement** (`LoadMoreTrigger`) : le bouton « Afficher les événements précédents » charge la
@@ -1314,8 +1323,8 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Modifier les messes (`edit_masses`) | « Nouvelle messe », « Modifier » et « Dupliquer » de la liste, « Modifier » du programme, écran de modification (aperçu, PPTX, statut) |
   | Régler les messes (`configure_masses`) | « Réglages des messes » ; « Choisir » ou « Modifier » l'animation, sur le programme comme dans la modification |
   | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export ; « Externes » depuis KAN-115) |
-  | Gérer les événements (`manage_events`) | « Nouvel événement » de l'écran « Présences » |
-  | Saisir les présences (`record_attendances`) | entrée « Saisir les présences » de « Présences et Classements », écran « Présences », saisie d'un événement |
+  | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) |
+  | Saisir les présences (`record_attendances`) | onglet « À saisir » de la liste des événements, « Saisir les présences » ou « Corriger les présences » de la fiche (`can.record_attendances`), saisie d'un événement |
   | Suivre les cotisations (`track_dues`) | aucun écran avant le lot 8 |
 
   Restent à l'admin seul (`RequireRole`, `RoleGuard`) : « Gestion des rôles », « Commissions et droits » et « Changer » le
@@ -1358,8 +1367,8 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   page) ; d'ici là, le back décide, et l'écran affiche son refus.
 - **Limites connues** (à reprendre avec le lot 8) :
   - sans « modifier les messes », aucun écran ne montre l'aperçu, le PPTX ni le statut d'une messe : le programme se lit ;
-  - « gérer les événements » sans « saisir les présences » ne donne aucun écran : « Nouvel événement » est dans
-    « Présences », qui demande « saisir les présences » ;
+  - ~~« gérer les événements » sans « saisir les présences » ne donne aucun écran~~ : réglé par KAN-118 (« Nouvel
+    événement » et les actions de la fiche sont dans « Répétitions et événements », ouvert à tous) ;
   - « suivre les cotisations » n'a pas d'écran.
 - **Revue de la PR** : l'ancienne adresse d'un programme (`/masses/:uuid/program`, `MassProgramRedirectPage`) mène à
   l'aperçu de la modification avec « modifier les messes », sinon à la lecture du programme (la garde de la modification
@@ -1525,7 +1534,7 @@ de voix ».
 - **Fenêtre « Nouvel externe » ou « Modifier l'externe »** (`ExternalFormDialog`, `SheetDialogContent`) :
   - Nom, Prénom (facultatif), Type (`SegmentedControl`), Membre de rattachement (facultatif, `ExternalMemberField` :
     « Choisir un membre », puis le nom avec « Changer » et « Retirer ») et Téléphone (facultatif, `PhoneField`, E.164) ;
-  - le membre se choisit **dans la même fenêtre**, à la place du formulaire (`ExternalMemberChooser` : liste des membres,
+  - le membre se choisit **dans la même fenêtre**, à la place du formulaire (`MemberChooser`, exporté depuis KAN-117 pour le responsable d'un événement : liste des membres,
     recherche, pagination, membre actuel coché ; toucher un membre le choisit). « Retour » ou Échap ramènent au formulaire
     sans rien changer, et le focus revient au bouton du membre. Le formulaire est masqué, et non démonté, pendant le choix :
     la saisie reste. Le focus va à la recherche dès `lg`, au groupe lui-même sur un téléphone (le clavier couvrirait la
@@ -3064,46 +3073,182 @@ PPTX »).
   « Lien du programme prêt. » quand la copie est refusée), programme public sans jeton de connexion, paroles de l'Entrée (refrain
   répété), jeton inconnu. **Non vérifié** : la feuille de partage d'un vrai téléphone (iOS, Android), un lecteur d'écran réel.
 
-## Présences et Classements
+## Répétitions et événements (KAN-117, KAN-118, lot 8)
 
-Onglet « Classements » de la navigation, renommé « Présences et Classements » (décision du 29 novembre 2026 : la
-saisie des présences est rattachée à la feature des classements, et non au Profil comme sur la maquette). Route
-`/rankings` (`paths.rankings`, `AttendanceRankingsPage` de `features/attendance`), pour tous les rôles : en-tête,
-section « Présences » avec le lien « Saisir les présences » (`AttendanceEntryLink`), **monté pour la secrétaire et
-l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »). Maquettes
-`04-Presence-et-classements/{mobile,web}`, tickets KAN-12 (US-11), KAN-3 (US-13) et KAN-26 (US-14).
+Décisions du cadrage du lot 8 (5 décembre 2026) : l'onglet « Présences et Classements » devient **« Répétitions et
+événements »** (« Événements » dans la barre d'onglets mobile). Il ouvre la liste des événements ; classements, saisie
+des présences et réglages sont des sous-pages (`/events/...`). Aucune maquette de la liste, de la fiche ni des réglages :
+écrans faits d'après le besoin, sur le modèle des listes et des réglages existants (« Réglages des messes », « Types de
+voix », « Externes »). Code dans `features/events` ; la saisie et les classements restent dans `features/attendance`
+(voir « Saisie des présences et classements »), qui importe `EventTypeLabel` et `eventKeys` de l'`index.ts` des
+événements (jamais l'inverse).
 
-- **Routes** (`RequireRole` : `admin`, `secretaire`), **sous `/rankings`** pour que l'onglet reste actif (`NavLink`
-  compare les préfixes) : `/rankings/attendances` (`paths.attendances`, `AttendanceOverviewPage`, « Présences » :
-  choix de l'événement) et `/rankings/attendances/:id` (`paths.eventAttendances`, `getEventAttendancesPath(id)`,
-  `EventAttendancesPage` : saisie). Retours : « Présences » renvoie à « Présences et Classements », la saisie à
-  « Présences ». Un identifiant illisible (`parseEventId`) ou une 404 affiche `EventNotFound` ; un 403 un message
-  dédié ; toute autre erreur « Réessayer » (`EventAttendancesLoader`).
-- **Back** : `GET /api/events/attendance-overview?type=&page=` (trois groupes : « À saisir », « À venir » (10 au
-  plus) et « Déjà saisis » (20 par page) ; **seul « Déjà saisis » est paginé**, le back renvoie les trois groupes à
-  chaque page : le front n'affiche « À saisir » et « À venir » qu'en page 1), `POST /api/events` (201 ; 422 par
-  champ `type`, `name`, `date_start`, `location`), `GET` et `PUT /api/events/{id}/attendances` (le PUT envoie
-  `present_member_ids`, la liste **complète** des présents, vide pour personne ; idempotent ; la réponse est la liste
-  à jour). 403 pour un autre rôle. **Règle du jour J** : le back refuse (422, clé `event`) la liste d'un événement
-  pas encore ouvert ; l'écran affiche la raison du back et « Retour aux présences », sans « Réessayer ». Types
+- **Back** (section « Répétitions et événements » de `kantica-back/CLAUDE.md`) :
+  - `GET /api/events?period=upcoming|past&type=&page=` (20 par page ; « À venir » : en cours d'abord, puis par date ;
+    « Passés » : du plus récent) et `GET /api/events/{uuid}` (la fiche : `manager`, `subscriptions_count`,
+    `attendances_recorded`, `me.present`, `can.update`, `can.cancel`, `can.delete`, `can.record_attendances`) ;
+  - droit « gérer les événements » : `POST` et `PUT /api/events/{uuid}` (`event_type_id`, `name`, `date_start`,
+    `date_end`, `place_id`, `manager_id` ; modification complète), `PUT /api/events/{uuid}/cancellation`
+    (`{cancelled}`), `DELETE /api/events/{uuid}` (422 sur `event` dès qu'une présence, une inscription ou un paiement y
+    est lié) ; `PUT /api/event-types` (liste complète et ordonnée) ; `POST`, `PUT` et `DELETE /api/places` (422 sur
+    `place` pour un lieu utilisé). `GET /api/event-types` et `GET /api/places` sont ouverts à tous ;
+  - droit « saisir les présences » : `GET /api/events/attendance-overview?type=` (onglet « À saisir » : le groupe
+    `to_record`) ;
+  - statut calculé par le back (`upcoming`, `ongoing`, `finished`, `cancelled`), dates en UTC, lues à l'heure de la
+    chorale (`lib/choir-time.ts`).
+- **Code** : types calqués sur les Resources (`EventType`, `Place`, `EventListItem`, `EventDetail`, `EventManager`,
+  `EventToRecord`… dans `types.ts`) ; clés `eventKeys` (`records()` regroupe listes, « À saisir » et fiches, rechargées
+  après tout changement d'un événement et après une saisie des présences ; `types()` et `places()` pour les réglages) ;
+  hooks en `networkMode: 'always'`. Un enregistrement met la fiche renvoyée en cache (`setQueryData`) et recharge les
+  listes ; une suppression marque les listes périmées sans les relire (la fiche, encore affichée, répondrait 404).
+- **Liste** (`/events`, `paths.events`, `EventsListPage`, tous les rôles) :
+  - en-tête : « Répétitions et événements », phrase d'explication, « Classements » (`/events/rankings`), et avec « gérer
+    les événements » « Réglages » (`/events/settings`) et « Nouvel événement » ; sous `lg`, « Classements » et
+    « Réglages » en icônes (nom accessible gardé) ;
+  - onglets « À venir », « Passés » et, avec « saisir les présences », « À saisir » ; filtre par type en pastilles
+    (types dans l'ordre des réglages, masqués compris : leurs événements restent) ; onglet, type et page dans l'adresse
+    (`useEventsFilters` : `?period=past&type=2&page=3`, adresse remplacée et non empilée ; un type inconnu est ignoré ;
+    sans le droit, `?period=to-record` affiche « À venir ») ;
+  - une ligne par événement (`EventRow`) : bloc date (jour, numéro, mois ; en bleu pour un événement en cours), intitulé,
+    type et « heures · lieu » (sous `lg`, le type a sa ligne : le « · » ne reste pas seul en fin de ligne), badges « En
+    cours » et « Annulé » (les autres statuts se lisent dans l'onglet), et dans « Passés » la présence du compte connecté
+    une fois saisie (« Présent » ou « Absent ») ; toute la ligne ouvre la fiche et lui passe l'adresse de la liste
+    (`state.from`) ;
+  - « À saisir » (`ToRecordResults`, sans pagination) : événements passés ou du jour non annulés dont les présences
+    n'ont pas été saisies ; chaque ligne ouvre la saisie (badge « À saisir » dès `lg`, lu seulement par les lecteurs
+    d'écran en dessous) ;
+  - pagination `ListPagination`, page ramenée à la dernière (`usePageInRange`) ; chargement, liste vide (message propre à
+    l'onglet et au filtre), erreur avec « Réessayer », 403.
+- **Fiche** (`/events/:uuid`, `paths.event`, `getEventPath`, `EventPage`, tous les rôles) :
+  - `EventLoader` : chargement, 404 et UUID illisible (« Événement introuvable », lien « Retour aux événements »), 403,
+    erreur avec « Réessayer » ;
+  - en-tête : retour à la liste quittée (`readEventsListPath(state)` : seule une adresse de `/events` est reprise, sinon
+    « À venir » ; chevron seul sous `lg`), type, intitulé, badge du statut ;
+  - carte (`EventInfoCard`) : Date (jour, heures), Lieu (nom, adresse, « Voir sur la carte » dans un nouvel onglet :
+    Google Maps par les coordonnées, sinon par l'adresse ; « Non précisé » sans lieu), Responsable (« Non précisé »),
+    Inscriptions (« 3 inscrits »), et « Ma présence » une fois les présences saisies (événement non annulé) ;
+  - carte « Actions » selon `can` (à droite dès `lg`, sous la fiche en dessous ; absente pour un membre) : « Saisir les
+    présences » ou « Corriger les présences » (vers la saisie, avec `from`), « Modifier », « Annuler l'événement » ou
+    « Rétablir l'événement », « Supprimer » ; sans `can.delete`, une phrase dit pourquoi (« Des présences, des
+    inscriptions ou des paiements y sont liés : il ne peut plus être supprimé, seulement annulé. »).
+- **Annuler, rétablir, supprimer** : « Annuler l'événement » ouvre `CancelEventDialog` (« L'événement reste dans la
+  liste, marqué « Annulé », et ses présences ne se saisissent plus. Vous pourrez le rétablir. »), « Rétablir
+  l'événement » envoie aussitôt (`aria-disabled` et non `disabled` pendant l'envoi : un bouton désactivé perd le focus) ;
+  le focus reste sur le bouton, qui change de libellé. « Supprimer » ouvre `DeleteEventDialog` (« Il disparaîtra de la
+  liste des événements. La suppression est définitive. ») ; réussie : « Événement supprimé. » et retour à la liste
+  quittée (`replace`) ; une 422 donne la raison du back en notification. 404 et 403 en notification.
+- **Nouvel événement et modification** (`EventFormDialog`, feuille en bas sur mobile, fenêtre centrée dès `md`) :
+  - Type en tuiles (`EventTypeTiles` : types non masqués ; à la modification, le type actuel même masqué), Intitulé
+    (proposé par le type, remplacé au changement de type tant qu'il n'a pas été retouché), Début (date et heure, champs
+    natifs) et Fin facultative (« Une heure sans date : l'événement finit le jour même. »), Lieu (liste des lieux, et
+    « Nouveau lieu » qui ouvre `PlaceFormDialog` par-dessus : le lieu créé est choisi), Responsable (`EventManagerField` :
+    « Choisir un membre », puis le nom avec « Changer » et « Retirer » ; le choix se fait dans la même fenêtre avec
+    `MemberChooser` de `features/members` ; à la création, le créateur par défaut s'il est membre de la chorale) ;
+  - création : le premier type proposé (la Répétition au départ), son nom pour intitulé, aujourd'hui à 15 h, sans fin
+    ni lieu ; dates lues et écrites à l'heure de la chorale (« 2026-12-05 15:00 » dans le corps) ;
+  - 422 posées sous les champs (`date_end` sous la fin, `manager_id` sous le responsable ; un champ non affiché part en
+    notification) ; 404 et 403 en notification ; réussie : « Événement créé. » et ouverture de la fiche, ou « Événement
+    modifié. ». Pendant l'envoi, la fenêtre ne se ferme pas ; fermée sans enregistrer, elle rend le focus au bouton qui
+    l'a ouverte.
+- **Réglages des événements** (`/events/settings`, `paths.eventsSettings`, `EventsSettingsPage`, `RequireRight` « gérer les
+  événements ») :
+  - « Types d'événements » (`EventTypesForm`, une liste enregistrée d'un seul envoi, `PUT /api/event-types`) : une carte
+    par type (`EventTypeCard` : poignée, couleur en sélecteur natif `#rrggbb`, nom, flèches ; sous `lg`, les flèches
+    passent sous la poignée pour laisser la largeur au nom ; case « Masqué », désactivée pour la répétition avec « La
+    répétition ne se masque pas : le Top 7 la compte. ») dans `SortableList` (glisser-déposer, flèches, annonces) ;
+    « Ajouter un type » (focus sur son nom), « Retirer » pour un type pas encore enregistré seulement (un type enregistré
+    se masque) ; « Enregistrer les types » collé en bas (au-dessus de la barre d'onglets sous `lg`), garde de sortie
+    (`UnsavedChangesDialog`), « Types enregistrés. » ;
+  - « Lieux » (`PlacesManager`) : nom, adresse, nombre d'événements et « Voir sur la carte » ; « Modifier » toujours,
+    « Supprimer » pour un lieu qui ne sert à aucun événement (icônes seules sous `sm`) ; « Ajouter un lieu ». Fenêtres
+    `PlaceFormDialog` (Nom, Adresse et Coordonnées GPS facultatives, collées depuis une carte : « -18.9137, 47.5361 »)
+    et `DeletePlaceDialog` ; focus rendu au bouton d'ouverture (`useReturnFocus`), ou à « Ajouter un lieu » après une
+    suppression.
+- **Navigation** : onglet « Répétitions et événements » (`nav-items.ts`, icône `CalendarCheck`) pour tous, actif sur toutes
+  les adresses de `/events` ; lien « Événements » du Profil.
+- **Hors ticket** : `ExternalMemberChooser` (choix du membre de rattachement d'un externe) devient `MemberChooser`, exporté
+  par `features/members`.
+- **Vérifié contre le vrai back** (branches `feature/kan-117-kan-118-evenements`, base de dev migrée, données de
+  démonstration ; comptes admin et membre par jetons de test, supprimés ensuite ; événement et lieu d'essai supprimés,
+  événement modifié remis en état, ordre des types rétabli) :
+  - admin à 1440 px en sombre : onglets « À venir », « Passés » (« Absent » du compte) et « À saisir », filtre par type,
+    fiche d'un événement saisi (actions, phrase de la suppression), modification (fin, responsable choisi dans la
+    fenêtre, PUT 200, fiche à jour), retour à la liste quittée (`?period=past`), création (valeurs de départ, intitulé
+    remplacé au changement de type, « Nouveau lieu » choisi d'office, focus rendu), ouverture de la nouvelle fiche,
+    « Voir sur la carte » par les coordonnées, annulation et rétablissement (focus gardé), suppression (« Événement
+    supprimé. », retour à la liste) ; réglages : type déplacé (annonce, focus gardé, ordre suivi par le filtre de la liste
+    après l'envoi), type ajouté puis retiré (focus), nom vide refusé sans requête, corps du PUT (`hidden: false` pour la
+    répétition), lieu modifié (coordonnées refusées puis acceptées, PUT 200, focus rendu) et supprimé ;
+  - admin à 390 px en sombre : liste (type sur sa ligne), « À saisir » (sans badge), saisie puis retour à la fiche, puis
+    à « À saisir », fiche et formulaire, réglages (types et lieux), aucun défilement horizontal ;
+  - à 1440 px en clair (thème changé dans la page seulement) : réglages, liste, fiche ;
+  - membre à 1440 px en sombre : liste sans « Réglages », « Nouvel événement » ni « À saisir », fiche sans actions avec
+    « Ma présence », `/events/settings` et la saisie renvoyés au répertoire, `?period=to-record` affiché en « À venir »,
+    anciennes adresses (`/rankings`, `/rankings/attendances`, `/rankings/attendances/12`), « Classements », lien du
+    Profil ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone (champs natifs de date et
+  d'heure), le 403 à l'écran (couvert par les tests du back).
+- **Relecture de la PR** (faite par Claude, la revue de la CI étant indisponible ce jour-là) :
+  - filtre par type : tous les types, masqués compris ; il cachait un type masqué, dont les événements restent dans
+    « Passés » ;
+  - adresse avec `?type=` : la liste attend les types avant de partir ; un type inconnu (`/events?type=999`) est ignoré,
+    sans requête refusée (422) ni erreur affichée ;
+  - responsable proposé à la création : le créateur seulement s'il est membre de la chorale, d'après `choir_member` de
+    `GET /api/me` (champ ajouté par le back, faux pour le compte administrateur originel, que le back ne pose jamais en
+    responsable) ; sinon aucun, et l'aide ne dit plus « vous, par défaut » ;
+  - responsable sans nom (compte inscrit sans nom) : « Nom non renseigné » (`getManagerName`) ; l'envoi n'est plus bloqué
+    sans message (`last_name` peut être `null` dans le type et le schéma) ;
+  - suppression refusée par le back (une inscription ou une présence arrivée entre-temps) : la fiche relue n'a plus
+    « Supprimer » ; le focus va à la phrase qui dit pourquoi (repli de `useReturnFocus`) ;
+  - erreurs des dates renvoyées par le back : reliées aux champs date et heure (`aria-invalid`, `aria-describedby`),
+    effacées dès qu'une date ou une heure change ;
+  - tuiles du type : plus désactivées pendant l'envoi, pour qu'une 422 sur `event_type_id` (type masqué entre-temps) y
+    mette le focus ;
+  - lieu supprimé ailleurs pendant la saisie : le choix passe à « Aucun lieu », valeur comprise, avec la phrase « Le lieu
+    « X » vient d'être retiré de la liste : choisissez-en un autre ou laissez « Aucun lieu ». », reliée au choix (même
+    motif que `VoiceTypeSelect`) ;
+  - **limites gardées** : le Top 7 et l'historique de présence ne sont pas relus après un changement d'événement (ils le
+    sont au plus 30 s après ; `events` n'importe pas `attendance`) ; dans les réglages des types, si deux admins
+    enregistrent l'un après l'autre, le second reçoit le refus du back jusqu'au rechargement de la page, et une frappe
+    pendant l'envoi est remplacée par la liste enregistrée.
+- **Vérifié après la relecture** (base de dev, compte admin) :
+  - à 1440 px en clair : `/events?type=999` (une seule requête, sans type, 200) ; type masqué présent dans le filtre et
+    absent des tuiles ; responsable proposé avec son aide ; type masqué pendant la saisie (422, message, focus sur la
+    première tuile) ; erreur de la fin reliée aux deux champs (focus sur l'heure de fin, message effacé au changement du
+    début) ; lieu supprimé pendant la saisie (« Aucun lieu » et la phrase) ; suppression refusée (inscription ajoutée
+    pendant que la fenêtre était ouverte : notification du back, « 1 inscrit », focus sur la phrase) ;
+  - à 390 px en sombre : la phrase du lieu retiré dans la feuille ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : le formulaire ouvert par le compte administrateur originel (couvert par le test du back sur
+  `choir_member`), un responsable sans nom à l'écran.
+
+## Saisie des présences et classements
+
+Saisie des présences d'un événement et classements, dans `features/attendance` : tickets KAN-12 (US-11), KAN-3 (US-13) et
+KAN-26 (US-14), maquettes `04-Presence-et-classements/{mobile,web}`. Depuis KAN-118, l'onglet « Présences et
+Classements » est devenu « Répétitions et événements » (voir cette section) : le choix de l'événement est l'onglet « À
+saisir » et la fiche, la création d'un événement est dans `features/events`, et l'écran « Présences »
+(`AttendanceOverviewPage`, `CreateEventDialog`, `EventTypePicker`, filtres et groupes) a disparu.
+
+- **Routes** : `/events/:uuid/attendances` (`paths.eventAttendances`, `getEventAttendancesPath(uuid)`,
+  `EventAttendancesPage`, `RequireRight` « saisir les présences ») et `/events/rankings` (`paths.eventRankings`,
+  `AttendanceRankingsPage`, tous les rôles, voir « Classements »). Un UUID illisible (`parseUuid`) ou une 404 affiche
+  `EventNotFound` (« Retour aux événements ») ; un 403 un message dédié ; toute autre erreur « Réessayer »
+  (`EventAttendancesLoader`). Retour de la saisie : « Retour à l'événement » (la fiche), avec l'état reçu : la fiche y lit
+  l'adresse de la liste quittée (`from`), et ramène à « À saisir » quand la saisie a été ouverte depuis cet onglet.
+  **Anciennes adresses** (routeur) : `/rankings` mène à `/events/rankings` ; `/rankings/attendances` et
+  `/rankings/attendances/:id` à l'onglet « À saisir » (`EVENTS_TO_RECORD_PATH`, « À venir » sans le droit).
+- **Back** : `GET` et `PUT /api/events/{uuid}/attendances` (le PUT envoie `present_member_ids`, la liste **complète** des
+  présents, vide pour personne ; idempotent ; la réponse est la liste à jour), droit « saisir les présences ». **Règle du
+  jour J** : le back refuse (422, clé `event`) la liste d'un événement pas encore ouvert, et l'enregistrement d'un
+  événement annulé (KAN-117) ; l'écran affiche la raison du back et « Retour à l'événement », sans « Réessayer ». Types
   calqués sur les Resources (`types.ts`, snake_case).
 - **Heure de la chorale** : le back répond en UTC mais le jour d'un événement se lit à l'heure de la chorale
-  (`Indian/Antananarivo`, `utils.ts`) : les dates s'affichent à cette heure quel que soit le fuseau de l'appareil,
-  et la date et l'heure saisies dans « Nouvel événement » s'y lisent aussi (15:00 donne 12:00 UTC en base).
-- **Choix de l'événement** (maquettes `05` mobile, `04` web) : filtre de type en pastilles (Tous, Répétitions,
-  Messes, Concerts, comme la maquette : pas « Autres »), qui ramène à la page 1 (`useAttendanceFilters`) et défilent
-  à 390 px ; groupes avec leur compteur ; pendant un changement de filtre ou de page, les groupes précédents restent
-  affichés, estompés (`keepPreviousData`) ; page devenue trop grande : `usePageInRange` comme les autres listes.
-  `useAttendanceOverview` est en `networkMode: 'always'`. Une saisie ou une création recharge l'aperçu
-  (`attendanceKeys.overviews()`).
-- **Nouvel événement** (`CreateEventDialog`, maquettes `06` mobile et `05` web) : feuille en bas sur mobile, fenêtre
-  centrée dès `md`. Type en pastilles (`EventTypePicker`), intitulé prérempli par le type (vide pour « Autre »), date
-  et heure, lieu facultatif ; départ : une répétition le jour même à 15 h. **Champs natifs** `type="date"` et
-  `type="time"` : le sélecteur partagé (`DatePickerDialog`) est borné à aujourd'hui, alors qu'un événement se crée
-  surtout à venir. `date_start` part en « 2026-12-05 15:00 ». Une 422 est posée sous le champ ; celle de `date_start`
-  (date et heure en un seul champ côté back, message du genre « La date et l'heure de l'événement ne sont pas
-  valides. ») vise le couple : elle s'affiche sous la rangée date et heure (`root.dateStart`), le focus va à la date
-  et elle s'efface quand l'un des deux champs change. Toast « Événement créé. » au succès. `useCreateEvent` est en `networkMode: 'always'`.
+  (`Indian/Antananarivo`, `lib/choir-time.ts` depuis KAN-118) : les dates s'affichent à cette heure quel que soit le
+  fuseau de l'appareil.
 - **Saisie** (`EventAttendances`, maquettes `01-Saisie-presences`) : un formulaire RHF porte `present_member_ids` ;
   deux mises en page, une seule montée (`useMediaQuery`) : liste plate sous `lg` (pastille de voix à droite), cartes
   par voix dès `lg` (Soprano, Alto, Ténor, Basse avec « présents / membres » de la voix ; quatre colonnes dès `xl`,
@@ -3120,7 +3265,8 @@ l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »)
   que le back ne l'ajoute pas, rien ne s'affiche et la recherche ne le trouve pas. Côté back, il suffit de l'ajouter
   à chaque membre de la Resource (`'nick_name' => $member->nick_name`).
 - **Enregistrement** : `useRecordEventAttendances` (`networkMode: 'always'`) met la réponse en cache et recharge
-  l'aperçu ; l'écran reste ouvert sur la liste à jour (la saisie se corrige tout de suite), toast « Présences
+  les listes et fiches des événements (`eventKeys.records()` : l'événement quitte « À saisir »), les classements et
+  l'historique ; l'écran reste ouvert sur la liste à jour (la saisie se corrige tout de suite), toast « Présences
   enregistrées. ». `useEventAttendances` est en `gcTime: 0` et `staleTime: Infinity` : un rechargement en arrière-plan
   ne doit pas réécrire la saisie en cours. Une 422 donne la raison du back en toast, réseau et 5xx « Réessayez ».
 - **Garde de sortie** : comme le formulaire de cantique, `useUnsavedChangesGuard` et `UnsavedChangesDialog`
@@ -3129,18 +3275,17 @@ l'admin seulement** (`RoleGuard`), puis les classements (voir « Classements »)
   des membres**, comme la valeur de départ, pour qu'une case cochée puis décochée ne laisse pas la garde armée.
   L'enregistrement réinitialise le formulaire (`form.reset`), ce qui la lève. Le compteur lit `countPresent` (les
   membres de la liste), pas la longueur du tableau. **404 à l'enregistrement** (événement supprimé entre-temps) :
-  toast « Cet événement n'existe plus. », retour à « Présences » sans confirmation (`leaveWithoutConfirmation`) et
-  aperçu rechargé par `useRecordEventAttendances` : un nouvel essai échouerait pareil.
-- **Vérifié contre le vrai back** (`develop`, PR back 23, comptes secrétaire et membre) à 390 px et 1440 px, en clair
-  et en sombre : trois groupes, filtre, pagination, création, saisie puis retour, 422 du jour J, lien absent et
+  toast « Cet événement n'existe plus. », retour à la liste des événements sans confirmation
+  (`leaveWithoutConfirmation`) et listes rechargées par `useRecordEventAttendances` : un nouvel essai échouerait pareil.
+- **Vérifié contre le vrai back** (avant KAN-118 : `develop`, PR back 23, comptes secrétaire et membre) à 390 px et
+  1440 px, en clair et en sombre : trois groupes, filtre, pagination, création, saisie puis retour, 422 du jour J, lien absent et
   `/rankings/attendances` renvoyé au Répertoire pour le compte `membre`, onglet actif et titres, « Tout décocher »,
   recherche (Entrée sans requête), garde de sortie (confirmation, « Rester », « Quitter sans enregistrer », garde
   levée après un enregistrement dont le PUT était détourné en GET pour ne rien écrire). Le **surnom** n'a été vérifié qu'avec une réponse modifiée dans le navigateur (le
   back ne l'envoie pas). **Non vérifié** à l'écran : le compte admin, les toasts 403 et d'erreur réseau, « Annuler ».
 - **Écarts et restes** : l'en-tête de la saisie n'affiche pas le type de l'événement (le back ne renvoie que `id`,
   `name`, `date_start` : tâche laissée ouverte, KAN-12) ; pas de repère des comptes en attente (pas de `status` par
-  membre dans la Resource, la maquette en marque un) ; le fond grisé de la maquette mobile n'est pas reproduit ;
-  « Autres » n'est pas dans les filtres (comme la maquette).
+  membre dans la Resource, la maquette en marque un) ; le fond grisé de la maquette mobile n'est pas reproduit.
 
 ### Classements
 
@@ -3166,8 +3311,8 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   répétitions seulement** depuis KAN-122 (tous types d'événements avant), membres de la liste de saisie ; un membre sans présence n'est pas classé (moins de 7 rangs, ou aucun).
   `useAttendanceRanking` (`attendanceKeys.ranking('attendance')`, `networkMode: 'always'`) ; une saisie des présences
   (`useRecordEventAttendances`) recharge les classements (`attendanceKeys.rankings()`).
-- **En-tête** (`RankingsHeader`) : « Présences et Classements » (décision du 29 novembre, la maquette dit
-  « Classements » : le titre passe sur deux lignes à 390 px), période lue dans `meta.since` (`formatRankingSince` :
+- **En-tête** (`RankingsHeader`) : retour « Événements » vers la liste des événements, puis « Classements » (titre de la
+  maquette, repris par KAN-118 ; « Présences et Classements » avant), période lue dans `meta.since` (`formatRankingSince` :
   « Présences depuis janvier 2023 » sous `lg`, « Depuis janvier 2023 » dès `lg`, ligne réservée pendant le chargement).
 - **Carte** (`RankingCard`, réutilisable pour le Top 3 de l'animation) : cadre crème (`bg-podium`) avec le titre
   « Présence aux répétitions · Top 7 » (KAN-122 ; capitales dorées dès `lg`, lu seulement par les lecteurs d'écran sous
@@ -3236,8 +3381,7 @@ Top 7 de la présence (KAN-3, US-13) et Top 3 de l'animation (KAN-26, US-14), ma
   une région qui apparaît déjà remplie n'est souvent pas annoncée ; l'échec du dessin passe par une alerte (revue de la
   PR). Un échec du partage ou du téléchargement ouvre un toast d'erreur au lieu d'un rejet silencieux. Le calque SVG
   échappe aussi les guillemets (`escapeXml`, texte et couleur des attributs).
-- **Écarts avec les maquettes** : titre « Présences et Classements » ; section « Présences » (secrétaire et admin)
-  au-dessus des classements ; fenêtre « Partager l'affiche » (choix de l'affiche et aperçu) ajoutée avant le partage ;
+- **Écarts avec les maquettes** : fil de retour « Événements » au-dessus du titre (KAN-118) ; fenêtre « Partager l'affiche » (choix de l'affiche et aperçu) ajoutée avant le partage ;
   libellé du bouton web en 16 px (15 px sur la maquette).
 - **Vérifié contre le vrai back** (branches `feature/kan-3-classement-presence`, base de dev, données de démonstration,
   compte admin) à 1440 et 390 px, en clair et en sombre : sept rangs, égalités à 29 présences rangées par nom
@@ -3270,7 +3414,7 @@ janvier 2023 ; le Top 3 de l'animation ne change pas ; l'historique personnel ga
   « Aucune présence aux répétitions depuis janvier 2023. » ; affiche « Top 7 des répétitions »
   (`classement-repetitions-top-7.png`) ; carte de l'historique « 149 répétitions depuis janvier 2023 ».
 - Historique : type de chaque événement (`EventTypeLabel`), sous le nom sous `lg`, colonne « Type » dès `lg`.
-- L'écran garde son titre « Présences et Classements » et son adresse `/rankings` : KAN-118 les change.
+- Depuis KAN-118, l'écran s'appelle « Classements » et vit à `/events/rankings` (voir « Répétitions et événements »).
 - **Vérifié contre le vrai back** (branches `feature/kan-122-classement-repetitions`, base de dev, données de
   démonstration, compte admin par jeton de test, supprimé ensuite) : Top 7 égal aux présences aux répétitions de la base
   (15 et 14, contre 30 et 29 tous types) ; carte « 5 répétitions depuis janvier 2023 » de l'admin ; liste de l'historique
@@ -3525,7 +3669,7 @@ Les tickets sont dans **Notion** (pas Jira). Quand l'utilisateur donne un numér
    - [x] KAN-11 : partage du programme et programme public sans connexion (voir « Programme public d'une messe »)
 6. Lot 4
    - [x] KAN-12 : choix de l'événement, création d'un événement et saisie des présences (recherche, « Tout cocher »
-     et « Tout décocher »), dans « Présences et Classements » (voir « Présences et Classements »)
+     et « Tout décocher »), dans « Présences et Classements » à l'époque (voir « Saisie des présences et classements »)
    - [x] KAN-3 : Top 7 de la présence (podium et rangs 4 à 7), voir « Classements »
    - [x] KAN-26 : Top 3 de l'animation (onglet mobile, carte web) et animateurs d'une messe dans la composition, voir
      « Classements » et « Composition d'une messe »

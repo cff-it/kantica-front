@@ -2,14 +2,15 @@ import { apiClient } from '@/lib/api-client';
 
 import type { EventAttendance } from '../types';
 
-// Liste de saisie d'un événement (bureau, admin) : tous les membres actifs,
-// avec leur case cochée, triés par nom puis prénom. Le back répond 404 pour un
-// événement inconnu et 403 pour un autre rôle.
+// Liste de saisie d'un événement (droit « saisir les présences ») : tous les
+// membres actifs, avec leur case cochée, triés par nom puis prénom. Le back
+// répond 404 pour un événement inconnu, 403 sans le droit et 422 (`event`)
+// avant le jour de l'événement ou pour un événement annulé.
 export async function getEventAttendances(
-  eventId: number,
+  uuid: string,
 ): Promise<EventAttendance> {
   const { data } = await apiClient.get<{ data: EventAttendance }>(
-    `/events/${eventId}/attendances`,
+    `/events/${uuid}/attendances`,
   );
 
   return data.data;

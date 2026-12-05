@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { getValidationMessage } from '@/lib/form-errors';
-import { paths } from '@/lib/paths';
+import { getEventPath } from '@/lib/paths';
 
 import { useEventAttendances } from '../hooks/use-event-attendances';
 import type { EventAttendance } from '../types';
 import { EventNotFound } from './event-not-found';
 
 type EventAttendancesLoaderProps = {
-  id: number;
+  uuid: string;
   children: (attendance: EventAttendance) => ReactNode;
 };
 
@@ -19,10 +19,12 @@ type EventAttendancesLoaderProps = {
 // affichage : chargement, événement introuvable (404), accès refusé (403) ou
 // autre erreur avec « Réessayer ».
 export function EventAttendancesLoader({
-  id,
+  uuid,
   children,
 }: EventAttendancesLoaderProps) {
-  const query = useEventAttendances(id);
+  const query = useEventAttendances(uuid);
+  // Rendu au retour vers la fiche : l'adresse de la liste quittée (`from`).
+  const { state } = useLocation();
 
   if (query.isPending) {
     return (
@@ -46,8 +48,8 @@ export function EventAttendancesLoader({
     }
 
     // Règle du jour J : le back refuse (422) la liste d'un événement pas encore
-    // ouvert. Réessayer n'y changerait rien : la raison du back, et le retour à
-    // l'écran de choix.
+    // ouvert, ou annulé. Réessayer n'y changerait rien : la raison du back, et
+    // le retour à la fiche de l'événement.
     const closedMessage = getValidationMessage(query.error, 'event');
 
     if (closedMessage) {
@@ -62,7 +64,9 @@ export function EventAttendancesLoader({
             variant="outline"
             className="h-12 rounded-xl px-5 text-base font-semibold"
           >
-            <Link to={paths.attendances}>Retour aux présences</Link>
+            <Link to={getEventPath(uuid)} state={state}>
+              Retour à l'événement
+            </Link>
           </Button>
         </div>
       );

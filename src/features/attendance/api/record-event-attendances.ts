@@ -7,11 +7,11 @@ import type { EventAttendance } from '../types';
 // supprime celles qui sont décochées ; l'appel est idempotent, ce qui permet de
 // corriger une saisie. La réponse est la liste de saisie à jour.
 export async function recordEventAttendances(
-  eventId: number,
+  uuid: string,
   presentMemberIds: number[],
 ): Promise<EventAttendance> {
   const { data } = await apiClient.put<{ data: EventAttendance }>(
-    `/events/${eventId}/attendances`,
+    `/events/${uuid}/attendances`,
     { present_member_ids: presentMemberIds },
   );
 

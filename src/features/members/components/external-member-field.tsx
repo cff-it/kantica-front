@@ -19,7 +19,7 @@ type ExternalMemberFieldProps = {
 // Membre de rattachement d'un externe (KAN-115), facultatif : la famille d'un
 // membre lui est rattachée et figure sur sa fiche. Sans membre, « Choisir un
 // membre » ; avec, son nom, « Changer » et « Retirer ». Le choix se fait dans
-// la même fenêtre (`ExternalMemberChooser`).
+// la même fenêtre (`MemberChooser`).
 export function ExternalMemberField({
   member,
   buttonRef,

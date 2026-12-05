@@ -58,7 +58,26 @@ export const paths = {
   // ils renvoient à la nouvelle adresse de la messe (KAN-105).
   publicMass: '/public/masses/:token',
   publicMassLyrics: '/public/masses/:token/parts/:partId',
-  rankings: '/rankings',
+  // « Répétitions et événements » (KAN-118) : onglet « À venir », « Passés » et,
+  // avec le droit « saisir les présences », « À saisir » (`?period=to-record`).
+  events: '/events',
+  // Classements (KAN-3, KAN-26), sous-page des événements depuis KAN-118 : le
+  // segment fixe `rankings` l'emporte sur `:uuid` de `event`.
+  eventRankings: '/events/rankings',
+  // « Réglages des événements » (KAN-117, droit « gérer les événements ») :
+  // types d'événements et lieux.
+  eventsSettings: '/events/settings',
+  // Fiche d'un événement (KAN-118), pour tous les rôles. `:uuid` est l'UUID de
+  // l'événement (KAN-117).
+  event: '/events/:uuid',
+  // Saisie des présences d'un événement (KAN-12 ; droit « saisir les
+  // présences », KAN-114), ouverte depuis sa fiche ou l'onglet « À saisir ».
+  eventAttendances: '/events/:uuid/attendances',
+  // Anciennes adresses de « Présences et Classements » (KAN-12, KAN-3), avant
+  // KAN-118 : elles mènent aux classements et à l'onglet « À saisir ».
+  legacyRankings: '/rankings',
+  legacyAttendances: '/rankings/attendances',
+  legacyEventAttendances: '/rankings/attendances/:id',
   members: '/members',
   // Import Excel : le segment fixe `import` l'emporte sur `:uuid` de `member`.
   membersImport: '/members/import',
@@ -91,13 +110,6 @@ export const paths = {
   // « Préférences » (KAN-103), ouvert depuis le Profil : liste du répertoire,
   // thème, taille du texte des paroles.
   preferences: '/profile/preferences',
-  // Choix de l'événement dont on saisit les présences, et création d'un
-  // événement (KAN-12 ; droit « saisir les présences », KAN-114) : ouvert
-  // depuis « Présences et Classements ». Sous `rankings`, pour que l'onglet
-  // reste actif.
-  attendances: '/rankings/attendances',
-  // Saisie des présences d'un événement (KAN-12, même droit).
-  eventAttendances: '/rankings/attendances/:id',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
 } as const;
@@ -162,11 +174,20 @@ export function getMemberEditPath(uuid: string): string {
   return `${getMemberPath(uuid)}/edit`;
 }
 
+// Chemin de la fiche d'un événement (`paths.event` est le motif de la route).
+export function getEventPath(uuid: string): string {
+  return `${paths.events}/${uuid}`;
+}
+
 // Chemin de la saisie des présences d'un événement (`paths.eventAttendances`
 // est le motif de la route).
-export function getEventAttendancesPath(id: number): string {
-  return `${paths.attendances}/${id}`;
+export function getEventAttendancesPath(uuid: string): string {
+  return `${getEventPath(uuid)}/attendances`;
 }
+
+// Onglet « À saisir » de la liste des événements (KAN-118), qui remplace
+// l'écran « Présences » de KAN-12.
+export const EVENTS_TO_RECORD_PATH = `${paths.events}?period=to-record`;
 
 // Destination d'un compte « en attente » : tant que sa fiche n'est pas
 // enregistrée, l'étape 2 de l'inscription ; ensuite l'écran d'attente.
