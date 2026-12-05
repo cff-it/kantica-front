@@ -5,15 +5,17 @@ import type { EventDuesResponse } from '../types';
 
 // Rechargements d'une écriture sur les paiements (KAN-120), partagés par
 // l'enregistrement et l'annulation : le tableau renvoyé remplace celui du
-// cache ; la fiche (« Supprimer » disparaît dès un paiement, situation de qui
-// se paie à lui-même) et « Mes cotisations » sont relues. Une erreur fait
-// relire le tableau : une personne a pu annuler son inscription ou payer
-// entre-temps.
+// cache, après l'annulation d'une lecture en cours, partie avant le paiement,
+// dont la réponse périmée l'écraserait (revue de la PR) ; la fiche
+// (« Supprimer » disparaît dès un paiement, situation de qui se paie à
+// lui-même) et « Mes cotisations » sont relues. Une erreur fait relire le
+// tableau : une personne a pu annuler son inscription ou payer entre-temps.
 export function useDuesPaymentCache() {
   const queryClient = useQueryClient();
 
   return {
-    onSuccess: (dues: EventDuesResponse, { uuid }: { uuid: string }) => {
+    onSuccess: async (dues: EventDuesResponse, { uuid }: { uuid: string }) => {
+      await queryClient.cancelQueries({ queryKey: eventKeys.dues(uuid) });
       queryClient.setQueryData(eventKeys.dues(uuid), dues);
     },
     onSettled: (
