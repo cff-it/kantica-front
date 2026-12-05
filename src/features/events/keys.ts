@@ -14,6 +14,11 @@ export const eventKeys = {
   // Liste des inscrits d'un événement (KAN-119), rechargée avec les fiches.
   subscriptions: (uuid: string) =>
     [...eventKeys.records(), 'subscriptions', uuid] as const,
+  // Tableau des cotisations d'un événement et « Mes cotisations » (KAN-120),
+  // rechargés avec les fiches : une inscription, son annulation ou un
+  // changement de l'événement les modifient.
+  dues: (uuid: string) => [...eventKeys.records(), 'dues', uuid] as const,
+  myDues: () => [...eventKeys.records(), 'my-dues'] as const,
   // Réglages (KAN-117) : types d'événements et lieux.
   types: () => [...eventKeys.all, 'types'] as const,
   places: () => [...eventKeys.all, 'places'] as const,

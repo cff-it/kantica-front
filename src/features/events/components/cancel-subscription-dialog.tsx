@@ -18,6 +18,7 @@ import { useCurrentUser } from '@/features/auth';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { applyShownServerErrors } from '@/lib/form-errors';
 
+import { getCancelDuesNotice } from '../dues';
 import { useCancelOwnSubscription } from '../hooks/use-cancel-own-subscription';
 import {
   SUBSCRIPTION_MESSAGE_MAX,
@@ -145,7 +146,8 @@ type CancelSubscriptionDialogProps = {
 // responsable reçoit par courriel (pas s'il annule sa propre inscription, ni
 // sans responsable : le message reste dans la liste des inscrits). L'annulation
 // prend effet tout de suite ; on se réinscrit tant que les inscriptions sont
-// ouvertes. Pendant l'envoi, la fenêtre ne se ferme pas.
+// ouvertes. Cotisation (KAN-120) : l'inscrit qui annule ne la doit plus, et ce
+// qu'il a payé est à lui rendre. Pendant l'envoi, la fenêtre ne se ferme pas.
 export function CancelSubscriptionDialog({
   event,
   open,
@@ -156,6 +158,7 @@ export function CancelSubscriptionDialog({
   const { data: user } = useCurrentUser();
   const manager =
     event.manager && event.manager.id !== user?.id ? event.manager : null;
+  const duesNotice = getCancelDuesNotice(event.me?.dues);
 
   return (
     <Dialog
@@ -180,6 +183,7 @@ export function CancelSubscriptionDialog({
               ? `${getManagerName(manager)}, responsable de l'événement, recevra votre message par courriel.`
               : "Votre message reste dans la liste des inscrits, pour qui gère l'événement."}{' '}
             Vous pourrez vous réinscrire tant que les inscriptions sont ouvertes.
+            {duesNotice ? ` ${duesNotice}` : null}
           </DialogDescription>
         </DialogHeader>
         <CancelSubscriptionForm

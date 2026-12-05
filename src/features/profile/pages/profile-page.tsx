@@ -7,13 +7,12 @@ import {
   ProfileControlRow,
   ProfileLinkRow,
   ProfileSection,
-  ProfileSoonRow,
 } from '../components/profile-section';
 
 // « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
 // « Mon historique de présence » ouvre l'historique (KAN-22) ; « Événements »
-// ouvre « Répétitions et événements » (KAN-118) ; les paiements n'existent pas
-// encore : leur ligne porte le badge « Bientôt ». Réglages : « Modifier ma
+// ouvre « Répétitions et événements » (KAN-118) ; « Mes cotisations » (KAN-120)
+// remplace la ligne « Paiements » de la maquette. Réglages : « Modifier ma
 // fiche » (fiche de choriste, retour au Profil) et « Préférences » (KAN-103),
 // puis « Mode sombre ». « Gestion des rôles », fonction d'admin, est dans
 // Membres et non dans Réglages comme sur la maquette ; « Saisir les
@@ -51,9 +50,10 @@ export function ProfilePage() {
             description="Répétitions, messes, concerts"
             to={paths.events}
           />
-          <ProfileSoonRow
-            label="Paiements"
-            description="Cotisations et reste à payer"
+          <ProfileLinkRow
+            label="Mes cotisations"
+            description="Cotisations des événements, reste à payer"
+            to={paths.myDues}
           />
         </ProfileSection>
         <ProfileSection title="Réglages">

@@ -26,6 +26,7 @@ import type { EventDetail } from '../types';
 import { formatEventSchedule, getManagerName, getPlaceMapUrl } from '../utils';
 import { CancelEventDialog } from './cancel-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
+import { EventDuesCard } from './event-dues-card';
 import { EventFormDialog } from './event-form-dialog';
 import { EventStatusBadge } from './event-status-badge';
 import { EventSubscriptionCard } from './event-subscription-card';
@@ -281,9 +282,9 @@ type EventDetailViewProps = {
 };
 
 // Fiche d'un événement (KAN-118), pour tous les rôles : retour à la liste,
-// type, intitulé et statut, puis les informations, les inscriptions (KAN-119)
-// et, à droite dès `lg`, les actions que les droits du compte ouvrent (aucune
-// pour un membre).
+// type, intitulé et statut, puis les informations, les inscriptions (KAN-119),
+// la cotisation (KAN-120) et, à droite dès `lg`, les actions que les droits du
+// compte ouvrent (aucune pour un membre).
 export function EventDetailView({ event, listPath }: EventDetailViewProps) {
   const { can } = event;
   const hasActions =
@@ -319,6 +320,7 @@ export function EventDetailView({ event, listPath }: EventDetailViewProps) {
         <div className="space-y-6">
           <EventInfoCard event={event} />
           <EventSubscriptionCard event={event} listPath={listPath} />
+          <EventDuesCard event={event} listPath={listPath} />
         </div>
         {hasActions ? <EventActions event={event} listPath={listPath} /> : null}
       </div>

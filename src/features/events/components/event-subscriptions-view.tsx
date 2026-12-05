@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { getExternalTypeLabel } from '@/features/members';
 import { isForbiddenError } from '@/lib/api-errors';
 import { formatChoirDay } from '@/lib/choir-time';
-import { getFullName } from '@/lib/names';
 import { getEventPath } from '@/lib/paths';
 
 import { useEventSubscriptions } from '../hooks/use-event-subscriptions';
@@ -21,20 +20,7 @@ import {
   getGuestName,
 } from '../utils';
 import { EventTypeLabel } from './event-type-label';
-
-// Nom d'un inscrit, et son surnom entre parenthèses.
-function MemberName({ member }: { member: EventSubscription['member'] }) {
-  return (
-    <p className="text-lg font-semibold wrap-anywhere">
-      {getFullName(member) || 'Nom non renseigné'}
-      {member.nick_name ? (
-        <span className="font-normal text-muted-foreground">
-          {` (${member.nick_name})`}
-        </span>
-      ) : null}
-    </p>
-  );
-}
+import { SubscriberName } from './subscriber-name';
 
 // Une inscription en cours : le membre et son pupitre, le motif, la date, le
 // message et les invités (avec leur type).
@@ -44,7 +30,7 @@ function SubscriptionRow({ subscription }: { subscription: EventSubscription }) 
   return (
     <li className="space-y-2 px-4 py-4 lg:px-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <MemberName member={member} />
+        <SubscriberName member={member} />
         <VoiceBadge voice={member.voice_group} />
         {subscription.reason ? (
           <span className="inline-flex shrink-0 items-center rounded-full bg-secondary px-3 py-0.5 text-base font-semibold text-secondary-foreground">
@@ -86,7 +72,7 @@ function CancelledRow({ subscription }: { subscription: EventSubscription }) {
   return (
     <li className="space-y-2 px-4 py-4 lg:px-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <MemberName member={subscription.member} />
+        <SubscriberName member={subscription.member} />
         <VoiceBadge voice={subscription.member.voice_group} />
       </div>
       {subscription.cancelled_at ? (

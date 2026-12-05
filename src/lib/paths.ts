@@ -76,6 +76,9 @@ export const paths = {
   // Liste des inscrits d'un événement (KAN-119) : son responsable et le droit
   // « gérer les événements » (le back refuse les autres).
   eventSubscriptions: '/events/:uuid/subscriptions',
+  // Tableau des cotisations d'un événement (KAN-120) : droit « suivre les
+  // cotisations ».
+  eventDues: '/events/:uuid/dues',
   // Anciennes adresses de « Présences et Classements » (KAN-12, KAN-3), avant
   // KAN-118 : elles mènent aux classements et à l'onglet « À saisir ».
   legacyRankings: '/rankings',
@@ -113,6 +116,9 @@ export const paths = {
   // « Préférences » (KAN-103), ouvert depuis le Profil : liste du répertoire,
   // thème, taille du texte des paroles.
   preferences: '/profile/preferences',
+  // « Mes cotisations » (KAN-120), ouvert depuis le Profil : cotisations des
+  // événements du compte connecté.
+  myDues: '/profile/dues',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
 } as const;
@@ -192,6 +198,12 @@ export function getEventAttendancesPath(uuid: string): string {
 // est le motif de la route).
 export function getEventSubscriptionsPath(uuid: string): string {
   return `${getEventPath(uuid)}/subscriptions`;
+}
+
+// Chemin du tableau des cotisations d'un événement (`paths.eventDues` est le
+// motif de la route).
+export function getEventDuesPath(uuid: string): string {
+  return `${getEventPath(uuid)}/dues`;
 }
 
 // Onglet « À saisir » de la liste des événements (KAN-118), qui remplace
