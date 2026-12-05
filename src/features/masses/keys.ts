@@ -19,7 +19,7 @@ export const massKeys = {
   program: (uuid: string) => [...massKeys.all, 'program', uuid] as const,
   // Diapositives enregistrées d'une messe (KAN-124).
   slides: (uuid: string) => [...massKeys.all, 'slides', uuid] as const,
-  // Actions sur les diapositives (KAN-124 : mettre à jour, garder, supprimer,
+  // Actions sur les diapositives (KAN-124 : mettre à jour, garder,
   // réinitialiser) : les boutons de l'écran partagent l'état de l'envoi.
   slideActions: (uuid: string) =>
     [...massKeys.all, 'slide-actions', uuid] as const,
@@ -28,6 +28,10 @@ export const massKeys = {
   // à chaque pause de la frappe ; même file d'envoi (`getSlidesScope`).
   slideSaves: (uuid: string) =>
     [...massKeys.all, 'slide-saves', uuid] as const,
+  // Changements de la liste des diapositives (KAN-126 : ajout, déplacement,
+  // suppression, retour), même file d'envoi.
+  slideChanges: (uuid: string) =>
+    [...massKeys.all, 'slide-changes', uuid] as const,
   // Programme lu sans connexion (KAN-11), par l'UUID de la messe (KAN-105).
   publicProgram: (uuid: string) => [...massKeys.all, 'public', uuid] as const,
   publicLyrics: (uuid: string, partId: number) =>

@@ -1,12 +1,10 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { requestPageFullscreen } from '@/lib/fullscreen';
-import { getMassEditPath } from '@/lib/paths';
 
 import { useMassSlides } from '../hooks/use-mass-slides';
 import {
@@ -17,6 +15,7 @@ import {
 import { useSlideSelection } from '../hooks/use-slide-selection';
 import {
   applySlideDrafts,
+  applySlideLayout,
   getHistoryShortcut,
   isTextEntry,
 } from '../slide-editing';
@@ -26,6 +25,7 @@ import { MassNotFound } from './mass-not-found';
 import { MassSlidesHeader } from './mass-slides-header';
 import { SlideSaveControls } from './slide-save-controls';
 import { SlideSavesGuard } from './slide-saves-guard';
+import { SlidesEmpty } from './slides-empty';
 import { SlidesList } from './slides-list';
 import { SlidesProjection } from './slides-projection';
 import { SlidesWorkspace } from './slides-workspace';
@@ -44,15 +44,18 @@ const NO_SLIDES: MassSlide[] = [];
 // retouches pas encore enregistrées, que tout l'écran montre (diapositive,
 // miniatures, projection), leur enregistrement automatique et l'historique ;
 // « Annuler » et « Rétablir » (boutons de l'en-tête, Ctrl ou ⌘ + Z, Maj + Ctrl
-// ou ⌘ + Z, Ctrl + Y) choisissent la diapositive qu'ils changent.
+// ou ⌘ + Z, Ctrl + Y) choisissent la diapositive qu'ils changent. KAN-126 : les
+// changements de la liste en route (déplacement, suppression, retour) se
+// voient avant la réponse du back (`layout` de l'éditeur).
 export function MassSlides({ mass }: { mass: MassComposition }) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
   const slides = useMassSlides(mass.uuid);
   const editor = useSlideEditorStore(mass.uuid);
-  const { drafts } = useSlideEditorSnapshot(editor);
+  const { drafts, layout } = useSlideEditorSnapshot(editor);
   const list = useMemo(
-    () => applySlideDrafts(slides.data ?? NO_SLIDES, drafts),
-    [slides.data, drafts],
+    () =>
+      applySlideDrafts(applySlideLayout(slides.data ?? NO_SLIDES, layout), drafts),
+    [slides.data, layout, drafts],
   );
   const selection = useSlideSelection(list);
   // Place de départ de la projection en cours, `null` hors projection.
@@ -65,12 +68,13 @@ export function MassSlides({ mass }: { mass: MassComposition }) {
     setProjection(null);
   }
 
+  // La diapositive changée devient le choix ; sa place est corrigée au rendu
+  // (une diapositive remise n'est pas encore dans `list`).
   const travel = (direction: 'undo' | 'redo') => {
     const slideUuid = direction === 'undo' ? editor.undo() : editor.redo();
-    const index = list.findIndex((slide) => slide.uuid === slideUuid);
 
-    if (slideUuid && index >= 0) {
-      selection.select(slideUuid, index);
+    if (slideUuid) {
+      selection.select(slideUuid, selection.index);
     }
   };
 
@@ -123,13 +127,13 @@ export function MassSlides({ mass }: { mass: MassComposition }) {
     <SlideEditorContext value={editor}>
       <MassSlidesHeader
         mass={mass}
-        count={slides.data?.length ?? null}
+        count={slides.data ? list.length : null}
         canReset={isWeb && slides.data !== undefined}
         onProject={hasSlides ? project : null}
         showDownload={isWeb && hasSlides}
         prepareDownload={editor.flush}
         editorControls={
-          isWeb && hasSlides ? (
+          isWeb && slides.data !== undefined ? (
             <SlideSaveControls
               onUndo={() => travel('undo')}
               onRedo={() => travel('redo')}
@@ -138,28 +142,15 @@ export function MassSlides({ mass }: { mass: MassComposition }) {
         }
       />
       {slides.data ? (
-        slides.data.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <p className="text-muted-foreground">
-              Aucune diapositive : la messe n'a encore rien à projeter.
-              Choisissez un chant et ses strophes, ou cochez « Projeter » sur
-              une annonce ou une prière.
-            </p>
-            <Button
-              asChild
-              variant="outline"
-              className="h-12 rounded-xl px-5 text-base font-semibold"
-            >
-              <Link to={getMassEditPath(mass.uuid)}>Modifier la messe</Link>
-            </Button>
-          </div>
-        ) : isWeb ? (
+        isWeb ? (
           <SlidesWorkspace
             massUuid={mass.uuid}
             slides={list}
             selectedUuid={selection.uuid}
             onSelect={selection.select}
           />
+        ) : list.length === 0 ? (
+          <SlidesEmpty massUuid={mass.uuid} />
         ) : (
           <div className="pb-20">
             <SlidesList slides={list} />

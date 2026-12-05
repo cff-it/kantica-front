@@ -65,6 +65,108 @@ export function applySlideDrafts(
   });
 }
 
+// Changement de la liste envoyé au back et pas encore confirmé (KAN-126) : la
+// diapositive est montrée tout de suite à sa nouvelle place, retirée, ou
+// remise (« Annuler » une suppression : la diapositive gardée par l'éditeur).
+export type SlideLayoutChange =
+  | { kind: 'move'; slideUuid: string; after: string | null }
+  | { kind: 'remove'; slideUuid: string }
+  | { kind: 'insert'; slide: MassSlide; after: string | null };
+
+// Place d'une diapositive : ses voisines d'avant et d'après (`null` : aucune),
+// pour la remettre au même endroit.
+export type SlidePlace = { after: string | null; next: string | null };
+
+// Place une diapositive derrière `after` (`null` : au début) ; `after` absent
+// de la liste : la liste reste telle quelle.
+export function moveSlideAfter<T extends { uuid: string }>(
+  slides: readonly T[],
+  slideUuid: string,
+  after: string | null,
+): T[] {
+  const slide = slides.find((item) => item.uuid === slideUuid);
+  const rest = slides.filter((item) => item.uuid !== slideUuid);
+  const at =
+    after === null ? 0 : rest.findIndex((item) => item.uuid === after) + 1;
+
+  if (!slide || (after !== null && at === 0)) {
+    return [...slides];
+  }
+
+  return [...rest.slice(0, at), slide, ...rest.slice(at)];
+}
+
+// Diapositives dans l'ordre affiché : les changements en route, dans l'ordre
+// des gestes, sur la liste reçue du back. Une diapositive remise que la liste
+// reçue a déjà est seulement placée. Sans changement, la même liste.
+export function applySlideLayout(
+  slides: MassSlide[],
+  changes: readonly SlideLayoutChange[],
+): MassSlide[] {
+  return changes.reduce((list, change) => {
+    switch (change.kind) {
+      case 'remove':
+        return list.filter((slide) => slide.uuid !== change.slideUuid);
+      case 'move':
+        return moveSlideAfter(list, change.slideUuid, change.after);
+      case 'insert':
+        return moveSlideAfter(
+          list.some((slide) => slide.uuid === change.slide.uuid)
+            ? list
+            : [...list, change.slide],
+          change.slide.uuid,
+          change.after,
+        );
+    }
+  }, slides);
+}
+
+// Place d'une diapositive dans la liste (voisines `null` si elle en est
+// absente).
+export function getSlidePlace(
+  slides: readonly { uuid: string }[],
+  slideUuid: string,
+): SlidePlace {
+  const index = slides.findIndex((slide) => slide.uuid === slideUuid);
+
+  if (index < 0) {
+    return { after: null, next: null };
+  }
+
+  return {
+    after: index > 0 ? slides[index - 1].uuid : null,
+    next: slides[index + 1]?.uuid ?? null,
+  };
+}
+
+// `after` à envoyer pour remettre une diapositive à sa place dans `slides`
+// (où elle n'est pas comptée) : derrière sa voisine d'avant si elle est
+// encore là, sinon devant sa voisine d'après, sinon à la fin. La première de
+// la liste revient au début.
+export function resolveSlidePlace(
+  slides: readonly { uuid: string }[],
+  place: SlidePlace,
+): string | null {
+  if (place.after === null) {
+    return null;
+  }
+
+  if (slides.some((slide) => slide.uuid === place.after)) {
+    return place.after;
+  }
+
+  const next =
+    place.next === null
+      ? -1
+      : slides.findIndex((slide) => slide.uuid === place.next);
+
+  if (next >= 0) {
+    return next > 0 ? slides[next - 1].uuid : null;
+  }
+
+  return slides.at(-1)?.uuid ?? null;
+}
+
 export function updateSlideObject(
   objects: SlideObject[],
   id: string,

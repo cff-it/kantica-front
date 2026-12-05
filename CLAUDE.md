@@ -67,7 +67,8 @@ src/
 │   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
 │   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
-│   │                         # « Télécharger le PPTX » (KAN-128) ; éditeur de texte des diapositives (KAN-125)
+│   │                         # « Télécharger le PPTX » (KAN-128) ; éditeur de texte des diapositives (KAN-125) ;
+│   │                         # ordre, ajout et suppression des diapositives (KAN-126)
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
@@ -2804,16 +2805,19 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
   - sous `lg` (`SlidesList`) : consultation seule (cadrage), chaque diapositive avec son numéro et son repère. Si une
     diapositive attend un choix : « Des diapositives retouchées attendent votre choix : ouvrez cet écran sur un ordinateur
     pour les mettre à jour ou les garder. » ;
-  - messe sans diapositive : « Aucune diapositive : la messe n'a encore rien à projeter. Choisissez un chant et ses strophes,
-    ou cochez « Projeter » sur une annonce ou une prière. » et « Modifier la messe » ; chargement ; échec avec « Réessayer »,
-    ou, pour un 403, « Votre compte n'a pas le droit de modifier cette messe. » ; 404 : « Messe introuvable ».
+  - messe sans diapositive (`SlidesEmpty` depuis KAN-126) : « Aucune diapositive pour l'instant. Choisissez un chant et ses
+    strophes dans la messe, ou cochez « Projeter » sur une annonce ou une prière. », « Modifier la messe » et, dès `lg`,
+    « Nouvelle diapositive » (KAN-126) ; chargement ; échec avec « Réessayer », ou, pour un 403, « Votre compte n'a pas le
+    droit de modifier cette messe. » ; 404 : « Messe introuvable ».
 - **Repères** (`getSlideBadge`, `SlideBadge`) : « Retirée de la messe » et « À mettre à jour » (`warning`), « Ajoutée »
   (`accent`), « Retouchée » (gris) ; aucun pour une diapositive générée telle quelle.
 - **Choix** : « À mettre à jour » propose « Mettre à jour » (plein) et « Garder mes retouches » ; « Retirée de la messe »,
   « Supprimer » (rouge) et « Garder ». Pendant une action, tous les boutons sont `aria-disabled` et celui qui a été touché
   tourne. Notifications posées par le hook : « Diapositive mise à jour. », « Retouches gardées. », « Diapositive gardée. »,
   « Diapositive supprimée. » ; échecs : 422 avec la raison du back, 404 « Cette diapositive n'existe plus : la liste a été
-  rechargée. », 403, sinon « Impossible de … Réessayez. », et la liste est relue.
+  rechargée. », 403, sinon « Impossible de … Réessayez. », et la liste est relue. Depuis KAN-126, « Supprimer » passe par
+  l'éditeur, comme le bouton sous la diapositive (voir « Ordre des diapositives ») : sans notification, et « Annuler » la
+  remet.
 - **Sélection et focus** : une diapositive qui disparaît (supprimée, réinitialisation) laisse la place choisie à celle qui la
   suit, ou à la dernière (`keepSelection`), et la place retenue suit la diapositive choisie. Après un choix, l'encadré
   disparaît avec le bouton touché : le focus passe à la miniature de la diapositive choisie (la suivante après
@@ -3004,6 +3008,91 @@ canevas ni nouvelle dépendance ; sous `lg`, consultation seule. Aucune maquette
   les 422 et 403 à l'écran (couverts par le code et les tests du back), deux onglets sur la même diapositive (le dernier
   enregistrement l'emporte), Safari (`caretRangeFromPoint`), une tablette tactile en paysage, un lecteur d'écran réel, la
   préprod (après la fusion).
+
+## Ordre des diapositives (KAN-126, lot 9)
+
+Décisions du cadrage du lot 9 (5 décembre 2026) et du ticket : on réordonne les diapositives par glisser-déposer des
+miniatures ; on ajoute une diapositive vierge à l'endroit voulu, on duplique et on supprime ; l'ordre choisi est celui de la
+projection et du PPTX ; une diapositive ajoutée n'est jamais écrasée par la mise à jour d'après la messe. Une diapositive
+vierge garde le fond et le logo ; une diapositive peut sortir de son chant. Dès `lg` seulement : sous `lg`, la consultation
+suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
+
+- **Back** (section « Ordre des diapositives (KAN-126, lot 9) » de `kantica-back/CLAUDE.md`) : `after` est l'UUID de la
+  diapositive derrière laquelle poser (`null` : au début) ; chaque réponse est la liste à jour :
+  - `POST /api/masses/{uuid}/slides` (`{after, objects}`) : 201, la liste et `meta.slide`, l'UUID de la nouvelle ;
+  - `POST …/slides/{slide}/move` (`{after}`) et `POST …/slides/{slide}/restore` (`{after}`, « Annuler » une suppression : la
+    diapositive sort de la corbeille du back avec son contenu) ;
+  - `DELETE …/slides/{slide}` (KAN-124) vaut pour toute diapositive ;
+  - refus : 422 sur `after` (« Les diapositives ont changé entre-temps : rechargez la page. », derrière elle-même, place
+    absente), 422 sur `slide` (plus de 300 diapositives, remise d'une diapositive retirée de la messe), 404, 403.
+- **Code** :
+  - API `createMassSlide`, `moveMassSlide` et `restoreMassSlide` (`api/mass-slides.ts`) ;
+  - `slide-editing.ts` : `SlideLayoutChange` et `applySlideLayout` (changements en route appliqués à la liste reçue),
+    `SlidePlace`, `getSlidePlace` (voisines d'une diapositive), `resolveSlidePlace` (place retrouvée dans la liste du moment),
+    `moveSlideAfter` ;
+  - `SlideEditorStore` (KAN-125) tient aussi les changements de la liste (`create`, `move`, `remove`) et leur historique ; une
+    seule mutation pour les quatre routes (`useSlideEditorStore`, clé `massKeys.slideChanges(uuid)`), dans la file des
+    enregistrements (`getSlidesScope`) : les gestes partent dans l'ordre. Le `snapshot` porte `layout` (changements montrés
+    avant la réponse) et `busy` (un changement en route) ;
+  - composants `SlideListActions` (actions sous la diapositive), `SlidesEmpty` (liste vide des deux mises en page) ;
+    `SlideThumbnails` passe sur la liste triable commune (`SortableList`, KAN-93).
+- **Miniatures triables** : poignée de 44 px (`GripVertical`) sous le numéro de chaque miniature, nommée « Déplacer « Chant
+  d'entrée · Couplet 1 », ligne 4 » (le surtitre, et non le numéro, qui change avec le déplacement). Souris : glisser-déposer ;
+  clavier : Espace ou Entrée pour saisir, flèches haut et bas, Espace ou Entrée pour poser, Échap pour annuler ; annonces de la
+  liste commune (« Fin du déplacement : « … » en position 4 sur 20. », « Déplacement annulé : … »).
+- **Actions sous la diapositive** (`SlideListActions`, à droite de « Diapositive 2 sur 16 », à contour, 44 px) :
+  - « Nouvelle diapositive » (vierge : fond et logo du gabarit, sans objet) et « Dupliquer » (contenu affiché, retouches pas
+    encore enregistrées comprises) ajoutent derrière la diapositive choisie. Le bouton attend la réponse, qui donne l'UUID
+    (il tourne, `aria-busy`) ; un second clic pendant l'attente est ignoré. La diapositive ajoutée devient la choisie ; annonce
+    « Nouvelle diapositive ajoutée : diapositive 3 sur 17. » ou « Diapositive dupliquée : diapositive 2 sur 20. » ; le focus
+    reste sur le bouton ;
+  - « Supprimer » retire la diapositive tout de suite, sans confirmation (le back la met à la corbeille, « Annuler » la
+    remet) ; la suivante devient la choisie ; annonce « Diapositive « … » supprimée. » ; le focus reste sur le bouton.
+    « Supprimer » de l'encadré d'une diapositive retirée de la messe (KAN-124) passe aussi par l'éditeur : plus de
+    notification, le focus passe à la miniature de la suivante.
+- **Avant la réponse** : un déplacement, une suppression et le retour d'une diapositive se voient tout de suite (`layout`),
+  un ajout à la réponse. La liste reçue remplace celle du cache avant que le changement montré soit retiré : l'ancien ordre ne
+  réapparaît pas un instant.
+- **Historique** (KAN-125) : chaque ajout, déplacement et suppression y fait une entrée. Annuler un ajout supprime la
+  diapositive (corbeille), le rétablir la remet (`restore`, même UUID) ; annuler une suppression la remet entre ses voisines
+  d'alors, avec son contenu ; annuler un déplacement la renvoie à sa place d'avant. Pendant un changement en route,
+  « Annuler » et « Rétablir » attendent sa réponse (`busy`). Une entrée dont la diapositive a disparu est passée.
+- **Échecs** (une notification à la fois) : « Impossible d'ajouter (de déplacer, de remettre, de supprimer) la diapositive.
+  Réessayez. » ; 422 sur `after` : sa raison ; 404 : « Cette diapositive n'existe plus : la liste a été rechargée. » (« Cette
+  messe n'existe plus. » pour un ajout) ; 403. Le changement montré est retiré. Un refus définitif (404, 403, 422 sur
+  `after`) relit la liste et retire l'entrée de l'historique ; après un échec passager (réseau), l'entrée reste, pour un
+  nouvel essai.
+- **Liste vide** (`SlidesEmpty`) : « Aucune diapositive pour l'instant. Choisissez un chant et ses strophes dans la messe, ou
+  cochez « Projeter » sur une annonce ou une prière. », « Modifier la messe » et, dès `lg`, « Nouvelle diapositive » (au
+  début). La dernière diapositive supprimée, le focus perdu passe à « Nouvelle diapositive » ; une diapositive ajoutée depuis la
+  liste vide, il passe à « Nouvelle diapositive » sous elle : le bouton touché a disparu avec la liste vide
+  (`SlidesWorkspace`, demande de focus `actions`).
+- **Quitter l'écran** (`SlideSavesGuard`) : un changement de la liste en route retient aussi la sortie, le temps de sa
+  réponse ; « Télécharger le PPTX » attend aussi les changements en route (`flush`).
+- **Sous `lg`** : consultation seule, dans l'ordre enregistré ; une diapositive ajoutée porte le repère « Ajoutée » ; la liste
+  vide n'a pas « Nouvelle diapositive ».
+- **Navigateur intégré** : panneau masqué, la page tourne en arrière-plan et ses minuteries ralentissent. La réponse d'un
+  ajout depuis la liste vide n'est arrivée à l'écran que bien plus tard (faux défaut, constaté pendant la vérification) :
+  vérifier ces écrans panneau affiché.
+- **Vérifié contre le vrai back** (branches `feature/kan-126-ordre-diapositives`, base de dev du lot 9, compte membre par
+  jeton de test ; messes remises en état par « Réinitialiser les diapositives ») :
+  - 1440 px en sombre, messe de 16 diapositives : trois diapositives vierges ajoutées (la 1re à la 3e place, 201, focus resté
+    sur le bouton, annonce, page qui ne défile pas) ; « Dupliquer » de la 1re, retouchée (copie à la 2e place, même texte) ;
+    « Supprimer » de la copie (focus resté, annonce, `DELETE` 200), puis « Annuler » (`restore` 200, copie revenue à la
+    2e place) ; copie glissée à la souris de la 2e à la 4e place (`move` 200), « Annuler » et « Rétablir » ; au clavier :
+    poignée saisie, flèches, miniature posée (annonces, `move` 200), puis Échap (« Déplacement annulé ») ; flèches enchaînées
+    vite ou lentement : un rang par appui ;
+  - liste vide (messe sans chant) : message, « Nouvelle diapositive » et « Modifier la messe » ; ajout (201, focus sur
+    « Nouvelle diapositive » sous la diapositive, annonce « Nouvelle diapositive ajoutée : diapositive 1 sur 1. ») ;
+    « Supprimer » de la seule diapositive (liste vide, focus sur « Nouvelle diapositive ») ; « Annuler » de l'ajout (liste
+    vide), puis « Rétablir » (même UUID, sortie de la corbeille) ;
+  - 1440 px en clair (thème changé dans la page) ; 1024 px (actions sur deux lignes, aucun défilement horizontal) ; 390 px en
+    sombre et en clair (consultation seule, diapositives vierges avec le logo et « Ajoutée », aucun défilement horizontal) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : l'échec d'un changement de la liste à l'écran (réseau coupé, 422 sur `after` venu d'un autre onglet ;
+  couverts par le code et les tests du back), la sortie de l'écran pendant un changement en route, le plafond de 300
+  diapositives à l'écran, un glisser-déposer au toucher (tablette), un lecteur d'écran réel, la préprod (après la fusion).
 
 ## Composition d'une messe
 
