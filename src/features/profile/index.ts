@@ -4,4 +4,6 @@ export { ProfilePage } from './pages/profile-page';
 // texte), lues par le répertoire (informations de chaque chant).
 export { usePreferencesSync } from './hooks/use-preferences-sync';
 export { useSongListColumns } from './hooks/use-song-list-columns';
-export type { SongListColumn } from './types';
+// Vue de la saisie des présences (KAN-121), lue et enregistrée par la saisie.
+export { useAttendanceView } from './hooks/use-attendance-view';
+export type { AttendanceView, SongListColumn } from './types';

@@ -3434,7 +3434,8 @@ saisir » et la fiche, la création d'un événement est dans `features/events`,
   **Anciennes adresses** (routeur) : `/rankings` mène à `/events/rankings` ; `/rankings/attendances` et
   `/rankings/attendances/:id` à l'onglet « À saisir » (`EVENTS_TO_RECORD_PATH`, « À venir » sans le droit).
 - **Back** : `GET` et `PUT /api/events/{uuid}/attendances` (le PUT envoie `present_member_ids`, la liste **complète** des
-  présents, vide pour personne ; idempotent ; la réponse est la liste à jour), droit « saisir les présences ». **Règle du
+  présents, vide pour personne, et depuis KAN-121 `present_external_ids`, celle des externes ; idempotent ; la réponse est
+  la liste à jour), droit « saisir les présences ». **Règle du
   jour J** : le back refuse (422, clé `event`) la liste d'un événement pas encore ouvert, et l'enregistrement d'un
   événement annulé (KAN-117) ; l'écran affiche la raison du back et « Retour à l'événement », sans « Réessayer ». Types
   calqués sur les Resources (`types.ts`, snake_case).
@@ -3446,16 +3447,16 @@ saisir » et la fiche, la création d'un événement est dans `features/events`,
   par voix dès `lg` (Soprano, Alto, Ténor, Basse avec « présents / membres » de la voix ; quatre colonnes dès `xl`,
   deux en dessous). Toute la ligne est l'étiquette de la case (64 px, 56 px dès `lg`). Compteur « 5 / 9 présents »
   mis à jour à chaque case. « **Tout cocher** » et « **Tout décocher** » (grisé quand personne n'est coché ; tous deux
-  grisés pendant l'envoi) portent sur **tous** les membres, même pendant une recherche.
+  grisés pendant l'envoi) portent sur **tous** les membres, même pendant une recherche. Depuis KAN-121, cette vue par
+  pupitre est « Toute la chorale », suivie de la section « Externes », et un événement qui prend des inscriptions s'ouvre
+  sur le tableau des inscrits : voir « Saisie sur le tableau des inscrits (KAN-121, lot 8) ».
 - **Recherche** (`AttendanceSearch`, enveloppe `SearchField`) : prénom, nom **ou surnom**, sans casse ni accents,
   plusieurs mots dans n'importe quel ordre (`filterMembers` de `utils.ts`). Elle ne filtre que l'affichage : les cases
   cochées, le compteur et les compteurs par voix restent ceux de tous les membres. Aucun résultat : « Aucun membre
   ne correspond à « … » ». Le champ est dans le `<form>` : **Entrée ne l'envoie pas** (elle ferme seulement le clavier
   du mobile), sinon elle enregistrerait les présences.
 - **Surnom** : `nick_name` (colonne `users.nick_name`) s'affiche **entre parenthèses** après le nom et se cherche.
-  **`EventAttendanceResource` ne le renvoie pas encore** : le champ est optionnel dans `AttendanceMember` et, tant
-  que le back ne l'ajoute pas, rien ne s'affiche et la recherche ne le trouve pas. Côté back, il suffit de l'ajouter
-  à chaque membre de la Resource (`'nick_name' => $member->nick_name`).
+  `EventAttendanceResource` le renvoie depuis KAN-121 (champ obligatoire de `AttendanceMember`, `null` sans surnom).
 - **Enregistrement** : `useRecordEventAttendances` (`networkMode: 'always'`) met la réponse en cache et recharge
   les listes et fiches des événements (`eventKeys.records()` : l'événement quitte « À saisir »), les classements et
   l'historique ; l'écran reste ouvert sur la liste à jour (la saisie se corrige tout de suite), toast « Présences
@@ -3475,9 +3476,121 @@ saisir » et la fiche, la création d'un événement est dans `features/events`,
   recherche (Entrée sans requête), garde de sortie (confirmation, « Rester », « Quitter sans enregistrer », garde
   levée après un enregistrement dont le PUT était détourné en GET pour ne rien écrire). Le **surnom** n'a été vérifié qu'avec une réponse modifiée dans le navigateur (le
   back ne l'envoie pas). **Non vérifié** à l'écran : le compte admin, les toasts 403 et d'erreur réseau, « Annuler ».
-- **Écarts et restes** : l'en-tête de la saisie n'affiche pas le type de l'événement (le back ne renvoie que `id`,
-  `name`, `date_start` : tâche laissée ouverte, KAN-12) ; pas de repère des comptes en attente (pas de `status` par
-  membre dans la Resource, la maquette en marque un) ; le fond grisé de la maquette mobile n'est pas reproduit.
+- **Écarts et restes** : pas de repère des comptes en attente (pas de `status` par membre dans la Resource, la maquette
+  en marque un) ; le fond grisé de la maquette mobile n'est pas reproduit. L'en-tête montre le type, la date, les heures et
+  le lieu depuis KAN-121 (tâche laissée ouverte par KAN-12).
+
+### Saisie sur le tableau des inscrits (KAN-121, lot 8)
+
+Décisions du cadrage du lot 8 (5 décembre 2026) : pour un événement qui prend des inscriptions, la saisie part du **tableau
+des inscrits**, avec une recherche parmi les membres et les externes pour cocher ou ajouter quelqu'un ; la vue par pupitre
+(« Toute la chorale ») reste au choix, **mémorisé par personne** ; sans inscriptions, la vue par pupitre est la seule. Les
+**présences des externes** sont enregistrées, jamais dans les classements. L'en-tête rappelle le type, la date et le lieu ;
+le surnom s'affiche. Aucune maquette du tableau : fait d'après le besoin, avec les lignes et les cartes de la saisie
+existante.
+
+- **Back** (section KAN-121 de `kantica-back/CLAUDE.md`) :
+  - `GET /api/events/{uuid}/attendances` : `event` porte aussi `date_end`, `type`, `place` et `subscriptions_enabled` ;
+    chaque membre `nick_name` et `subscribed` (inscription en cours) ; `externals` (`id`, `last_name`, `first_name`,
+    `type`, `guest_of`, `present`) : les invités des inscriptions en cours (`guest_of`, identifiant du membre qui invite)
+    et les externes déjà présents. `present_count` et `total_count` ne comptent que les membres ;
+  - `PUT` : `present_external_ids`, liste complète des externes présents (sans la clé, ils ne changent pas) ; un externe
+    supprimé entre-temps donne une 422, dont la raison s'affiche en notification ;
+  - les autres externes se cherchent par `GET /api/externals?search=` (ouvert à tout membre depuis KAN-119) ;
+  - préférence `attendance_view` (`subscribers`, `choir` ou null) de `/api/me/preferences`.
+- **Choix de la vue** (`EventAttendances`) : un événement « prend des inscriptions » si `subscriptions_enabled` est vrai ou
+  si quelqu'un est inscrit (inscriptions closes depuis). Il montre alors le choix « Inscrits » / « Toute la chorale »
+  (`SegmentedControl`, légende « Vue de la saisie ») ; « Inscrits » par défaut. Le choix change la vue tout de suite et
+  s'enregistre dans les préférences (`useAttendanceView` de `features/profile` : `PATCH` avec mise à jour optimiste de
+  `useUpdatePreferences`). Pendant la lecture des préférences, « Chargement de la liste… » plutôt qu'une vue qui
+  changerait sous les yeux ; dès le premier essai de lecture en échec (sans attendre les nouveaux essais), ou si la
+  réponse n'a pas la clé `attendance_view` (back d'avant KAN-121, déploiement décalé), « Inscrits ». La vue préférée est
+  figée à son premier affichage : une préférence lue après coup (essai réussi après un échec) ne change pas la vue sous
+  les yeux. Sans inscriptions : vue par pupitre, sans le choix.
+- **Tableau des inscrits** (`AttendanceSubscribersView`, `buildSubscribersTable` de `utils.ts`) :
+  - section « Inscrits » (« 2 / 2 présents ») : chaque inscrit, puis ses invités en retrait (« Externe · Invité ·
+    invitation de Soa Ravelo »). Sans inscrit : « Aucun inscrit pour l'instant : cherchez une personne pour la cocher
+    présente. » ;
+  - section « Sans inscription », seulement si elle n'est pas vide : les membres présents au dernier enregistrement, cochés
+    depuis (même dans l'autre vue) ou ajoutés par la recherche, puis les externes présents ou ajoutés qui ne sont pas des
+    invités ;
+  - une ligne décochée **reste** jusqu'à l'enregistrement (`keptMemberIds`, `addedExternals`) : elle ne disparaît pas sous
+    le doigt ; l'enregistrement repart de la liste du back ;
+  - lignes communes (`AttendanceCheckRow` : toute la ligne est l'étiquette de la case, 64 px), membre (`AttendanceRow`,
+    pastille du pupitre) et externe (`AttendanceExternalRow`), dans des sections communes (`AttendanceListSection`).
+- **Recherche « Cocher ou ajouter une personne »** (`AttendancePersonSearch`, motif combobox d'ARIA 1.2) :
+  - membres filtrés dans la liste reçue (`filterMembers` : prénom, nom ou surnom, sans casse ni accents), externes par
+    `GET /api/externals?search=` après 300 ms (`useExternals` reçoit `enabled`) ; six résultats au plus par groupe, puis
+    « D'autres personnes correspondent : précisez la recherche. » ; « Recherche parmi les externes… » pendant leur
+    chargement ; seuls les externes de la saisie affichée sont montrés (pas ceux de la recherche précédente, que
+    `keepPreviousData` garderait) ;
+  - chaque résultat dit « Membre · Ténor · inscrit · présent » ou « Externe · Invité · présent » ;
+  - le premier résultat est choisi d'office ; les flèches parcourent la liste (en boucle) ; Entrée prend le résultat et
+    **n'envoie jamais le formulaire** ; sans résultat pendant la recherche des externes (retard de 300 ms ou requête en
+    cours), Entrée annonce « Recherche en cours, réessayez dans un instant. » et garde le champ, sinon elle ferme
+    seulement le clavier ; Échap ferme la liste, puis vide le champ ; après Échap, un clic dans le champ (qui a gardé le
+    focus) rouvre la liste (troisième revue) ; un clic ou un toucher prend un résultat sans
+    quitter le champ (le clavier du téléphone reste ouvert) : tout appui dans la liste (option, barre de défilement,
+    phrase d'état) garde le focus dans le champ, la liste reste ouverte ;
+  - choisir quelqu'un le coche présent et l'ajoute au tableau s'il n'y était pas ; la phrase « Andry Patrick Rabarison :
+    ajout et présence cochée. » (ou « présence cochée. », « présence déjà cochée. ») s'affiche sous le champ, dans une zone
+    `role="status"` toujours présente, et s'efface à la frappe suivante ; le nombre de résultats est lu par une zone
+    masquée ;
+  - sous `lg`, le champ remonte en haut de la page à son focus s'il est sous le premier quart de l'écran (le clavier
+    couvrirait la liste) ; plus haut, il ne bouge pas, pour ne pas faire sauter la page à chaque retour dans le champ
+    (retour de la revue). La liste passe au-dessus de la barre « Enregistrer les présences » (`z-35`), sous la barre
+    d'onglets.
+- **Vue « Toute la chorale »** (`AttendanceChoirView`) : la saisie par pupitre de KAN-12, puis la section « Externes »
+  (`AttendanceExternalsSection`) : « Famille, invités, musiciens : leur présence est enregistrée, sans compter dans les
+  classements. », une recherche « Ajouter un externe » (externes seulement) et les externes attendus (invités) ou présents,
+  ou « Aucun externe attendu ni présent. ».
+- **En-tête** (`AttendanceHeader`) : type (`EventTypeLabel`), intitulé, puis « Samedi 5 décembre · 22 h 00 – 23 h 30 ·
+  Salle paroissiale » (`formatEventHoursAndPlace`, exporté par `features/events`) ; compteur des membres, puis « + 2
+  externes » (`formatExternalsCount`). « Tout cocher » porte sur les personnes du tableau (membres et externes) dans la vue
+  « Inscrits », sur tous les membres dans « Toute la chorale » ; « Tout décocher » sur tout le monde, membres et externes,
+  dans les deux vues (les lignes restent).
+- **Formulaire** : `present_member_ids` dans l'ordre de la liste des membres et `present_external_ids` par identifiant
+  croissant (`getAttendanceDefaults`, `sortIds`) : une case cochée puis décochée rend le formulaire intact, et la garde de
+  sortie ne reste pas armée.
+- **Hors ticket** : l'heure d'un événement (`formatChoirTime`, « 22 h 00 ») a des espaces insécables : elle ne se coupe
+  plus en fin de ligne (« 23 h » puis « 30 »), sur tous les écrans des événements.
+- **Vérifié contre le vrai back** (branches `feature/kan-121-presences-inscrits`, base de dev ; concert d'essai du jour avec
+  un inscrit, son invité et un externe sans invitation ; compte admin) :
+  - 1440 px en sombre : tableau des inscrits (inscrit, invité en retrait, « Sans inscription ») ; recherche : flèches et
+    Entrée (membre ajouté et coché, formulaire non envoyé), clic sur un externe déjà présent (« présence déjà cochée. »,
+    focus resté dans le champ), aucun résultat, Échap deux fois ; ligne décochée qui reste ; « Tout décocher » puis « Tout
+    cocher » (membres et externes) ; passage à « Toute la chorale » (`PATCH /api/me/preferences` 200), relu après un
+    rechargement ; section « Externes » ; enregistrement réel (`PUT` 200 : le membre ajouté, l'inscrite et les deux
+    externes présents dans la réponse, « Présences enregistrées. ») ; garde de sortie (confirmation sur une case cochée,
+    retour sans confirmation une fois la case décochée) ;
+  - 1440 px en clair : tableau des inscrits ; externe d'essai (créé pour l'occasion, supprimé ensuite) trouvé par la
+    recherche et choisi par Entrée (« ajout et présence cochée. », « + 3 externes », ligne « Externe · Musicien » dans
+    « Sans inscription »), puis enregistré : présent dans la liste relue par l'API ;
+  - 390 px en clair : tableau, recherche (champ remonté en haut, liste entière au-dessus de la barre), choix au toucher
+    (« ajout et présence cochée. », ligne dans « Sans inscription »), horaires coupés après le tiret et non dans l'heure ;
+  - 390 px en sombre : « Toute la chorale » et sa section « Externes » ; répétition sans inscriptions : vue par pupitre
+    seule, sans le choix ;
+  - aucun défilement horizontal à 375 px ; `npm run lint`, `npm run build` ;
+  - après la revue, à 390 × 844 : champ à 320 px du haut, il remonte ; à 134 ou 200 px, il ne bouge pas ; à 260 px, il
+    remonte (événements `focusin` déclenchés par script : le panneau du navigateur intégré, sans le focus du système,
+    ne les envoie pas pour un `focus()`) ;
+  - deuxième revue, à 1440 px en sombre : appui sur la phrase d'état sous la liste, liste restée ouverte et focus dans le
+    champ ; clic sur un résultat (« Soa Ravelo : présence déjà cochée. ») ; Entrée 30 ms après la frappe d'un nom
+    d'externe : « Recherche en cours, réessayez dans un instant. », champ gardé, puis Entrée une fois les externes
+    arrivés : l'externe est pris ; première lecture des préférences mise en échec (requête interceptée, préférence
+    « Toute la chorale » enregistrée pour l'essai puis remise) : tableau des inscrits affiché avant le nouvel essai, et
+    gardé quand l'essai réussit ;
+  - troisième revue, à 1440 px en sombre : « ra » tapé (6 résultats), Échap (liste fermée, focus gardé), clic dans le
+    champ : liste rouverte avec ses 6 résultats.
+
+  **Non vérifié** : la préprod (après la fusion) ; le tableau sans aucun inscrit ; une réponse des préférences sans
+  `attendance_view` (seulement relu dans le code) ; le glissement de la barre de défilement de la liste (barres
+  superposées du navigateur intégré : le glissement simulé ne l'a pas saisie) ; le défilement de la liste au doigt (sur un
+  écran tactile, `mousedown` n'est envoyé qu'après un toucher sans glissement : son `preventDefault`, qui garde le focus,
+  ne devrait pas gêner le défilement ; non essayé sur un vrai téléphone) ; la 422 d'un externe supprimé
+  entre-temps (couverte par les tests du back) ; un vrai téléphone (clavier virtuel, défilement au focus) ; un lecteur d'écran réel. La console
+  signale « Encountered a script tag while rendering React component » : c'est la balise `<script>` que pose
+  `next-themes` (React 19), sans rapport avec cet écran.
 
 ### Classements
 

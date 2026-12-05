@@ -1,5 +1,5 @@
 import type { EventType } from '@/features/events';
-import type { Paginated } from '@/types';
+import type { ExternalType, Paginated } from '@/types';
 
 // Types calqués sur `EventAttendanceResource` du back (`GET` et `PUT
 // /api/events/{uuid}/attendances`). Les champs restent en snake_case, comme
@@ -12,6 +12,12 @@ export type AttendanceEvent = {
   name: string;
   // ISO 8601, avec le fuseau du back.
   date_start: string;
+  // Depuis KAN-121 : fin (null sans heure de fin), type, lieu (null sans lieu)
+  // et réglage des inscriptions, pour l'en-tête et le choix de la vue.
+  date_end: string | null;
+  type: EventType;
+  place: { id: number; name: string } | null;
+  subscriptions_enabled: boolean;
 };
 
 export type AttendanceMember = {
@@ -26,12 +32,33 @@ export type AttendanceMember = {
   // Voix précise (« A2 »), non affichée par cet écran.
   voice: string | null;
   // Surnom du compte (`users.nick_name`), affiché entre parenthèses et cherché
-  // par la recherche. `EventAttendanceResource` ne le renvoie pas encore : le
-  // champ est absent tant que le back ne l'ajoute pas, l'écran n'affiche alors
-  // que le nom.
-  nick_name?: string | null;
+  // par la recherche ; renvoyé depuis KAN-121.
+  nick_name: string | null;
+  // Inscription en cours à l'événement (KAN-119, KAN-121).
+  subscribed: boolean;
   present: boolean;
 };
+
+// Un externe de la saisie (KAN-121) : invité d'une inscription en cours
+// (`guest_of`, identifiant du membre qui l'invite) ou déjà présent. Ses
+// présences sont enregistrées à part et ne comptent jamais dans les
+// classements, ni dans « 5 / 9 présents ».
+export type AttendanceExternal = {
+  id: number;
+  last_name: string;
+  // Null tant que l'externe n'a pas de prénom.
+  first_name: string | null;
+  type: ExternalType;
+  guest_of: number | null;
+  present: boolean;
+};
+
+// Externe trouvé par la recherche de la saisie (KAN-121, `GET /api/externals`) :
+// ce que sa ligne affiche une fois ajouté.
+export type FoundExternal = Pick<
+  AttendanceExternal,
+  'id' | 'last_name' | 'first_name' | 'type'
+>;
 
 // `present_count` et `total_count` donnent le « 5 / 9 présents » de la lecture ;
 // l'écran le recalcule en direct à chaque case cochée.
@@ -40,6 +67,8 @@ export type EventAttendance = {
   present_count: number;
   total_count: number;
   members: AttendanceMember[];
+  // Par nom puis prénom (KAN-121).
+  externals: AttendanceExternal[];
 };
 
 // Une ligne d'un classement (`RankingResource` du back, KAN-3) : rang de 1 à 7

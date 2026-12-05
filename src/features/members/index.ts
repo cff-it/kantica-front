@@ -6,6 +6,8 @@ export { MemberChooser } from './components/member-chooser';
 // Choix d'un externe dans une fenêtre : invités d'une inscription (KAN-119).
 export { ExternalChooser } from './components/external-chooser';
 export { getExternalTypeLabel } from './externals';
+// Recherche des externes à cocher présents (saisie des présences, KAN-121).
+export { useExternals } from './hooks/use-externals';
 export { ImportMembersLayout } from './components/import-members-layout';
 export { ImportMembersPage } from './pages/import-members-page';
 export { ImportReportPage } from './pages/import-report-page';

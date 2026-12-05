@@ -77,11 +77,12 @@ export function getChoirDateParts(value: string): {
   };
 }
 
-// « 15 h 00 » (« 9 h 00 » le matin).
+// « 15 h 00 » (« 9 h 00 » le matin), avec des espaces insécables : l'heure
+// ne se coupe pas en fin de ligne (« 23 h » puis « 30 » à la ligne suivante).
 export function formatChoirTime(value: string): string {
   const parts = timeFormatter.formatToParts(new Date(value));
 
-  return `${Number(readPart(parts, 'hour'))} h ${readPart(parts, 'minute')}`;
+  return `${Number(readPart(parts, 'hour'))}\u00a0h\u00a0${readPart(parts, 'minute')}`;
 }
 
 // Jour d'une date (« 2026-12-05 »), pour un champ `type="date"` ; sans date,

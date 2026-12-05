@@ -5,13 +5,13 @@ import { isNotFoundError } from '@/lib/api-errors';
 
 import { recordEventAttendances } from '../api/record-event-attendances';
 import { attendanceKeys } from '../keys';
+import type { AttendanceInput } from '../schemas';
 
 export function useRecordEventAttendances(uuid: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (presentMemberIds: number[]) =>
-      recordEventAttendances(uuid, presentMemberIds),
+    mutationFn: (input: AttendanceInput) => recordEventAttendances(uuid, input),
     // Même raison que `useAssignMemberVoice` : l'échec doit s'afficher tout de
     // suite, même hors ligne.
     networkMode: 'always',
