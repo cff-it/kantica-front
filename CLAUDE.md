@@ -3651,10 +3651,12 @@ le modèle des autres blocs de la fiche et de « Mon historique de présence ».
   - après la revue, admin à 1440 px : sur une répétition sans cotisation, la phrase cite les paiements ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion) ; le bloc vu par un responsable sans le droit ou par un compte qui ne suit
-  pas les cotisations (règles du back, couvertes par ses tests ; à l'écran, la phrase sans « des paiements ») ; l'écran d'un membre (l'API lui donne `can.view_history`
-  faux : le bloc n'est pas monté) ; le 403, le 404 et une erreur réseau à l'écran ; un lecteur d'écran réel ; un vrai
-  téléphone.
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` : `57baaa4`).
+
+  **Non vérifié** : les écrans en préprod ; le bloc vu par un responsable sans le droit ou par un compte qui ne suit pas
+  les cotisations (règles du back, couvertes par ses tests ; à l'écran, la phrase sans « des paiements ») ; l'écran d'un
+  membre (l'API lui donne `can.view_history` faux : le bloc n'est pas monté) ; le 403, le 404 et une erreur réseau à
+  l'écran ; un lecteur d'écran réel ; un vrai téléphone.
 
 ## Saisie des présences et classements
 
