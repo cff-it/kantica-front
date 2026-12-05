@@ -1,8 +1,12 @@
 import {
   Bold,
+  BringToFront,
   Italic,
+  LayersArrowDown,
+  LayersArrowUp,
   Minus,
   Plus,
+  SendToBack,
   TextAlignCenter,
   TextAlignEnd,
   TextAlignStart,
@@ -17,11 +21,13 @@ import { cn } from '@/lib/utils';
 import {
   getLargerFontSize,
   getSmallerFontSize,
+  NEW_TEXT_STYLE,
   parseFontSize,
   SLIDE_MAX_FONT_SIZE,
   SLIDE_MAX_OBJECTS,
   SLIDE_MIN_FONT_SIZE,
 } from '../slide-editing';
+import { canRestack, type StackChange } from '../slide-geometry';
 import { SLIDE_FONTS } from '../slides';
 import type { SlideFont, SlideTextAlign, SlideTextObject } from '../types';
 
@@ -35,13 +41,26 @@ export type TextBoxChanges = Partial<
   >
 >;
 
+// Style d'une zone tel que les outils le montrent.
+type TextStyle = Pick<
+  SlideTextObject,
+  'id' | 'font' | 'size' | 'bold' | 'italic' | 'color' | 'align'
+>;
+
+// Outils montrés, invisibles, sans zone choisie : ils gardent leur place.
+const PLACEHOLDER_STYLE: TextStyle = { id: '', ...NEW_TEXT_STYLE };
+
 type SlideTextToolbarProps = {
   // Zone de texte choisie, `null` sans choix.
   object: SlideTextObject | null;
   objectsCount: number;
+  // Place de la zone choisie parmi les objets (0 : tout dessous), -1 sans
+  // choix.
+  stackIndex: number;
   onAdd: () => void;
   onRemove: () => void;
   onChange: (changes: TextBoxChanges, mergeKey?: string) => void;
+  onRestack: (change: StackChange) => void;
   // Fin d'une saisie continue (champ quitté, couleur refermée).
   onSeal: () => void;
 };
@@ -53,22 +72,39 @@ const ALIGNMENTS: { value: SlideTextAlign; label: string; icon: LucideIcon }[] =
     { value: 'right', label: 'Aligner à droite', icon: TextAlignEnd },
   ];
 
+// Ordre des objets (KAN-127, vocabulaire du cadrage) : un bouton est
+// désactivé quand il ne changerait rien (zone déjà devant ou derrière).
+const STACK_ACTIONS: { value: StackChange; label: string; icon: LucideIcon }[] =
+  [
+    { value: 'front', label: 'Mettre au premier plan', icon: BringToFront },
+    { value: 'forward', label: 'Avancer', icon: LayersArrowUp },
+    { value: 'backward', label: 'Reculer', icon: LayersArrowDown },
+    { value: 'back', label: "Mettre à l'arrière-plan", icon: SendToBack },
+  ];
+
 // Garde le focus où il est (le texte en cours de frappe reste ouvert) quand
 // on touche un bouton de la barre à la souris.
 const keepFocus = (event: { preventDefault: () => void }) =>
   event.preventDefault();
 
-// Barre d'outils de l'éditeur (KAN-125, cadrage du lot 9) : « Texte » (ajouter
-// une zone de texte) et, pour la zone choisie, « Supprimer la zone de texte »,
-// puis police, taille (8 à 120 points), gras, italique, couleur et alignement,
-// un seul style pour toute la zone. Boutons de 44 px ; la barre tient sur une
-// ligne dès 1440 px de large et passe à la ligne par groupes en dessous.
+// Barre d'outils de l'éditeur (KAN-125, cadrage du lot 9), sur deux lignes
+// (KAN-127). En haut, les objets : « Texte » (ajouter une zone de texte) et,
+// pour la zone choisie, « Supprimer la zone de texte » et son ordre parmi les
+// objets. En bas, le style de la zone choisie : police, taille (8 à 120
+// points), gras, italique, couleur et alignement, un seul style pour toute la
+// zone. Boutons de 44 px. La hauteur de la barre ne change pas quand on
+// choisit une zone : sans choix, les outils du style restent à leur place,
+// invisibles, sous la consigne (ils passent sur deux lignes sous environ
+// 1250 px de large). La diapositive ne bouge donc pas sous le pointeur au
+// début d'un geste.
 export function SlideTextToolbar({
   object,
   objectsCount,
+  stackIndex,
   onAdd,
   onRemove,
   onChange,
+  onRestack,
   onSeal,
 }: SlideTextToolbarProps) {
   const full = objectsCount >= SLIDE_MAX_OBJECTS;
@@ -77,9 +113,9 @@ export function SlideTextToolbar({
     <div
       role="group"
       aria-label="Barre d'outils"
-      className="flex min-h-15 flex-wrap items-center gap-x-0.5 gap-y-2 rounded-xl border bg-card p-2"
+      className="space-y-2 rounded-xl border bg-card p-2"
     >
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-x-0.5 gap-y-2">
         <Button
           type="button"
           variant="ghost"
@@ -102,78 +138,135 @@ export function SlideTextToolbar({
           Texte
         </Button>
         {object ? (
-          <ToolbarButton
-            label="Supprimer la zone de texte"
-            icon={Trash2}
-            onClick={onRemove}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          />
+          <>
+            <ToolbarSeparator />
+            <ToolbarButton
+              label="Supprimer la zone de texte"
+              icon={Trash2}
+              onClick={onRemove}
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            />
+            <ToolbarSeparator />
+            <div
+              role="group"
+              aria-label="Ordre des objets"
+              className="flex gap-1"
+            >
+              {STACK_ACTIONS.map((action) => {
+                const disabled = !canRestack(
+                  stackIndex,
+                  objectsCount,
+                  action.value,
+                );
+
+                return (
+                  <ToolbarButton
+                    key={action.value}
+                    label={action.label}
+                    icon={action.icon}
+                    aria-disabled={disabled || undefined}
+                    onClick={() => {
+                      if (!disabled) {
+                        onRestack(action.value);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </>
         ) : null}
       </div>
-      <ToolbarSeparator />
-      {object ? (
-        <>
-          <select
-            aria-label="Police"
-            value={object.font}
-            onChange={(event) =>
-              onChange({ font: event.target.value as SlideFont })
-            }
-            className="h-11 rounded-lg border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-          >
-            {SLIDE_FONTS.map((font) => (
-              <option key={font} value={font}>
-                {font}
-              </option>
-            ))}
-          </select>
-          <FontSizeField
-            key={object.id}
-            size={object.size}
-            onChange={(size, typing) =>
-              onChange({ size }, typing ? 'size' : undefined)
-            }
+      <div className="relative">
+        <div
+          inert={!object}
+          className={cn(
+            'flex min-h-11 flex-wrap items-center gap-x-0.5 gap-y-2',
+            !object && 'invisible',
+          )}
+        >
+          <TextStyleTools
+            object={object ?? PLACEHOLDER_STYLE}
+            onChange={onChange}
             onSeal={onSeal}
           />
-          <ToolbarSeparator />
-          <ToolbarToggle
-            label="Gras"
-            shortcut="B"
-            icon={Bold}
-            pressed={object.bold}
-            onToggle={() => onChange({ bold: !object.bold })}
-          />
-          <ToolbarToggle
-            label="Italique"
-            shortcut="I"
-            icon={Italic}
-            pressed={object.italic}
-            onToggle={() => onChange({ italic: !object.italic })}
-          />
-          <ColorField
-            value={object.color}
-            onChange={(color) => onChange({ color }, 'color')}
-            onSeal={onSeal}
-          />
-          <ToolbarSeparator />
-          <div role="group" aria-label="Alignement" className="flex gap-1">
-            {ALIGNMENTS.map((alignment) => (
-              <ToolbarToggle
-                key={alignment.value}
-                label={alignment.label}
-                icon={alignment.icon}
-                pressed={object.align === alignment.value}
-                onToggle={() => onChange({ align: alignment.value })}
-              />
-            ))}
-          </div>
-        </>
-      ) : (
-        <p className="px-2 text-base text-muted-foreground">
-          Choisissez une zone de texte pour la modifier.
-        </p>
-      )}
+        </div>
+        {object ? null : (
+          <p className="absolute inset-x-0 top-0 flex h-11 items-center px-2 text-base text-muted-foreground">
+            Choisissez une zone de texte pour la modifier.
+          </p>
+        )}
+      </div>
     </div>
+  );
+}
+
+type TextStyleToolsProps = {
+  object: TextStyle;
+  onChange: (changes: TextBoxChanges, mergeKey?: string) => void;
+  onSeal: () => void;
+};
+
+// Style de la zone choisie : police, taille, gras, italique, couleur,
+// alignement.
+function TextStyleTools({ object, onChange, onSeal }: TextStyleToolsProps) {
+  return (
+    <>
+      <select
+        aria-label="Police"
+        value={object.font}
+        onChange={(event) =>
+          onChange({ font: event.target.value as SlideFont })
+        }
+        className="h-11 rounded-lg border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+      >
+        {SLIDE_FONTS.map((font) => (
+          <option key={font} value={font}>
+            {font}
+          </option>
+        ))}
+      </select>
+      <FontSizeField
+        key={object.id}
+        size={object.size}
+        onChange={(size, typing) =>
+          onChange({ size }, typing ? 'size' : undefined)
+        }
+        onSeal={onSeal}
+      />
+      <ToolbarSeparator />
+      <ToolbarToggle
+        label="Gras"
+        shortcut="B"
+        icon={Bold}
+        pressed={object.bold}
+        onToggle={() => onChange({ bold: !object.bold })}
+      />
+      <ToolbarToggle
+        label="Italique"
+        shortcut="I"
+        icon={Italic}
+        pressed={object.italic}
+        onToggle={() => onChange({ italic: !object.italic })}
+      />
+      <ColorField
+        value={object.color}
+        onChange={(color) => onChange({ color }, 'color')}
+        onSeal={onSeal}
+      />
+      <ToolbarSeparator />
+      <div role="group" aria-label="Alignement" className="flex gap-1">
+        {ALIGNMENTS.map((alignment) => (
+          <ToolbarToggle
+            key={alignment.value}
+            label={alignment.label}
+            icon={alignment.icon}
+            pressed={object.align === alignment.value}
+            onToggle={() => onChange({ align: alignment.value })}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 

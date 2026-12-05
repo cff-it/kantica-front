@@ -1,3 +1,4 @@
+import { SLIDE_HEIGHT } from './slide-geometry';
 import type { MassSlide, SlideObject, SlideTextObject } from './types';
 
 // Éditeur des diapositives (KAN-125) : fonctions pures, sans état React.
@@ -8,9 +9,6 @@ export const SLIDE_MAX_OBJECTS = 50;
 export const SLIDE_TEXT_MAX_LENGTH = 20000;
 export const SLIDE_MIN_FONT_SIZE = 8;
 export const SLIDE_MAX_FONT_SIZE = 120;
-
-// Une diapositive mesure 1280 × 720 pixels.
-const SLIDE_HEIGHT = 720;
 
 // Tailles proposées par « Réduire » et « Agrandir », comme dans PowerPoint :
 // de point en point pour les petites tailles, par paliers ensuite.
@@ -187,8 +185,8 @@ export function removeSlideObject(
 // Place d'une nouvelle zone de texte, sur toute la largeur utile : la bande
 // libre (sans aucun objet) la plus proche du milieu de la diapositive. Sans
 // bande libre, le milieu, décalé vers le bas si une zone y est déjà posée
-// (zones ajoutées l'une après l'autre). Tant qu'un objet ne se déplace pas
-// (KAN-127), une zone posée sur les paroles les cacherait.
+// (zones ajoutées l'une après l'autre). Posée sur les paroles, une zone les
+// cacherait jusqu'à ce qu'on la déplace (KAN-127).
 const NEW_BOX = { x: 90, width: 1100, height: 120 };
 const NEW_BOX_MIDDLE = 300;
 const NEW_BOX_MARGIN = 20;
@@ -231,7 +229,20 @@ function getNewBoxY(objects: SlideObject[]): number {
   return y;
 }
 
-// Nouvelle zone de texte : « Texte » en Source Sans 3 blanc de 40 points.
+// Style d'une nouvelle zone de texte : Source Sans 3 blanc de 40 points.
+export const NEW_TEXT_STYLE: Pick<
+  SlideTextObject,
+  'font' | 'size' | 'bold' | 'italic' | 'color' | 'align'
+> = {
+  font: 'Source Sans 3',
+  size: 40,
+  bold: false,
+  italic: false,
+  color: '#ffffff',
+  align: 'left',
+};
+
+// Nouvelle zone de texte : « Texte », au style de `NEW_TEXT_STYLE`.
 export function createTextBox(objects: SlideObject[]): SlideTextObject {
   const { x, width, height } = NEW_BOX;
   const y = getNewBoxY(objects);
@@ -244,12 +255,7 @@ export function createTextBox(objects: SlideObject[]): SlideTextObject {
     width,
     height,
     text: 'Texte',
-    font: 'Source Sans 3',
-    size: 40,
-    bold: false,
-    italic: false,
-    color: '#ffffff',
-    align: 'left',
+    ...NEW_TEXT_STYLE,
     uppercase: false,
     letter_spacing: 0,
     line_height: 1.2,
