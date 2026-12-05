@@ -11,6 +11,9 @@ export const eventKeys = {
   toRecord: (type: number | undefined) =>
     [...eventKeys.records(), 'to-record', type ?? null] as const,
   detail: (uuid: string) => [...eventKeys.records(), 'detail', uuid] as const,
+  // Liste des inscrits d'un événement (KAN-119), rechargée avec les fiches.
+  subscriptions: (uuid: string) =>
+    [...eventKeys.records(), 'subscriptions', uuid] as const,
   // Réglages (KAN-117) : types d'événements et lieux.
   types: () => [...eventKeys.all, 'types'] as const,
   places: () => [...eventKeys.all, 'places'] as const,

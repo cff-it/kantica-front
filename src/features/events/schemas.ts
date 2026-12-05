@@ -6,7 +6,8 @@ import { parseCoordinates } from './coordinates';
 // fin, viennent de champs natifs et sont jointes à l'envoi (`toEventInput`).
 // Le front contrôle la présence et l'ordre visible ; le back valide le reste,
 // son erreur s'affiche sous le champ. `manager_is_default` : à la création,
-// responsable laissé au créateur (le back le pose lui-même).
+// responsable laissé au créateur (le back le pose lui-même). Inscriptions
+// (KAN-119) : ouverture et clôture facultatives, chacune en date et heure.
 export const eventFormSchema = z
   .object({
     event_type_id: z.number().int().positive('Type requis'),
@@ -31,6 +32,11 @@ export const eventFormSchema = z
       })
       .nullable(),
     manager_is_default: z.boolean(),
+    subscriptions_enabled: z.boolean(),
+    open_date: z.string(),
+    open_time: z.string(),
+    close_date: z.string(),
+    close_time: z.string(),
   })
   .superRefine((values, context) => {
     // Une date de fin sans heure ne dit pas quand l'événement finit ; une
@@ -42,8 +48,79 @@ export const eventFormSchema = z
         message: 'Heure de fin requise',
       });
     }
+
+    if (!values.subscriptions_enabled) {
+      return;
+    }
+
+    // Ouverture et clôture des inscriptions : la date et l'heure vont ensemble
+    // (vides toutes les deux : tout de suite, ou au début de l'événement).
+    for (const prefix of ['open', 'close'] as const) {
+      const date = values[`${prefix}_date`];
+      const time = values[`${prefix}_time`];
+
+      if (date !== '' && time === '') {
+        context.addIssue({
+          code: 'custom',
+          path: [`${prefix}_time`],
+          message: 'Heure requise',
+        });
+      }
+
+      if (date === '' && time !== '') {
+        context.addIssue({
+          code: 'custom',
+          path: [`${prefix}_date`],
+          message: 'Date requise',
+        });
+      }
+    }
   });
 export type EventFormInput = z.infer<typeof eventFormSchema>;
+
+// Message d'une inscription et de son annulation : 1000 caractères au plus,
+// comme le back. Dix invités au plus.
+export const SUBSCRIPTION_MESSAGE_MAX = 1000;
+export const SUBSCRIPTION_GUESTS_MAX = 10;
+
+const subscriptionMessageSchema = z
+  .string()
+  .trim()
+  .max(
+    SUBSCRIPTION_MESSAGE_MAX,
+    `Message trop long (${SUBSCRIPTION_MESSAGE_MAX} caractères au plus)`,
+  );
+
+// « S'inscrire » et « Modifier mon inscription » (KAN-119) : motif, message
+// et invités facultatifs. `reason` vide : sans motif.
+export const subscriptionFormSchema = z.object({
+  reason: z.enum(['', 'invitation', 'possible_absence', 'other']),
+  message: subscriptionMessageSchema,
+  guests: z
+    .array(
+      z.object({
+        id: z.number(),
+        last_name: z.string(),
+        first_name: z.string().nullable(),
+        type: z.enum(['family', 'guest', 'musician']),
+      }),
+    )
+    .max(
+      SUBSCRIPTION_GUESTS_MAX,
+      `${SUBSCRIPTION_GUESTS_MAX} invités au plus.`,
+    ),
+});
+export type SubscriptionFormInput = z.infer<typeof subscriptionFormSchema>;
+
+// « Annuler mon inscription » : un message pour le responsable, obligatoire
+// (même phrase que le back).
+export const cancelSubscriptionSchema = z.object({
+  message: subscriptionMessageSchema.min(
+    1,
+    'Dites au responsable pourquoi vous annulez votre inscription.',
+  ),
+});
+export type CancelSubscriptionInput = z.infer<typeof cancelSubscriptionSchema>;
 
 // Fenêtre d'un lieu (KAN-117) : nom, adresse et coordonnées GPS facultatives,
 // collées depuis une carte (« -18.9137, 47.5361 »).

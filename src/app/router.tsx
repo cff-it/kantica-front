@@ -20,6 +20,7 @@ import {
 } from '@/features/auth';
 import {
   EventPage,
+  EventSubscriptionsPage,
   EventsListPage,
   EventsSettingsPage,
 } from '@/features/events';
@@ -342,6 +343,14 @@ const routes: RouteObject[] = [
             path: paths.event,
             element: <EventPage />,
             handle: { title: 'Événement' },
+          },
+          {
+            // Liste des inscrits (KAN-119) : sans garde de droit, le
+            // responsable d'un événement peut être un simple membre ; le back
+            // refuse les autres (403), l'écran le dit.
+            path: paths.eventSubscriptions,
+            element: <EventSubscriptionsPage />,
+            handle: { title: 'Inscrits' },
           },
           {
             // Anciennes adresses de « Présences et Classements » (KAN-12,

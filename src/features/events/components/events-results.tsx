@@ -102,6 +102,7 @@ export function EventsResults({
             key={event.id}
             event={event}
             showPresence={period === 'past'}
+            showSubscription={period === 'upcoming'}
             from={from}
           />
         ))}

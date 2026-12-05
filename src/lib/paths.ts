@@ -73,6 +73,9 @@ export const paths = {
   // Saisie des présences d'un événement (KAN-12 ; droit « saisir les
   // présences », KAN-114), ouverte depuis sa fiche ou l'onglet « À saisir ».
   eventAttendances: '/events/:uuid/attendances',
+  // Liste des inscrits d'un événement (KAN-119) : son responsable et le droit
+  // « gérer les événements » (le back refuse les autres).
+  eventSubscriptions: '/events/:uuid/subscriptions',
   // Anciennes adresses de « Présences et Classements » (KAN-12, KAN-3), avant
   // KAN-118 : elles mènent aux classements et à l'onglet « À saisir ».
   legacyRankings: '/rankings',
@@ -183,6 +186,12 @@ export function getEventPath(uuid: string): string {
 // est le motif de la route).
 export function getEventAttendancesPath(uuid: string): string {
   return `${getEventPath(uuid)}/attendances`;
+}
+
+// Chemin de la liste des inscrits d'un événement (`paths.eventSubscriptions`
+// est le motif de la route).
+export function getEventSubscriptionsPath(uuid: string): string {
+  return `${getEventPath(uuid)}/subscriptions`;
 }
 
 // Onglet « À saisir » de la liste des événements (KAN-118), qui remplace

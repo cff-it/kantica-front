@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Trash2,
   UserRound,
-  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
@@ -24,16 +23,12 @@ import { cn } from '@/lib/utils';
 
 import { useSetEventCancellation } from '../hooks/use-set-event-cancellation';
 import type { EventDetail } from '../types';
-import {
-  formatEventSchedule,
-  formatSubscriptionsCount,
-  getManagerName,
-  getPlaceMapUrl,
-} from '../utils';
+import { formatEventSchedule, getManagerName, getPlaceMapUrl } from '../utils';
 import { CancelEventDialog } from './cancel-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { EventFormDialog } from './event-form-dialog';
 import { EventStatusBadge } from './event-status-badge';
+import { EventSubscriptionCard } from './event-subscription-card';
 import { EventTypeLabel } from './event-type-label';
 import { MyPresenceBadge } from './my-presence-badge';
 
@@ -94,8 +89,9 @@ function PlaceValue({ place }: { place: EventDetail['place'] }) {
 }
 
 // Informations de la fiche, pour tous les rôles : date et heures, lieu,
-// responsable, nombre d'inscrits et, une fois les présences saisies, celle du
-// compte connecté (un membre ne voit que sa propre situation).
+// responsable et, une fois les présences saisies, celle du compte connecté (un
+// membre ne voit que sa propre situation). Les inscriptions ont leur bloc
+// (KAN-119).
 function EventInfoCard({ event }: { event: EventDetail }) {
   const schedule = formatEventSchedule(event);
   const present =
@@ -122,11 +118,6 @@ function EventInfoCard({ event }: { event: EventDetail }) {
           ) : (
             <p className="text-muted-foreground">Non précisé</p>
           )}
-        </InfoRow>
-        <InfoRow icon={Users} label="Inscriptions">
-          <p className="font-semibold">
-            {formatSubscriptionsCount(event.subscriptions_count)}
-          </p>
         </InfoRow>
         {present !== null ? (
           <InfoRow icon={ClipboardCheck} label="Ma présence">
@@ -290,8 +281,9 @@ type EventDetailViewProps = {
 };
 
 // Fiche d'un événement (KAN-118), pour tous les rôles : retour à la liste,
-// type, intitulé et statut, puis les informations et, à droite dès `lg`, les
-// actions que les droits du compte ouvrent (aucune pour un membre).
+// type, intitulé et statut, puis les informations, les inscriptions (KAN-119)
+// et, à droite dès `lg`, les actions que les droits du compte ouvrent (aucune
+// pour un membre).
 export function EventDetailView({ event, listPath }: EventDetailViewProps) {
   const { can } = event;
   const hasActions =
@@ -324,7 +316,10 @@ export function EventDetailView({ event, listPath }: EventDetailViewProps) {
             : 'lg:max-w-3xl',
         )}
       >
-        <EventInfoCard event={event} />
+        <div className="space-y-6">
+          <EventInfoCard event={event} />
+          <EventSubscriptionCard event={event} listPath={listPath} />
+        </div>
         {hasActions ? <EventActions event={event} listPath={listPath} /> : null}
       </div>
     </div>
