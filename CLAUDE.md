@@ -3514,6 +3514,13 @@ la liste des inscrits et de « Mon historique de présence ».
   relu dans le tableau. 422 sous les champs ; sur `member_id` ou `dues` (inscription annulée, cotisation retirée ou
   événement annulé entre-temps), la raison du back en notification et la fenêtre fermée ; 404 et 403 en notification.
   Réussi : « Paiement enregistré. » ; le focus revient au bouton, ou, s'il a disparu (tout est payé), à la ligne.
+  - Ligne relue qui n'a plus rien à payer pendant que la fenêtre est ouverte (revue de la PR : paiement saisi par
+    quelqu'un d'autre, puis refusé à l'envoi, ce qui relit le tableau) : la raison remplace le formulaire (« Tout est
+    payé : plus rien à enregistrer. », ou l'inscription, ou l'événement, annulés : `getDuesPaymentClosedReason`) avec
+    « Fermer », qui prend le focus et porte la raison en description. Sans cela, tout montant était refusé par le message
+    de dépassement.
+  - Pendant l'envoi et une fois la fenêtre fermée, la ligne affichée ne suit plus le tableau : le tableau renvoyé par un
+    paiement réussi arrive avant la fermeture, et l'aide du montant ou le rappel ne doivent pas changer sous les yeux.
 - **« Paiements de Soa Ravelo »** (`DuesPaymentsDialog`) : la situation, puis les paiements du plus ancien au plus récent :
   montant et jour, commentaire, « Saisi le samedi 5 décembre par Tojo Randria » ; un paiement annulé reste, barré, avec le
   badge « Annulé » et « Annulé le … par … ». « Annuler » demande confirmation **dans la même fenêtre** (« Annuler ce
@@ -3541,6 +3548,10 @@ la liste des inscrits et de « Mon historique de présence ».
   - membre à 390 px en sombre : fiche (« Ma cotisation »), rappel dans la fenêtre d'inscription, phrase de l'annulation,
     Profil, « Mes cotisations » ; à 1440 px en clair : « Mes cotisations » et fiche ; à 390 px en clair : « À vous
     rendre » (inscription payée puis annulée) ;
+  - après la revue, admin à 1440 px en sombre : fenêtre ouverte, reste payé par l'API, puis « Enregistrer le paiement » :
+    vrai 422, tableau relu, « Tout est payé : plus rien à enregistrer. » avec le focus sur « Fermer », puis focus sur la
+    ligne à la fermeture ; paiement réussi : ni ce message ni un autre rappel pendant l'envoi et la fermeture (relevé par un
+    observateur dans la page) ; les deux paiements d'essai annulés ensuite ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : la préprod (après la fusion) ; le tableau ouvert par un compte sans le droit (même garde que les autres

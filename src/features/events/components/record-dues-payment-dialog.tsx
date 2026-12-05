@@ -1,6 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
-import { useMemo, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -24,6 +31,7 @@ import { getFullName } from '@/lib/names';
 
 import {
   formatDuesPeople,
+  getDuesPaymentClosedReason,
   getDuesPaymentDefaults,
   toDuesPaymentInput,
 } from '../dues';
@@ -207,6 +215,40 @@ function RecordDuesPaymentForm({
   );
 }
 
+// Plus rien à enregistrer (ligne changée pendant que la fenêtre était
+// ouverte) : la raison, à la place du formulaire, et « Fermer », qui prend le
+// focus (le champ qui l'avait a disparu avec le formulaire) et porte la raison
+// en description, lue avec lui.
+function RecordClosedNotice({ reason }: { reason: string }) {
+  const reasonId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p id={reasonId} className="text-base">
+        {reason}
+      </p>
+      <DialogFooter>
+        <DialogClose asChild>
+          <ActionButton
+            ref={closeRef}
+            type="button"
+            variant="outline"
+            aria-describedby={reasonId}
+            className="sm:w-auto"
+          >
+            Fermer
+          </ActionButton>
+        </DialogClose>
+      </DialogFooter>
+    </div>
+  );
+}
+
 // « Soa Ravelo, avec 1 invité : 20 000 Ar dus, 15 000 Ar déjà payés. »
 function getRowSummary(row: EventDuesRow): string {
   const name = getFullName(row.member) || 'Nom non renseigné';
@@ -220,6 +262,7 @@ type RecordDuesPaymentDialogProps = {
   // Ligne de la personne qui paie, relue dans le tableau ; gardée pendant
   // l'animation de sortie.
   row: EventDuesRow | null;
+  eventCancelled: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // Rend le focus au bouton qui a ouvert la fenêtre (`useReturnFocus`).
@@ -230,15 +273,32 @@ type RecordDuesPaymentDialogProps = {
 // jamais plus), jour du paiement (aujourd'hui proposé, jamais après) et
 // commentaire facultatif. Feuille en bas sur mobile, fenêtre centrée dès `md`.
 // Le formulaire repart de zéro à chaque ouverture ; pendant l'envoi, la
-// fenêtre ne se ferme pas.
+// fenêtre ne se ferme pas. Si la ligne relue n'a plus rien à payer (paiement
+// saisi ailleurs, inscription ou événement annulés), la raison remplace le
+// formulaire.
 export function RecordDuesPaymentDialog({
   uuid,
   row,
+  eventCancelled,
   open,
   onOpenChange,
   onCloseAutoFocus,
 }: RecordDuesPaymentDialogProps) {
   const record = useRecordDuesPayment();
+  // Ligne affichée : celle du tableau relu, sauf pendant l'envoi (le tableau
+  // renvoyé par le paiement arrive avant la fermeture de la fenêtre, et ne
+  // doit pas changer l'aide du montant ni afficher « Tout est payé » sous les
+  // yeux) et une fois la fenêtre fermée (l'animation de sortie garde ce qui
+  // était affiché).
+  const [shownRow, setShownRow] = useState(row);
+
+  if (open && !record.isPending && shownRow !== row) {
+    setShownRow(row);
+  }
+
+  const closedReason = shownRow
+    ? getDuesPaymentClosedReason(shownRow, eventCancelled)
+    : null;
 
   return (
     <Dialog
@@ -259,14 +319,17 @@ export function RecordDuesPaymentDialog({
             Enregistrer un paiement
           </DialogTitle>
           <DialogDescription className="text-base wrap-anywhere">
-            {row ? getRowSummary(row) : null}
+            {shownRow ? getRowSummary(shownRow) : null}
           </DialogDescription>
         </DialogHeader>
-        {row ? (
+        {shownRow && closedReason ? (
+          <RecordClosedNotice reason={closedReason} />
+        ) : null}
+        {shownRow && !closedReason ? (
           <RecordDuesPaymentForm
-            key={row.member.id}
+            key={shownRow.member.id}
             uuid={uuid}
-            row={row}
+            row={shownRow}
             record={record}
             onClose={() => onOpenChange(false)}
           />

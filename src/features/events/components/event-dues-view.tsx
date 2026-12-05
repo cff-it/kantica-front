@@ -171,6 +171,7 @@ function EventDuesContent({ event }: { event: EventDetail }) {
       <RecordDuesPaymentDialog
         uuid={event.uuid}
         row={recordRow}
+        eventCancelled={eventCancelled}
         open={recordDialog.open}
         onOpenChange={(open) => setRecordDialog((dialog) => ({ ...dialog, open }))}
         onCloseAutoFocus={recordFocus.onCloseAutoFocus}

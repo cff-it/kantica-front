@@ -142,6 +142,26 @@ export function canRecordDuesPayment(
   );
 }
 
+// Pourquoi « Enregistrer un paiement » n'a plus rien à enregistrer, ou `null` :
+// la ligne relue dans le tableau a changé pendant que la fenêtre était ouverte
+// (paiement saisi ailleurs, inscription ou événement annulés).
+export function getDuesPaymentClosedReason(
+  row: EventDuesRow,
+  eventCancelled: boolean,
+): string | null {
+  if (canRecordDuesPayment(row, eventCancelled)) {
+    return null;
+  }
+
+  if (eventCancelled) {
+    return "L'événement a été annulé : il ne prend plus de paiement.";
+  }
+
+  return row.subscription.cancelled_at !== null
+    ? "Cette inscription a été annulée : plus rien n'est dû."
+    : 'Tout est payé : plus rien à enregistrer.';
+}
+
 // Identifiant d'une ligne du tableau des cotisations : le focus y revient
 // quand le bouton qui avait ouvert une fenêtre a disparu.
 export function getDuesRowId(memberId: number): string {
