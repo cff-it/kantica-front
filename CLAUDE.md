@@ -3528,7 +3528,8 @@ existante.
   - le premier résultat est choisi d'office ; les flèches parcourent la liste (en boucle) ; Entrée prend le résultat et
     **n'envoie jamais le formulaire** ; sans résultat pendant la recherche des externes (retard de 300 ms ou requête en
     cours), Entrée annonce « Recherche en cours, réessayez dans un instant. » et garde le champ, sinon elle ferme
-    seulement le clavier ; Échap ferme la liste, puis vide le champ ; un clic ou un toucher prend un résultat sans
+    seulement le clavier ; Échap ferme la liste, puis vide le champ ; après Échap, un clic dans le champ (qui a gardé le
+    focus) rouvre la liste (troisième revue) ; un clic ou un toucher prend un résultat sans
     quitter le champ (le clavier du téléphone reste ouvert) : tout appui dans la liste (option, barre de défilement,
     phrase d'état) garde le focus dans le champ, la liste reste ouverte ;
   - choisir quelqu'un le coche présent et l'ajoute au tableau s'il n'y était pas ; la phrase « Andry Patrick Rabarison :
@@ -3578,11 +3579,15 @@ existante.
     d'externe : « Recherche en cours, réessayez dans un instant. », champ gardé, puis Entrée une fois les externes
     arrivés : l'externe est pris ; première lecture des préférences mise en échec (requête interceptée, préférence
     « Toute la chorale » enregistrée pour l'essai puis remise) : tableau des inscrits affiché avant le nouvel essai, et
-    gardé quand l'essai réussit.
+    gardé quand l'essai réussit ;
+  - troisième revue, à 1440 px en sombre : « ra » tapé (6 résultats), Échap (liste fermée, focus gardé), clic dans le
+    champ : liste rouverte avec ses 6 résultats.
 
   **Non vérifié** : la préprod (après la fusion) ; le tableau sans aucun inscrit ; une réponse des préférences sans
   `attendance_view` (seulement relu dans le code) ; le glissement de la barre de défilement de la liste (barres
-  superposées du navigateur intégré : le glissement simulé ne l'a pas saisie) ; la 422 d'un externe supprimé
+  superposées du navigateur intégré : le glissement simulé ne l'a pas saisie) ; le défilement de la liste au doigt (sur un
+  écran tactile, `mousedown` n'est envoyé qu'après un toucher sans glissement : son `preventDefault`, qui garde le focus,
+  ne devrait pas gêner le défilement ; non essayé sur un vrai téléphone) ; la 422 d'un externe supprimé
   entre-temps (couverte par les tests du back) ; un vrai téléphone (clavier virtuel, défilement au focus) ; un lecteur d'écran réel. La console
   signale « Encountered a script tag while rendering React component » : c'est la balise `<script>` que pose
   `next-themes` (React 19), sans rapport avec cet écran.

@@ -258,6 +258,9 @@ export function AttendancePersonSearch({
               field.scrollIntoView({ block: 'start', behavior: 'auto' });
             }
           }}
+          // Après Échap, le champ garde le focus : un clic dedans rouvre la
+          // liste, que `onFocus` ne rouvrirait pas.
+          onClick={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
           className="h-12 rounded-xl border-transparent bg-muted pl-12 text-base md:text-base lg:border-input lg:bg-background dark:bg-muted dark:lg:bg-card"
