@@ -48,12 +48,14 @@ export function SlideListActions({
 
     setAdding(kind);
 
-    const uuid = await editor.create(
-      slide?.uuid ?? null,
-      kind === 'copy' && slide ? slide.objects : [],
-    );
-
-    setAdding(null);
+    // Le bouton se libère même si l'ajout lève une erreur (revue de la PR) :
+    // aujourd'hui, un échec est notifié par l'éditeur, qui renvoie `null`.
+    const uuid = await editor
+      .create(
+        slide?.uuid ?? null,
+        kind === 'copy' && slide ? slide.objects : [],
+      )
+      .finally(() => setAdding(null));
 
     if (uuid) {
       const position = slide ? index + 1 : 0;
