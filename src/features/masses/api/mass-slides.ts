@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api-client';
 
-import type { MassSlide, MassSlideAction } from '../types';
+import type { MassSlide, MassSlideAction, SlideObject } from '../types';
 
 // Diapositives enregistrées d'une messe (KAN-124) : générées à la première
 // lecture, puis mises à jour d'après la messe par le back. Chaque route répond
@@ -25,6 +25,21 @@ export async function applyMassSlideAction(
     action === 'delete'
       ? await apiClient.delete<{ data: MassSlide[] }>(path)
       : await apiClient.post<{ data: MassSlide[] }>(`${path}/${action}`);
+
+  return data.data;
+}
+
+// Contenu d'une diapositive enregistré depuis l'éditeur (KAN-125) : la liste
+// complète de ses objets, dans l'ordre d'empilement.
+export async function updateMassSlide(
+  massUuid: string,
+  slideUuid: string,
+  objects: SlideObject[],
+): Promise<MassSlide[]> {
+  const { data } = await apiClient.put<{ data: MassSlide[] }>(
+    `/masses/${massUuid}/slides/${slideUuid}`,
+    { objects },
+  );
 
   return data.data;
 }

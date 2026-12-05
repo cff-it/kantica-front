@@ -23,6 +23,11 @@ export const massKeys = {
   // réinitialiser) : les boutons de l'écran partagent l'état de l'envoi.
   slideActions: (uuid: string) =>
     [...massKeys.all, 'slide-actions', uuid] as const,
+  // Enregistrements automatiques de l'éditeur des diapositives (KAN-125) : à
+  // part des actions, que les boutons attendent, pour ne pas les faire tourner
+  // à chaque pause de la frappe ; même file d'envoi (`getSlidesScope`).
+  slideSaves: (uuid: string) =>
+    [...massKeys.all, 'slide-saves', uuid] as const,
   // Programme lu sans connexion (KAN-11), par l'UUID de la messe (KAN-105).
   publicProgram: (uuid: string) => [...massKeys.all, 'public', uuid] as const,
   publicLyrics: (uuid: string, partId: number) =>

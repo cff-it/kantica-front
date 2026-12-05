@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import { keepSelection } from '../slides';
 import type { MassSlide } from '../types';
+import { SlideEditor } from './slide-editor';
 import { SlidePendingNotice } from './slide-pending-notice';
 import { SlideThumbnails } from './slide-thumbnails';
-import { SlideView } from './slide-view';
 
 type SlidesWorkspaceProps = {
   massUuid: string;
@@ -17,7 +17,9 @@ type SlidesWorkspaceProps = {
 
 // Grand écran (KAN-124) : les miniatures à gauche, la diapositive choisie au
 // centre, qui reste en vue pendant qu'on fait défiler les miniatures, et sous
-// elle les choix qu'elle attend. L'éditeur s'y ajoutera (KAN-125 à KAN-127).
+// elle les choix qu'elle attend. KAN-125 : la diapositive choisie s'ouvre dans
+// l'éditeur (`SlideEditor`, barre d'outils au-dessus) ; `slides` porte les
+// retouches pas encore enregistrées, que les miniatures suivent.
 export function SlidesWorkspace({
   massUuid,
   slides,
@@ -80,10 +82,7 @@ export function SlidesWorkspace({
           aria-label={`Diapositive ${index + 1} sur ${slides.length}`}
           className="sticky top-6 space-y-4"
         >
-          <SlideView
-            slide={slide}
-            className="rounded-xl shadow-lg shadow-slide/25"
-          />
+          <SlideEditor key={slide.uuid} slide={slide} />
           <p className="text-base text-muted-foreground">
             Diapositive {index + 1} sur {slides.length}
           </p>

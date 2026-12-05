@@ -11,13 +11,15 @@ import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/cormorant-garamond/700-italic.css';
 import '@fontsource-variable/source-sans-3/wght-italic.css';
 
+import { memo, type ComponentProps } from 'react';
+
 import logo from '@/assets/brand/logo-cff.png';
 import { cn } from '@/lib/utils';
 
 import {
-  getSlideFontFamily,
-  toSlideFontSize,
-  toSlideLength,
+  getSlideBoxStyle,
+  getSlideTextStyle,
+  SLIDE_TEXT_CLASS,
 } from '../slides';
 import type { MassSlide, SlideTextObject } from '../types';
 
@@ -30,10 +32,33 @@ type SlideViewProps = {
 // le fond bleu nuit et le logo du masque du PPTX, communs à toutes, puis ses
 // objets dans l'ordre d'empilement (le premier dessous). HTML et CSS, comme
 // l'aperçu de KAN-5 : positions, tailles et polices en part de la largeur
-// (`cqw` du conteneur), le PPTX suivant les mêmes mesures (KAN-128).
-export function SlideView({ slide, className }: SlideViewProps) {
+// (`cqw` du conteneur), le PPTX suivant les mêmes mesures (KAN-128). Refait
+// seulement si la diapositive change (KAN-125 : les miniatures suivent la
+// frappe, une seule est à redessiner).
+export const SlideView = memo(function SlideView({
+  slide,
+  className,
+}: SlideViewProps) {
+  return (
+    <SlideFrame className={className}>
+      {slide.objects.map((object) => (
+        <SlideText key={object.id} object={object} />
+      ))}
+    </SlideFrame>
+  );
+});
+
+// Cadre d'une diapositive : fond, logo et échelle (`@container`), commun au
+// dessin et à l'éditeur (KAN-125). Le logo laisse passer clics et touchers à
+// la diapositive.
+export function SlideFrame({
+  className,
+  children,
+  ...props
+}: ComponentProps<'div'>) {
   return (
     <div
+      {...props}
       className={cn(
         '@container relative aspect-video overflow-hidden bg-slide text-slide-foreground',
         className,
@@ -44,37 +69,20 @@ export function SlideView({ slide, className }: SlideViewProps) {
         alt=""
         width={543}
         height={487}
-        className="absolute top-[2.27cqw] right-[2.97cqw] h-auto w-[8.125cqw]"
+        draggable={false}
+        className="pointer-events-none absolute top-[2.27cqw] right-[2.97cqw] h-auto w-[8.125cqw]"
       />
-      {slide.objects.map((object) => (
-        <SlideText key={object.id} object={object} />
-      ))}
+      {children}
     </div>
   );
 }
 
-// Zone de texte : un seul style pour toute la zone. Les retours à la ligne et
-// les lignes vides sont gardés, comme les paragraphes du PPTX ; un mot trop long
-// passe à la ligne plutôt que de sortir de la zone.
+// Zone de texte : un seul style pour toute la zone.
 function SlideText({ object }: { object: SlideTextObject }) {
   return (
     <div
-      className="absolute whitespace-pre-wrap wrap-break-word lining-nums"
-      style={{
-        left: toSlideLength(object.x),
-        top: toSlideLength(object.y),
-        width: toSlideLength(object.width),
-        height: toSlideLength(object.height),
-        fontFamily: getSlideFontFamily(object.font),
-        fontSize: toSlideFontSize(object.size),
-        fontWeight: object.bold ? 700 : 400,
-        fontStyle: object.italic ? 'italic' : 'normal',
-        color: object.color,
-        textAlign: object.align,
-        textTransform: object.uppercase ? 'uppercase' : 'none',
-        letterSpacing: toSlideFontSize(object.letter_spacing),
-        lineHeight: object.line_height,
-      }}
+      className={cn('absolute', SLIDE_TEXT_CLASS)}
+      style={{ ...getSlideBoxStyle(object), ...getSlideTextStyle(object) }}
     >
       {object.text}
     </div>
