@@ -3,8 +3,10 @@ import { useId, useState } from 'react';
 
 import { LoadMoreTrigger } from '@/components/common/load-more-trigger';
 import { Button } from '@/components/ui/button';
+import { useCurrentUser } from '@/features/auth';
 import { useFirstNewRowFocus } from '@/hooks/use-first-new-row-focus';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
+import { hasRight } from '@/lib/rights';
 
 import { useEventHistory } from '../hooks/use-event-history';
 import type { EventHistoryEntry } from '../types';
@@ -114,12 +116,6 @@ function EventHistoryEntries({ uuid }: { uuid: string }) {
   );
 }
 
-type EventHistoryCardProps = {
-  uuid: string;
-  // Lignes des paiements lues (droit « suivre les cotisations ») : la phrase
-  // d'explication les cite.
-  withPayments: boolean;
-};
 
 // Bloc « Historique des modifications » de la fiche (KAN-123, décision Q28),
 // pour le responsable et le droit « gérer les événements »
@@ -127,11 +123,17 @@ type EventHistoryCardProps = {
 // il charge l'historique : qui a changé quoi et quand dans les inscriptions,
 // les paiements et les présences, avec l'ancienne et la nouvelle valeur, du
 // plus récent au plus ancien. Lecture seule : personne ne peut le modifier. Le
-// titre est le bouton qui ouvre et ferme le bloc (`aria-expanded`).
-export function EventHistoryCard({ uuid, withPayments }: EventHistoryCardProps) {
+// titre est le bouton qui ouvre et ferme le bloc (`aria-expanded`). La phrase
+// d'explication ne cite les paiements qu'avec le droit « suivre les
+// cotisations », la règle du back pour leurs lignes : le droit seul, et non
+// `can.track_dues`, faux sur un événement dont la cotisation a été retirée
+// après des paiements annulés, qui restent dans l'historique (revue de la PR).
+export function EventHistoryCard({ uuid }: { uuid: string }) {
   const titleId = useId();
   const panelId = useId();
   const [open, setOpen] = useState(false);
+  const { data: user } = useCurrentUser();
+  const withPayments = hasRight(user, 'track_dues');
 
   return (
     <section

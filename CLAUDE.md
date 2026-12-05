@@ -3612,7 +3612,9 @@ le modèle des autres blocs de la fiche et de « Mon historique de présence ».
   bloc suive « Cotisation » sans attendre le bas des actions). Son titre est le bouton qui l'ouvre et le ferme
   (`aria-expanded`, chevron) : replié à chaque ouverture de la fiche, il ne charge l'historique qu'une fois ouvert. Ouvert :
   « Les changements des inscriptions, des paiements et des présences, du plus récent au plus ancien. » (sans « des
-  paiements » quand le compte ne suit pas les cotisations, `can.track_dues`), puis les lignes.
+  paiements » sans le droit « suivre les cotisations », lu dans `me` : c'est la règle du back pour leurs lignes ; pas
+  `can.track_dues`, faux sur un événement dont la cotisation a été retirée après des paiements annulés, qui restent dans
+  l'historique, revue de la PR), puis les lignes.
 - **Une ligne** (`EventHistoryEntryItem`) : titre, « Samedi 5 décembre à 20 h 55 · par Tojo Randria » (`<time>`), puis les
   valeurs dans un cadre gris : « Motif : Invitation → Absence possible », ou « Montant : 5 000 Ar » pour une valeur qui
   n'existait pas. L'ancienne valeur est en gris ; la flèche est lue « devient » par les lecteurs d'écran ; les retours à
@@ -3646,10 +3648,11 @@ le modèle des autres blocs de la fiche et de « Mon historique de présence ».
     Ravelo : Hery Vérif119 → Aucun invité » et « Présence : Enregistrée → Retirée » ;
   - retour à la fiche sans recharger la page, une présence ayant été corrigée entre-temps par l'API : bloc de nouveau
     replié, page 1 relue à l'ouverture, nouvelle ligne en tête ;
+  - après la revue, admin à 1440 px : sur une répétition sans cotisation, la phrase cite les paiements ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : la préprod (après la fusion) ; le bloc vu par un responsable sans le droit ou par un compte qui ne suit
-  pas les cotisations (règles du back, couvertes par ses tests) ; l'écran d'un membre (l'API lui donne `can.view_history`
+  pas les cotisations (règles du back, couvertes par ses tests ; à l'écran, la phrase sans « des paiements ») ; l'écran d'un membre (l'API lui donne `can.view_history`
   faux : le bloc n'est pas monté) ; le 403, le 404 et une erreur réseau à l'écran ; un lecteur d'écran réel ; un vrai
   téléphone.
 

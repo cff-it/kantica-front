@@ -339,7 +339,7 @@ export function EventDetailView({ event, listPath }: EventDetailViewProps) {
           />
         ) : null}
         {can.view_history ? (
-          <EventHistoryCard uuid={event.uuid} withPayments={can.track_dues} />
+          <EventHistoryCard uuid={event.uuid} />
         ) : null}
       </div>
     </div>
