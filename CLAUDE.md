@@ -3071,9 +3071,9 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
   réponse ; « Télécharger le PPTX » attend aussi les changements en route (`flush`).
 - **Sous `lg`** : consultation seule, dans l'ordre enregistré ; une diapositive ajoutée porte le repère « Ajoutée » ; la liste
   vide n'a pas « Nouvelle diapositive ».
-- **Navigateur intégré** : panneau masqué, la page tourne en arrière-plan et ses minuteries ralentissent. La réponse d'un
-  ajout depuis la liste vide n'est arrivée à l'écran que bien plus tard (faux défaut, constaté pendant la vérification) :
-  vérifier ces écrans panneau affiché.
+- **Navigateur intégré** : panneau masqué, la page tourne en arrière-plan. Après un ajout depuis la liste vide (201), la
+  liste vide est restée affichée ; une fois le panneau affiché, la diapositive était là (faux défaut, constaté pendant la
+  vérification). Vérifier ces écrans panneau affiché.
 - **Vérifié contre le vrai back** (branches `feature/kan-126-ordre-diapositives`, base de dev du lot 9, compte membre par
   jeton de test ; messes remises en état par « Réinitialiser les diapositives ») :
   - 1440 px en sombre, messe de 16 diapositives : trois diapositives vierges ajoutées (la 1re à la 3e place, 201, focus resté
@@ -3088,6 +3088,8 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
     vide), puis « Rétablir » (même UUID, sortie de la corbeille) ;
   - 1440 px en clair (thème changé dans la page) ; 1024 px (actions sur deux lignes, aucun défilement horizontal) ; 390 px en
     sombre et en clair (consultation seule, diapositives vierges avec le logo et « Ajoutée », aucun défilement horizontal) ;
+  - après la revue de la PR (bouton libéré par `.finally`, même si l'ajout lève une erreur) : ajout depuis la liste vide,
+    puis derrière la diapositive, boutons sans `aria-busy` ni `aria-disabled` après la réponse ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : l'échec d'un changement de la liste à l'écran (réseau coupé, 422 sur `after` venu d'un autre onglet ;
