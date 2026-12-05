@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 
 type LoadMoreTriggerProps = {
+  // Libellé du bouton : « Afficher les événements précédents ».
+  label: string;
   loading: boolean;
   // La dernière page suivante a échoué : plus de chargement automatique.
   failed: boolean;
@@ -12,16 +14,18 @@ type LoadMoreTriggerProps = {
   onFocusedLoad?: () => void;
 };
 
-// Bas de l'historique (KAN-22) : « Chargement des pages suivantes au
-// défilement ». Le bouton charge la page suivante dès qu'il approche de
-// l'écran (IntersectionObserver, 200 px d'avance), et reste un vrai bouton
-// pour le clavier et les lecteurs d'écran. Après un échec, l'observateur
+// Bas d'une liste chargée page par page (historique de présence, KAN-22 ;
+// historique des modifications d'un événement, KAN-123) : « Chargement des
+// pages suivantes au défilement ». Le bouton charge la page suivante dès qu'il
+// approche de l'écran (IntersectionObserver, 200 px d'avance), et reste un vrai
+// bouton pour le clavier et les lecteurs d'écran. Après un échec, l'observateur
 // s'arrête : seul un appui sur « Réessayer » relance le chargement, sinon la
 // requête repartirait en boucle tant que le réseau ou le back sont en panne
 // (revue de la PR). Pendant le chargement, le bouton est `aria-disabled` et
 // non `disabled` : un bouton désactivé perd le focus du clavier, qui
 // retomberait sur la page ; un appui est alors ignoré (revue de la PR).
 export function LoadMoreTrigger({
+  label,
   loading,
   failed,
   onLoadMore,
@@ -90,7 +94,7 @@ export function LoadMoreTrigger({
           ? 'Chargement…'
           : failed
             ? 'Réessayer'
-            : 'Afficher les événements précédents'}
+            : label}
       </Button>
     </div>
   );

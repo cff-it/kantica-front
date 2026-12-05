@@ -28,6 +28,7 @@ import { CancelEventDialog } from './cancel-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { EventDuesCard } from './event-dues-card';
 import { EventFormDialog } from './event-form-dialog';
+import { EventHistoryCard } from './event-history-card';
 import { EventStatusBadge } from './event-status-badge';
 import { EventSubscriptionCard } from './event-subscription-card';
 import { EventTypeLabel } from './event-type-label';
@@ -133,6 +134,7 @@ function EventInfoCard({ event }: { event: EventDetail }) {
 type EventActionsProps = {
   event: EventDetail;
   listPath: string;
+  className?: string;
 };
 
 // Actions de la fiche selon les droits (`can` du back) : saisir ou corriger
@@ -140,7 +142,7 @@ type EventActionsProps = {
 // des présences, des inscriptions ou des paiements ne se supprime plus : une
 // phrase le dit à qui peut le modifier. « Annuler » et « Rétablir » sont le
 // même bouton : le focus y reste quand l'un remplace l'autre.
-function EventActions({ event, listPath }: EventActionsProps) {
+function EventActions({ event, listPath, className }: EventActionsProps) {
   const titleId = useId();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -174,7 +176,10 @@ function EventActions({ event, listPath }: EventActionsProps) {
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-4 rounded-2xl border bg-card p-4 text-card-foreground lg:p-6"
+      className={cn(
+        'space-y-4 rounded-2xl border bg-card p-4 text-card-foreground lg:p-6',
+        className,
+      )}
     >
       <h2 id={titleId} className="text-2xl">
         Actions
@@ -284,7 +289,11 @@ type EventDetailViewProps = {
 // Fiche d'un événement (KAN-118), pour tous les rôles : retour à la liste,
 // type, intitulé et statut, puis les informations, les inscriptions (KAN-119),
 // la cotisation (KAN-120) et, à droite dès `lg`, les actions que les droits du
-// compte ouvrent (aucune pour un membre).
+// compte ouvrent (aucune pour un membre). L'historique des modifications
+// (KAN-123, responsable et « gérer les événements ») vient en dernier : sous
+// les actions en dessous de `lg`, sous la colonne de gauche dès `lg` (les
+// actions y occupent ses deux rangées, pour qu'il suive les blocs de gauche
+// sans attendre le bas des actions).
 export function EventDetailView({ event, listPath }: EventDetailViewProps) {
   const { can } = event;
   const hasActions =
@@ -322,7 +331,16 @@ export function EventDetailView({ event, listPath }: EventDetailViewProps) {
           <EventSubscriptionCard event={event} listPath={listPath} />
           <EventDuesCard event={event} listPath={listPath} />
         </div>
-        {hasActions ? <EventActions event={event} listPath={listPath} /> : null}
+        {hasActions ? (
+          <EventActions
+            event={event}
+            listPath={listPath}
+            className={can.view_history ? 'lg:row-span-2' : undefined}
+          />
+        ) : null}
+        {can.view_history ? (
+          <EventHistoryCard uuid={event.uuid} withPayments={can.track_dues} />
+        ) : null}
       </div>
     </div>
   );
