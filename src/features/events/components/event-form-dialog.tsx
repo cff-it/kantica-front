@@ -38,6 +38,7 @@ import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { applyShownServerErrors } from '@/lib/form-errors';
 import { getEventPath } from '@/lib/paths';
 
+import { NATIVE_PICKER_CLASS, SELECT_CLASS } from '../form-styles';
 import { useEventTypes } from '../hooks/use-event-types';
 import { usePlaces } from '../hooks/use-places';
 import { useSaveEvent } from '../hooks/use-save-event';
@@ -46,11 +47,14 @@ import type { EventDetail, EventType, Place } from '../types';
 import {
   getCreatorAsManager,
   getDefaultEventName,
+  getDefaultSubscriptionsEnabled,
   getEventFormDefaults,
+  getRowErrorProps,
   getSelectableTypes,
   toEventInput,
 } from '../utils';
 import { EventManagerField } from './event-manager-field';
+import { EventSubscriptionsFields } from './event-subscriptions-fields';
 import { EventTypeTiles } from './event-type-tiles';
 import { PlaceFormDialog } from './place-form-dialog';
 
@@ -60,16 +64,9 @@ const FORM_CONTENT_CLASS = 'max-h-[92dvh] overflow-y-auto md:max-w-2xl';
 const CHOOSER_CONTENT_CLASS =
   'flex h-[85dvh] flex-col gap-4 md:h-[min(44rem,90dvh)] md:max-w-xl';
 
-// Champs natifs `type="date"` et `type="time"` : le sélecteur de date partagé
-// (`DatePickerDialog`) est borné à aujourd'hui, alors qu'un événement se crée
-// surtout à venir. `scheme-dark` fait suivre le thème sombre au sélecteur.
-const NATIVE_PICKER = 'dark:scheme-dark';
-
-const SELECT_CLASS =
-  'h-12 w-full min-w-0 cursor-pointer rounded-xl border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive dark:bg-input/30 dark:scheme-dark';
-
-// Champs du back que l'écran montre (la date de début et la date de fin sous
-// leur rangée) ; une erreur sur un autre champ part en notification.
+// Champs du back que l'écran montre (les dates du début, de la fin, de
+// l'ouverture et de la clôture des inscriptions sous leur rangée) ; une erreur
+// sur un autre champ part en notification.
 const SHOWN_FIELDS = new Set([
   'event_type_id',
   'name',
@@ -77,15 +74,27 @@ const SHOWN_FIELDS = new Set([
   'date_end',
   'place_id',
   'manager_id',
+  'subscriptions_open_at',
+  'subscriptions_close_at',
 ]);
 
-// Erreur du back sur la date de début ou de fin, posée sous la rangée : ses
-// deux champs (date, heure) la signalent et y renvoient.
-function rowErrorProps(errorId: string, error: unknown) {
-  return error
-    ? { 'aria-invalid': true as const, 'aria-describedby': errorId }
-    : {};
-}
+// Erreurs du back posées sous une rangée de date et d'heure : erreur du
+// formulaire et champ qui prend le focus (la date, ou l'heure quand la date
+// est vide).
+const ROW_ERRORS = {
+  date_start: { root: 'root.dateStart', date: 'date', time: 'time' },
+  date_end: { root: 'root.dateEnd', date: 'end_date', time: 'end_time' },
+  subscriptions_open_at: {
+    root: 'root.subscriptionsOpen',
+    date: 'open_date',
+    time: 'open_time',
+  },
+  subscriptions_close_at: {
+    root: 'root.subscriptionsClose',
+    date: 'close_date',
+    time: 'close_time',
+  },
+} as const;
 
 type EventFormProps = {
   // Événement à modifier ; absent pour une création.
@@ -175,6 +184,8 @@ function EventForm({
 
   // Changer de type remplace l'intitulé tant qu'il est vide ou qu'il est encore
   // celui proposé pour l'ancien type : un intitulé saisi à la main est gardé.
+  // À la création, le choix des inscriptions suit le type de la même façon
+  // (pas pour une répétition) tant qu'il n'a pas été changé.
   const changeType = (nextId: number) => {
     const previous = types.find(
       (type) => type.id === form.getValues('event_type_id'),
@@ -188,6 +199,18 @@ function EventForm({
     if (currentName.trim() === '' || currentName === getDefaultEventName(previous)) {
       form.setValue('name', getDefaultEventName(next), { shouldDirty: true });
     }
+
+    if (
+      !event &&
+      form.getValues('subscriptions_enabled') ===
+        getDefaultSubscriptionsEnabled(previous)
+    ) {
+      form.setValue(
+        'subscriptions_enabled',
+        getDefaultSubscriptionsEnabled(next),
+        { shouldDirty: true },
+      );
+    }
   };
 
   const pickManager = (manager: CommissionMember | null) => {
@@ -196,10 +219,11 @@ function EventForm({
     form.clearErrors('manager');
   };
 
-  // Le back lit date et heure en un seul champ (`date_start`, `date_end`) :
-  // son erreur se pose sous la rangée, et le focus va à la date (à l'heure de
-  // fin, quand la date de fin est vide). Le responsable est cité par
-  // `manager_id`, gardé dans `manager` (son nom est affiché).
+  // Le back lit date et heure en un seul champ (`date_start`, `date_end`, et
+  // l'ouverture et la clôture des inscriptions) : son erreur se pose sous la
+  // rangée, et le focus va à la date (à l'heure, quand la date est vide). Le
+  // responsable est cité par `manager_id`, gardé dans `manager` (son nom est
+  // affiché).
   const setServerError: UseFormSetError<EventFormInput> = (
     name,
     error,
@@ -207,21 +231,13 @@ function EventForm({
   ) => {
     const field: string = name;
 
-    if (field === 'date_start') {
-      form.setError('root.dateStart', error);
+    if (Object.hasOwn(ROW_ERRORS, field)) {
+      const row = ROW_ERRORS[field as keyof typeof ROW_ERRORS];
+
+      form.setError(row.root, error);
 
       if (options?.shouldFocus) {
-        form.setFocus('date');
-      }
-
-      return;
-    }
-
-    if (field === 'date_end') {
-      form.setError('root.dateEnd', error);
-
-      if (options?.shouldFocus) {
-        form.setFocus(form.getValues('end_date') ? 'end_date' : 'end_time');
+        form.setFocus(form.getValues(row.date) ? row.date : row.time);
       }
 
       return;
@@ -339,9 +355,9 @@ function EventForm({
                 label="Date"
                 type="date"
                 required
-                className={NATIVE_PICKER}
+                className={NATIVE_PICKER_CLASS}
                 error={errors.date?.message}
-                {...rowErrorProps(dateStartErrorId, errors.root?.dateStart)}
+                {...getRowErrorProps(dateStartErrorId, errors.root?.dateStart)}
                 {...form.register('date', {
                   onChange: clearDateErrors,
                 })}
@@ -352,9 +368,9 @@ function EventForm({
                 label="Heure"
                 type="time"
                 required
-                className={NATIVE_PICKER}
+                className={NATIVE_PICKER_CLASS}
                 error={errors.time?.message}
-                {...rowErrorProps(dateStartErrorId, errors.root?.dateStart)}
+                {...getRowErrorProps(dateStartErrorId, errors.root?.dateStart)}
                 {...form.register('time', {
                   onChange: clearDateErrors,
                 })}
@@ -383,9 +399,9 @@ function EventForm({
               <FormField
                 label="Date"
                 type="date"
-                className={NATIVE_PICKER}
+                className={NATIVE_PICKER_CLASS}
                 error={errors.end_date?.message}
-                {...rowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
+                {...getRowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
                 {...form.register('end_date', {
                   onChange: () => form.clearErrors('root.dateEnd'),
                 })}
@@ -395,9 +411,9 @@ function EventForm({
               <FormField
                 label="Heure"
                 type="time"
-                className={NATIVE_PICKER}
+                className={NATIVE_PICKER_CLASS}
                 error={errors.end_time?.message}
-                {...rowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
+                {...getRowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
                 {...form.register('end_time', {
                   onChange: () => form.clearErrors('root.dateEnd'),
                 })}
@@ -519,6 +535,11 @@ function EventForm({
               }}
             />
           )}
+        />
+        <EventSubscriptionsFields
+          form={form}
+          idPrefix={ids}
+          subscriptionsCount={event?.subscriptions_count ?? 0}
         />
         {errors.root?.server?.message ? (
           <p role="alert" className="text-sm text-destructive">

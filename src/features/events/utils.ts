@@ -14,6 +14,7 @@ import type {
   EventTypeFormInput,
   EventTypesFormInput,
   PlaceFormInput,
+  SubscriptionFormInput,
 } from './schemas';
 import type {
   EventDetail,
@@ -23,9 +24,23 @@ import type {
   EventStatus,
   EventType,
   EventTypeInput,
+  ListSubscriptionBadge,
+  OwnSubscription,
+  OwnSubscriptionInput,
   Place,
   PlaceInput,
+  SubscriptionGuest,
+  SubscriptionReason,
 } from './types';
+
+// Erreur du back posée sous une rangée de deux champs (date et heure du début,
+// de la fin, de l'ouverture ou de la clôture des inscriptions) : les deux
+// champs la signalent et y renvoient.
+export function getRowErrorProps(errorId: string, error: unknown) {
+  return error
+    ? { 'aria-invalid': true as const, 'aria-describedby': errorId }
+    : {};
+}
 
 export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
   upcoming: 'À venir',
@@ -149,6 +164,163 @@ export function formatSubscriptionsCount(count: number): string {
   return `${count} ${count > 1 ? 'inscrits' : 'inscrit'}`;
 }
 
+// « 1 invité », « 3 invités ».
+export function formatGuestsCount(count: number): string {
+  return `${count} ${count > 1 ? 'invités' : 'invité'}`;
+}
+
+// Motifs d'une inscription (KAN-119), dans l'ordre du choix.
+export const SUBSCRIPTION_REASON_LABELS: Record<SubscriptionReason, string> = {
+  invitation: 'Invitation',
+  possible_absence: 'Absence possible',
+  other: 'Autre',
+};
+
+// Nom d'un invité : prénom (facultatif) et nom.
+export function getGuestName(
+  guest: Pick<SubscriptionGuest, 'first_name' | 'last_name'>,
+): string {
+  return getFullName(guest);
+}
+
+// Clôture des inscriptions qui vaut : la date fixée, jamais après le début
+// (même avancé depuis) ; sans elle, le début de l'événement (comme le back).
+export function getSubscriptionsCloseAt(
+  event: Pick<EventDetail, 'date_start' | 'subscriptions_close_at'>,
+): string {
+  const close = event.subscriptions_close_at;
+
+  return close && new Date(close) < new Date(event.date_start)
+    ? close
+    : event.date_start;
+}
+
+// « samedi 12 décembre 2026, 17 h 00 ».
+function formatChoirMoment(value: string): string {
+  return `${lowerFirst(formatChoirDay(value, true))}, ${formatChoirTime(value)}`;
+}
+
+// Badge d'inscription d'une ligne « À venir » (KAN-119) : « Inscrit » quand le
+// compte connecté l'est, sinon « Inscriptions ouvertes » tant qu'on peut
+// s'inscrire ; rien pour un événement annulé.
+export function getListSubscriptionBadge(
+  event: EventListItem,
+): ListSubscriptionBadge | null {
+  if (event.status === 'cancelled') {
+    return null;
+  }
+
+  if (event.me?.subscribed) {
+    return 'subscribed';
+  }
+
+  return event.subscriptions_status === 'open' ? 'open' : null;
+}
+
+// État des inscriptions de la fiche : un libellé court (le badge) et une
+// phrase avec la date qui compte.
+export function getSubscriptionsState(
+  event: Pick<
+    EventDetail,
+    | 'date_start'
+    | 'status'
+    | 'subscriptions_status'
+    | 'subscriptions_open_at'
+    | 'subscriptions_close_at'
+    | 'subscriptions_count'
+  >,
+): { label: string; detail: string | null } {
+  switch (event.subscriptions_status) {
+    case 'open':
+      return {
+        label: 'Ouvertes',
+        detail: `Jusqu'au ${formatChoirMoment(getSubscriptionsCloseAt(event))}.`,
+      };
+    case 'planned':
+      return {
+        label: 'Pas encore ouvertes',
+        detail: event.subscriptions_open_at
+          ? `À partir du ${formatChoirMoment(event.subscriptions_open_at)}.`
+          : null,
+      };
+    case 'closed':
+      return {
+        label: 'Closes',
+        detail:
+          event.status === 'cancelled'
+            ? "L'événement est annulé."
+            : `Depuis le ${formatChoirMoment(getSubscriptionsCloseAt(event))}.`,
+      };
+    default:
+      // Inscriptions retirées d'un événement qui en avait : elles restent
+      // enregistrées (et reviennent si on les rouvre).
+      return event.subscriptions_count > 0
+        ? {
+            label: 'Closes',
+            detail:
+              "L'événement ne prend plus d'inscriptions : celles déjà enregistrées restent.",
+          }
+        : {
+            label: 'Sans inscription',
+            detail: "Cet événement ne prend pas d'inscriptions.",
+          };
+  }
+}
+
+// « le samedi 5 décembre » : date d'une inscription ou de son annulation.
+export function formatSubscriptionDay(value: string): string {
+  return `le ${lowerFirst(formatChoirDay(value))}`;
+}
+
+// Inscription en cours du compte connecté : null sans inscription, ou si elle
+// est annulée.
+export function getActiveSubscription(
+  subscription: OwnSubscription | null | undefined,
+): OwnSubscription | null {
+  return subscription && subscription.cancelled_at === null
+    ? subscription
+    : null;
+}
+
+// Valeurs de départ de « S'inscrire » et « Modifier mon inscription » : une
+// inscription en cours est reprise ; une réinscription repart de zéro (ses
+// invités ont été libérés par l'annulation).
+export function getSubscriptionFormDefaults(
+  subscription: OwnSubscription | null | undefined,
+): SubscriptionFormInput {
+  const active = getActiveSubscription(subscription);
+
+  if (!active) {
+    return { reason: '', message: '', guests: [] };
+  }
+
+  return {
+    reason: active.reason ?? '',
+    message: active.message ?? '',
+    guests: active.guests,
+  };
+}
+
+// Corps du PUT de l'inscription : motif et message vides en `null`, invités
+// par identifiant (la liste remplace la précédente).
+export function toOwnSubscriptionInput(
+  values: SubscriptionFormInput,
+): OwnSubscriptionInput {
+  return {
+    reason: values.reason === '' ? null : values.reason,
+    message: values.message.trim() || null,
+    guest_ids: values.guests.map((guest) => guest.id),
+  };
+}
+
+// Inscriptions proposées par défaut à la création (comme le back) : non pour
+// une répétition, oui pour les autres types.
+export function getDefaultSubscriptionsEnabled(
+  type: Pick<EventType, 'code'> | undefined,
+): boolean {
+  return type !== undefined && !isRehearsalType(type);
+}
+
 // La répétition ne se masque pas : le Top 7 la compte (KAN-122).
 export function isRehearsalType(type: { code: string | null }): boolean {
   return type.code === 'repetition';
@@ -197,8 +369,9 @@ export function getCreatorAsManager(user: {
 // nom pour intitulé, aujourd'hui à 15 h, sans fin ni lieu, et le créateur pour
 // responsable quand il est choriste (`manager_is_default` : le back le pose
 // lui-même ; `creator` null pour le compte administrateur originel, envoyé sans
-// responsable). Modification :
-// les valeurs de l'événement, la fin sans date quand elle tombe le jour même.
+// responsable) ; inscriptions selon le type, sans dates (KAN-119).
+// Modification : les valeurs de l'événement, la fin sans date quand elle tombe
+// le jour même.
 export function getEventFormDefaults(
   event: EventDetail | undefined,
   types: EventType[],
@@ -217,10 +390,17 @@ export function getEventFormDefaults(
       place_id: null,
       manager: creator,
       manager_is_default: creator !== null,
+      subscriptions_enabled: getDefaultSubscriptionsEnabled(type),
+      open_date: '',
+      open_time: '',
+      close_date: '',
+      close_time: '',
     };
   }
 
   const end = event.date_end;
+  const openAt = event.subscriptions_open_at;
+  const closeAt = event.subscriptions_close_at;
 
   return {
     event_type_id: event.type.id,
@@ -233,6 +413,11 @@ export function getEventFormDefaults(
     place_id: event.place?.id ?? null,
     manager: event.manager,
     manager_is_default: false,
+    subscriptions_enabled: event.subscriptions_enabled,
+    open_date: openAt ? toChoirDateInput(openAt) : '',
+    open_time: openAt ? toChoirTimeInput(openAt) : '',
+    close_date: closeAt ? toChoirDateInput(closeAt) : '',
+    close_time: closeAt ? toChoirTimeInput(closeAt) : '',
   };
 }
 
@@ -241,7 +426,8 @@ export function getEventFormDefaults(
 // de fin sans date vaut pour le jour du début. À la création, le responsable
 // laissé au créateur n'est pas envoyé (le back le pose, sauf pour le compte
 // administrateur originel) ; une modification l'envoie toujours (un champ
-// absent serait effacé).
+// absent serait effacé). Inscriptions : le choix part toujours ; sans
+// inscriptions, les dates partent vides (le back les efface).
 export function toEventInput(
   values: EventFormInput,
   creating: boolean,
@@ -255,6 +441,17 @@ export function toEventInput(
         ? null
         : `${values.end_date || values.date} ${values.end_time}`,
     place_id: values.place_id,
+    subscriptions_enabled: values.subscriptions_enabled,
+    subscriptions_open_at: joinSubscriptionDate(
+      values.subscriptions_enabled,
+      values.open_date,
+      values.open_time,
+    ),
+    subscriptions_close_at: joinSubscriptionDate(
+      values.subscriptions_enabled,
+      values.close_date,
+      values.close_time,
+    ),
   };
 
   if (!creating || !values.manager_is_default) {
@@ -262,6 +459,16 @@ export function toEventInput(
   }
 
   return input;
+}
+
+// Ouverture ou clôture des inscriptions : « 2026-12-01 08:00 », ou `null`
+// quand le champ est vide ou que l'événement ne prend pas d'inscriptions.
+function joinSubscriptionDate(
+  enabled: boolean,
+  date: string,
+  time: string,
+): string | null {
+  return enabled && date !== '' && time !== '' ? `${date} ${time}` : null;
 }
 
 export function getPlaceFormDefaults(place?: Place): PlaceFormInput {

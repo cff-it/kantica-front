@@ -70,7 +70,8 @@ src/
 │   │                         # « Télécharger le PPTX » (KAN-128)
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
-│   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence)
+│   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
+│   │                         # inscriptions et liste des inscrits (KAN-119)
 │   └── attendance/           # Saisie des présences d'un événement (KAN-12, par UUID depuis KAN-118) ; Top 7 de la
 │                             # présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26), affiches à
 │                             # partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -1323,7 +1324,7 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Modifier les messes (`edit_masses`) | « Nouvelle messe », « Modifier » et « Dupliquer » de la liste, « Modifier » du programme, écran de modification (aperçu, PPTX, statut) |
   | Régler les messes (`configure_masses`) | « Réglages des messes » ; « Choisir » ou « Modifier » l'animation, sur le programme comme dans la modification |
   | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export ; « Externes » depuis KAN-115) |
-  | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) |
+  | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) ; « Voir les inscrits » de tout événement (KAN-119 ; le responsable voit ceux du sien) |
   | Saisir les présences (`record_attendances`) | onglet « À saisir » de la liste des événements, « Saisir les présences » ou « Corriger les présences » de la fiche (`can.record_attendances`), saisie d'un événement |
   | Suivre les cotisations (`track_dues`) | aucun écran avant le lot 8 |
 
@@ -3126,7 +3127,8 @@ voix », « Externes »). Code dans `features/events` ; la saisie et les classem
     « À venir » ; chevron seul sous `lg`), type, intitulé, badge du statut ;
   - carte (`EventInfoCard`) : Date (jour, heures), Lieu (nom, adresse, « Voir sur la carte » dans un nouvel onglet :
     Google Maps par les coordonnées, sinon par l'adresse ; « Non précisé » sans lieu), Responsable (« Non précisé »),
-    Inscriptions (« 3 inscrits »), et « Ma présence » une fois les présences saisies (événement non annulé) ;
+    Inscriptions (« 3 inscrits » ; bloc à part depuis KAN-119, voir « Inscriptions »), et « Ma présence » une fois les
+    présences saisies (événement non annulé) ;
   - carte « Actions » selon `can` (à droite dès `lg`, sous la fiche en dessous ; absente pour un membre) : « Saisir les
     présences » ou « Corriger les présences » (vers la saisie, avec `from`), « Modifier », « Annuler l'événement » ou
     « Rétablir l'événement », « Supprimer » ; sans `can.delete`, une phrase dit pourquoi (« Des présences, des
@@ -3224,6 +3226,99 @@ voix », « Externes »). Code dans `features/events` ; la saisie et les classem
 
   **Non vérifié** : le formulaire ouvert par le compte administrateur originel (couvert par le test du back sur
   `choir_member`), un responsable sans nom à l'écran.
+
+### Inscriptions (KAN-119, lot 8)
+
+Décisions du cadrage du lot 8 (5 décembre 2026) : un événement **prend des inscriptions ou non** (par défaut, oui sauf pour
+une répétition), avec une ouverture et une clôture facultatives (la clôture vaut au plus tard le début de l'événement). Le
+membre s'inscrit lui-même, avec un **motif** facultatif (« Invitation », « Absence possible », « Autre »), un message pour le
+responsable et ses **invités**, choisis parmi les externes (10 au plus). « Annuler mon inscription » demande un message, que
+le responsable reçoit par courriel (la préprod l'écrit dans ses journaux) ; on se réinscrit tant que les inscriptions sont
+ouvertes. La liste des inscrits est lue par le responsable et par qui gère les événements. Aucune maquette.
+
+- **Back** (section « Inscriptions » de `kantica-back/CLAUDE.md`) :
+  - `PUT /api/events/{uuid}/subscription` (`reason`, `message`, `guest_ids` : crée, modifie ou rétablit l'inscription ; 422
+    sur `subscription` quand on ne peut pas s'inscrire, sur `guest_ids` pour un invité refusé) et
+    `PUT /api/events/{uuid}/subscription/cancellation` (`message` obligatoire ; 422 sur `subscription` après le début) :
+    les deux renvoient la fiche ;
+  - `GET /api/events/{uuid}/subscriptions` (responsable ou « gérer les événements », 403 sinon) : en cours puis annulées,
+    `meta.subscriptions_count`, `guests_count`, `cancelled_count` ;
+  - la liste porte `subscriptions_status` (`none`, `planned`, `open`, `closed`) et `me.subscribed` ; la fiche
+    `subscriptions_enabled`, `subscriptions_open_at`, `subscriptions_close_at`, `guests_count`, `me.subscription` et
+    `can.subscribe`, `can.cancel_subscription`, `can.view_subscriptions` ; le formulaire envoie `subscriptions_enabled`,
+    `subscriptions_open_at` et `subscriptions_close_at` (« 2026-12-20 08:00 » à l'heure de la chorale, `null` si vide) ;
+  - `GET /api/externals` est ouvert à tous les membres (choix des invités) ; `phone` et `member` restent réservés à « gérer
+    les membres » (optionnels dans `External`). Les anciennes routes `subscribe` et `check-in` ont disparu.
+- **Code** : types `SubscriptionsStatus`, `SubscriptionReason`, `SubscriptionGuest`, `OwnSubscription`, `EventSubscription`,
+  `EventSubscriptionsResponse`, `OwnSubscriptionInput`, `ListSubscriptionBadge` ; API `save-own-subscription.ts`,
+  `cancel-own-subscription.ts`, `get-event-subscriptions.ts` ; hooks `useSaveOwnSubscription` et `useCancelOwnSubscription`
+  (fiche renvoyée mise en cache, `eventKeys.records()` rechargé), `useEventSubscriptions`
+  (`eventKeys.subscriptions(uuid)`, relu à chaque ouverture) ; `subscriptionFormSchema`, `cancelSubscriptionSchema` ;
+  utilitaires `getSubscriptionsState`, `getActiveSubscription`, `getListSubscriptionBadge`, `SUBSCRIPTION_REASON_LABELS`.
+  `ExternalChooser` (choix d'un externe dans la même fenêtre, sur le modèle de `MemberChooser`) est exporté par
+  `features/members`.
+- **Formulaire de l'événement** (`EventSubscriptionsFields`, après le responsable) : case « Prendre des inscriptions »
+  (cochée à la création sauf pour une répétition ; changer de type la suit tant qu'elle garde la valeur du type
+  précédent), puis « Ouverture (facultatif) » et « Clôture (facultatif) », date et heure chacune (« Vide : les inscriptions
+  ouvrent tout de suite. », « Vide : au début de l'événement. Elles ferment au plus tard à ce moment. »). Case décochée
+  avec des inscrits : « 2 inscrits : leurs inscriptions restent enregistrées et reviennent si vous rouvrez les
+  inscriptions. ». Une date sans heure (ou l'inverse) est refusée sans requête ; une 422 du back sur
+  `subscriptions_open_at` ou `subscriptions_close_at` s'affiche sous sa rangée, reliée aux deux champs, focus sur la date
+  (table `ROW_ERRORS`, qui sert aussi au début et à la fin).
+- **Bloc « Inscriptions » de la fiche** (`EventSubscriptionCard`, sous les informations ; la ligne « Inscriptions » de la
+  carte des informations a disparu) : absent d'un événement sans inscriptions et sans inscrit. État en badge et en phrase
+  (« Ouvertes », « Jusqu'au samedi 26 décembre 2026, 18 h 00. » ; « Pas encore ouvertes », « À partir du … » ; « Closes »,
+  « Depuis le … », « L'événement est annulé. » ou, inscriptions retirées d'un événement qui a des inscrits, « L'événement ne
+  prend plus d'inscriptions : celles déjà enregistrées restent. » ; « Sans inscription »), « 2 inscrits · 1 invité », « Voir
+  les inscrits » (`can.view_subscriptions`, avec `state.from`), puis « Mon inscription » : où elle en est (« Inscription
+  enregistrée le samedi 5 décembre. », « Inscription annulée le … », « Aucune inscription de votre part pour l'instant. »),
+  motif, message et invités, et les boutons « S'inscrire », « Modifier mon inscription » ou « Me réinscrire »
+  (`can.subscribe`) et « Annuler mon inscription » (`can.cancel_subscription`).
+- **Fenêtre de l'inscription** (`SubscriptionFormDialog`) : titre et bouton selon le cas, figé à l'ouverture (« S'inscrire »
+  et « M'inscrire », « Modifier mon inscription » et « Enregistrer », « Me réinscrire ») ; Motif (liste native, « Aucun
+  motif »), Message (« Pour le responsable. Un invité qui n'est pas dans la liste ? Donnez ici son nom. »), Invités
+  (`SubscriptionGuestsField` : nom, type, « Retirer » ; « Ajouter un invité » ouvre `ExternalChooser` à la place du
+  formulaire, qui reste monté ; focus à la recherche dès `lg`, au groupe sur un téléphone ; un externe déjà choisi est coché
+  et désactivé ; le bouton disparaît à 10). Une 422 sur un champ affiché va sous le champ ; sur `subscription`
+  (inscriptions fermées entre-temps), message du back en notification et fenêtre fermée ; 404 et 403 en notification.
+  Réussie : « Inscription enregistrée. » ou « Inscription modifiée. ».
+- **« Annuler mon inscription »** (`CancelSubscriptionDialog`) : « Tojo Randria, responsable de l'événement, recevra votre
+  message par courriel. » (sans responsable, ou pour le sien : « Votre message reste dans la liste des inscrits, pour qui
+  gère l'événement. »), puis « Vous pourrez vous réinscrire tant que les inscriptions sont ouvertes. » ; « Votre message »
+  obligatoire (« Dites au responsable pourquoi vous annulez votre inscription. ») ; « Retour » et « Annuler mon
+  inscription » ; réussie : « Inscription annulée. ».
+- **Focus** : le bouton qui a ouvert une fenêtre disparaît souvent avec la fiche renvoyée ; le focus va alors à la phrase
+  de « Mon inscription », ou, sans elle, au titre du bloc (`useReturnFocus` avec un repli calculé).
+- **Liste des inscrits** (`/events/:uuid/subscriptions`, `paths.eventSubscriptions`, `getEventSubscriptionsPath`,
+  `EventSubscriptionsPage`, titre de l'onglet « Inscrits ») : retour à la fiche (« Fiche de l'événement », chevron seul sous
+  `lg`, `state` rendu : le retour de la fiche ramène à la liste quittée), type, « Inscrits », intitulé et date, « 2 inscrits
+  · 1 invité » ; « Inscriptions en cours » (nom et surnom, pupitre, motif en badge, « Inscription enregistrée le … »,
+  message, invités avec leur type) puis « Inscriptions annulées (1) » (date et message d'annulation). Pas de garde de
+  route : le 403 du back affiche « Seuls le responsable de l'événement et les personnes qui gèrent les événements voient
+  la liste des inscrits. ».
+- **Liste des événements** : dans « À venir », badge « ✓ Inscrit » (`secondary`) quand le compte est inscrit, sinon
+  « Inscriptions ouvertes » (`success-soft`) ; rien pour un événement annulé (`SubscriptionBadge`).
+- **Vérifié contre le vrai back** (branches `feature/kan-119-inscriptions`, base de dev migrée ; comptes admin et membre par
+  jetons de test ; événements d'essai « Vérif KAN-119 ») :
+  - admin à 1440 px en clair (thème changé dans la page) : bloc de la fiche, « Modifier mon inscription » (invitée ajoutée
+    depuis le choix, message, « Inscription modifiée. », focus rendu au bouton), « Voir les inscrits » (en cours et
+    annulées) puis retour à la fiche et à la liste quittée, « Annuler mon inscription » (message vide refusé sans requête,
+    texte pour le responsable lui-même, « Inscription annulée. », focus sur la phrase), « Me réinscrire » (fenêtre vide,
+    motif choisi, focus sur « Modifier mon inscription »), formulaire de l'événement (vrai 422 du back sur une clôture après
+    le début : message sous « Clôture », focus sur la date ; corrigée puis enregistrée, nouvelle clôture sur la fiche),
+    badge « Inscrit » de la liste ;
+  - admin à 1440 px en sombre : inscriptions fermées par l'API pendant que « Modifier mon inscription » était ouverte
+    (notification « Cet événement ne prend pas d'inscriptions. », fenêtre fermée, fiche relue, focus sur la phrase) ;
+  - membre à 390 px en sombre : badge « Inscriptions ouvertes », fiche sans « Voir les inscrits », « Me réinscrire » dans la
+    feuille du bas avec un invité choisi (focus sur le groupe, puis sur « Ajouter un invité »), « Annuler mon inscription »
+    (texte qui nomme le responsable) fermée par « Retour » (focus rendu), liste des inscrits refusée (message du 403) ;
+  - admin à 390 px en sombre : liste des inscrits, formulaire d'une répétition (case décochée, zone de 44 px), ouverture
+    future (« Pas encore ouvertes », « À partir du … », sans « Mon inscription »), case suivant le type à la création
+    (concert et événement particulier cochés, répétition décochée) ; aucun défilement horizontal ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), le courriel au responsable (couvert par les tests du back ; journaux en
+  local), la limite de 10 invités à l'écran (deux externes dans la base de dev), un lecteur d'écran réel, un vrai téléphone.
 
 ## Saisie des présences et classements
 

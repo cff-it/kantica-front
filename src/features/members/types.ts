@@ -132,10 +132,20 @@ export type MembersQuery = {
 
 // ExternalResource (KAN-115) : un externe (famille d'un membre, invité,
 // musicien), sans compte, et son membre de rattachement, au format des membres
-// d'une commission (avec l'UUID de sa fiche), ou null.
-export type External = UserExternal & {
-  member: CommissionMember | null;
+// d'une commission (avec l'UUID de sa fiche), ou null. Depuis KAN-119, la liste
+// est ouverte à tout membre (choix des invités) : `phone` et `member` n'y
+// figurent que pour qui gère les membres.
+export type External = Omit<UserExternal, 'phone'> & {
+  phone?: string | null;
+  member?: CommissionMember | null;
 };
+
+// Externe choisi dans `ExternalChooser` (invité d'une inscription, KAN-119) :
+// ce que l'écran qui l'a demandé affiche.
+export type ChosenExternal = Pick<
+  External,
+  'id' | 'last_name' | 'first_name' | 'type'
+>;
 
 // Nombre d'externes de chaque type (`meta.type_counts`), dans l'ordre Famille,
 // Invité, Musicien, sans tenir compte de la recherche ni du filtre.
