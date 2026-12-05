@@ -117,7 +117,8 @@ export type DuesSituation = {
 // `subscribe` : inscriptions ouvertes ; `cancel_subscription` : inscription en
 // cours, événement à venir ; `view_subscriptions` : responsable ou droit
 // « gérer les événements » ; `track_dues` : droit « suivre les cotisations »,
-// sur un événement qui demande une cotisation). Inscriptions (KAN-119) :
+// sur un événement qui demande une cotisation ; `view_history` : responsable
+// ou droit « gérer les événements », KAN-123). Inscriptions (KAN-119) :
 // réglage tel que saisi (sans clôture, elles ferment au début), inscriptions en
 // cours et leurs invités, et celle du compte connecté (`me.subscription`, même
 // annulée). Cotisation (KAN-120) : montant par personne (`dues_amount`, null
@@ -147,6 +148,7 @@ export type EventDetail = Omit<EventListItem, 'me'> & {
     cancel_subscription: boolean;
     view_subscriptions: boolean;
     track_dues: boolean;
+    view_history: boolean;
   };
 };
 
@@ -319,3 +321,40 @@ export type EventTypeInput = {
   color: string;
   hidden: boolean;
 };
+
+// Historique des modifications d'un événement (KAN-123,
+// `EventHistoryEntryResource`) : ce qu'une ligne raconte.
+export type EventHistoryType =
+  | 'subscription_created'
+  | 'subscription_updated'
+  | 'subscription_cancelled'
+  | 'subscription_resumed'
+  | 'payment_recorded'
+  | 'payment_cancelled'
+  | 'attendances_recorded'
+  | 'attendances_corrected'
+  | 'external_deleted';
+
+// Une valeur avant et après (« Motif : Sans motif → Concert ») ; `old` vaut
+// null pour une valeur qui n'existait pas (« Montant : 5 000 Ar »).
+export type EventHistoryLine = {
+  label: string;
+  old: string | null;
+  new: string;
+};
+
+// Une ligne de l'historique : quand, qui (`author`), la personne concernée
+// (`subject`, null pour une saisie des présences), puis les valeurs. Textes
+// figés à l'écriture par le back.
+export type EventHistoryEntry = {
+  id: number;
+  type: EventHistoryType;
+  created_at: string;
+  author: string;
+  subject: string | null;
+  lines: EventHistoryLine[];
+};
+
+// `GET /api/events/{uuid}/history?page=` : 20 lignes par page, de la plus
+// récente à la plus ancienne.
+export type EventHistoryPage = Paginated<EventHistoryEntry>;

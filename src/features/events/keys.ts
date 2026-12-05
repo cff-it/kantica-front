@@ -19,6 +19,11 @@ export const eventKeys = {
   // changement de l'événement les modifient.
   dues: (uuid: string) => [...eventKeys.records(), 'dues', uuid] as const,
   myDues: () => [...eventKeys.records(), 'my-dues'] as const,
+  // Historique des modifications d'un événement (KAN-123), rechargé avec les
+  // fiches : une inscription, une saisie des présences ou un changement de
+  // l'événement l'allongent.
+  history: (uuid: string) =>
+    [...eventKeys.records(), 'history', uuid] as const,
   // Réglages (KAN-117) : types d'événements et lieux.
   types: () => [...eventKeys.all, 'types'] as const,
   places: () => [...eventKeys.all, 'places'] as const,

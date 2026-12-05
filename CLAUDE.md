@@ -72,7 +72,8 @@ src/
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
 │   │                         # inscriptions et liste des inscrits (KAN-119) ; cotisations : bloc de la fiche, tableau
-│   │                         # d'un événement et « Mes cotisations » (KAN-120)
+│   │                         # d'un événement et « Mes cotisations » (KAN-120) ; historique des modifications de la
+│   │                         # fiche (KAN-123)
 │   └── attendance/           # Saisie des présences d'un événement (KAN-12, par UUID depuis KAN-118) ; Top 7 de la
 │                             # présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26), affiches à
 │                             # partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -98,7 +99,9 @@ src/
 │                             # formulaire modifié, avec `useUnsavedChangesGuard` ; prop `open` quand l'écran choisit
 │                             # l'ouverture, KAN-125), SortableList (liste triable : poignée de
 │                             # glisser-déposer, flèches, annonces, KAN-93), TextSizeButtons (« A− » et « A+ » de la
-│                             # taille des paroles : fiche d'un chant et « Préférences », KAN-103)
+│                             # taille des paroles : fiche d'un chant et « Préférences », KAN-103), LoadMoreTrigger
+│                             # (page suivante d'une liste au défilement : historique de présence, KAN-22, et
+│                             # historique des modifications d'un événement, KAN-123)
 │
 ├── lib/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
@@ -141,7 +144,9 @@ src/
 │                             # useLyricsSize : « A− » et « A+ » de la taille des paroles, KAN-25 et KAN-103 ;
 │                             # useScrollPositions : page en haut à chaque nouvel écran, position retrouvée au
 │                             # retour arrière, voir « Défilement entre les écrans » ; useReturnFocus : focus rendu
-│                             # au bouton qui a ouvert une fenêtre sans `DialogTrigger`, KAN-114)
+│                             # au bouton qui a ouvert une fenêtre sans `DialogTrigger`, KAN-114 ;
+│                             # useFirstNewRowFocus : focus sur la première ligne chargée après « Afficher …
+│                             # précédents » au clavier, KAN-22 et KAN-123)
 └── types/                    # Types partagés : User, Role, Right, Voice, Paginated<T>
 ```
 
@@ -1208,6 +1213,8 @@ rôles, ouverte par « Mon historique de présence » du Profil (l'onglet Profil
   par identifiant puis triées, sinon deux événements saisis entre deux chargements mêlaient les mois (deux groupes
   « NOVEMBRE 2026 », reproduit avec une page 2 simulée, revue de la PR). Une invalidation recharge toutes les pages
   déjà lues, l'une après l'autre (comportement de `useInfiniteQuery`, voulu : la liste affichée reste cohérente).
+- **Partagés depuis KAN-123** : `LoadMoreTrigger` est dans `components/common/`, avec son libellé en prop (`label`), et
+  `useFirstNewRowFocus` dans `hooks/` : l'historique des modifications d'un événement s'en sert aussi.
 - **Tokens** (relevés sur les maquettes, sombre dérivé) : `attendance-summary` (`#f1f5fc`), `attendance-present`
   (`#e4ecfa` / `#234a8f`), `attendance-absent` (`#f2f3f5` / `#5f6675`).
 - **Mesures relevées sur les PNG** (canvas) : mobile, titre à 1 px, carte du résumé (20 à 370 px, 74 px de haut, à 12 px
@@ -1330,9 +1337,9 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Modifier les messes (`edit_masses`) | « Nouvelle messe », « Modifier » et « Dupliquer » de la liste, « Modifier » du programme, écran de modification (aperçu, PPTX, statut) |
   | Régler les messes (`configure_masses`) | « Réglages des messes » ; « Choisir » ou « Modifier » l'animation, sur le programme comme dans la modification |
   | Gérer les membres (`manage_members`) | onglet « Membres » et ses écrans (liste, fiche, ajout, import, export ; « Externes » depuis KAN-115) |
-  | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) ; « Voir les inscrits » de tout événement (KAN-119 ; le responsable voit ceux du sien) |
+  | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) ; « Voir les inscrits » de tout événement (KAN-119 ; le responsable voit ceux du sien) ; « Historique des modifications » de la fiche de tout événement (KAN-123 ; le responsable voit celui du sien) |
   | Saisir les présences (`record_attendances`) | onglet « À saisir » de la liste des événements, « Saisir les présences » ou « Corriger les présences » de la fiche (`can.record_attendances`), saisie d'un événement |
-  | Suivre les cotisations (`track_dues`) | « Suivi des cotisations » du bloc « Cotisation » de la fiche, tableau des cotisations d'un événement (`/events/:uuid/dues`) : enregistrer et annuler les paiements (KAN-120) |
+  | Suivre les cotisations (`track_dues`) | « Suivi des cotisations » du bloc « Cotisation » de la fiche, tableau des cotisations d'un événement (`/events/:uuid/dues`) : enregistrer et annuler les paiements (KAN-120) ; lignes des paiements dans l'historique des modifications d'un événement (KAN-123) |
 
   Restent à l'admin seul (`RequireRole`, `RoleGuard`) : « Gestion des rôles », « Commissions et droits » et « Changer » le
   rôle sur la fiche d'un membre.
@@ -3235,7 +3242,9 @@ voix », « Externes »). Code dans `features/events` ; la saisie et les classem
   - carte « Actions » selon `can` (à droite dès `lg`, sous la fiche en dessous ; absente pour un membre) : « Saisir les
     présences » ou « Corriger les présences » (vers la saisie, avec `from`), « Modifier », « Annuler l'événement » ou
     « Rétablir l'événement », « Supprimer » ; sans `can.delete`, une phrase dit pourquoi (« Des présences, des
-    inscriptions ou des paiements y sont liés : il ne peut plus être supprimé, seulement annulé. »).
+    inscriptions ou des paiements y sont liés : il ne peut plus être supprimé, seulement annulé. ») ;
+  - bloc « Historique des modifications » en dernier, pour le responsable et « gérer les événements » (KAN-123, voir
+    « Historique des modifications »).
 - **Annuler, rétablir, supprimer** : « Annuler l'événement » ouvre `CancelEventDialog` (« L'événement reste dans la
   liste, marqué « Annulé », et ses présences ne se saisissent plus. Vous pourrez le rétablir. »), « Rétablir
   l'événement » envoie aussitôt (`aria-disabled` et non `disabled` pendant l'envoi : un bouton désactivé perd le focus) ;
@@ -3560,8 +3569,92 @@ la liste des inscrits et de « Mon historique de présence ».
     5000), puis annulé par l'API ;
   - `npm run lint`, `npm run build`.
 
-  **Non vérifié** : la préprod (après la fusion) ; le tableau ouvert par un compte sans le droit (même garde que les autres
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt`).
+
+  **Non vérifié** : les écrans en préprod ; le tableau ouvert par un compte sans le droit (même garde que les autres
   écrans ; le back répond 403) ; une erreur réseau ; le 404 d'un paiement ; un lecteur d'écran réel ; un vrai téléphone.
+
+### Historique des modifications (KAN-123, lot 8)
+
+Décision du cadrage du lot 8 (Q28, 5 décembre 2026) : la fiche d'un événement montre le **journal** de ses inscriptions, de
+ses paiements de cotisation et de ses présences : qui, quand, quoi, avec l'ancienne et la nouvelle valeur. Il est lu par le
+responsable de l'événement et par le droit « gérer les événements » ; les lignes des paiements demandent en plus « suivre
+les cotisations ». Un bloc « Historique des modifications », replié, en bas de la fiche, du plus récent au plus ancien.
+Personne ne peut le modifier ; une inscription annulée y reste visible. Aucune maquette : bloc fait d'après le besoin, sur
+le modèle des autres blocs de la fiche et de « Mon historique de présence ».
+
+- **Back** (section « Historique des modifications d'un événement » de `kantica-back/CLAUDE.md`) :
+  - `GET /api/events/{uuid}/history?page=` : 20 lignes par page, de la plus récente à la plus ancienne ; 403 sans le droit,
+    404 pour un événement supprimé ; sans « suivre les cotisations », les lignes des paiements sont écartées par le back ;
+    aucune route n'écrit dans l'historique ;
+  - une ligne : `id`, `type`, `created_at` (UTC), `author` (nom de l'auteur), `subject` (la personne concernée ; `null` pour
+    les présences) et `lines` (`[{label, old, new}]`, `old` à `null` pour une valeur qui n'existait pas). Les textes sont
+    rédigés et figés par le back (noms, montants, jours) : le front les affiche tels quels ;
+  - neuf types : `subscription_created`, `subscription_updated`, `subscription_cancelled`, `subscription_resumed`,
+    `payment_recorded`, `payment_cancelled`, `attendances_recorded` (première saisie), `attendances_corrected`,
+    `external_deleted` ;
+  - `can.view_history` sur la fiche (responsable ou « gérer les événements »).
+- **Code** :
+  - types `EventHistoryType`, `EventHistoryLine`, `EventHistoryEntry` et `EventHistoryPage` ; `can.view_history` dans
+    `EventDetail` ;
+  - API `get-event-history.ts` ; hook `useEventHistory` (`useInfiniteQuery`, `eventKeys.history(uuid)` sous
+    `eventKeys.records()`, `networkMode: 'always'`, relu à chaque ouverture du bloc par `refetchOnMount: 'always'`) ; son
+    `select` aplatit les pages, les dédoublonne par `id` et les trie comme le back (`selectEventHistory`) : une ligne écrite
+    entre deux pages décale la suite ;
+  - `history.ts` : titre d'une ligne (`getEventHistoryTitle` : « Inscription modifiée : Soa Ravelo », « Présences
+    corrigées », « Modification » pour un type inconnu), moment (`formatEventHistoryMoment` : « Samedi 5 décembre à
+    20 h 55 », à l'heure de la chorale, avec l'année quand ce n'est pas l'année en cours), seuils du repli ;
+  - composants `EventHistoryCard` (le bloc) et `EventHistoryEntryItem` (une ligne) ;
+  - `LoadMoreTrigger` (libellé en prop `label`) et `useFirstNewRowFocus` remontent de `features/attendance` dans
+    `components/common/` et `hooks/` : l'historique de présence (KAN-22) et celui-ci s'en servent.
+- **Bloc de la fiche** (`EventHistoryCard`, avec `can.view_history`) : en dernier ; sous les actions en dessous de `lg`,
+  sous la colonne de gauche dès `lg` (la carte « Actions » y occupe deux rangées de la grille, `lg:row-span-2`, pour que le
+  bloc suive « Cotisation » sans attendre le bas des actions). Son titre est le bouton qui l'ouvre et le ferme
+  (`aria-expanded`, chevron) : replié à chaque ouverture de la fiche, il ne charge l'historique qu'une fois ouvert. Ouvert :
+  « Les changements des inscriptions, des paiements et des présences, du plus récent au plus ancien. » (sans « des
+  paiements » sans le droit « suivre les cotisations », lu dans `me` : c'est la règle du back pour leurs lignes ; pas
+  `can.track_dues`, faux sur un événement dont la cotisation a été retirée après des paiements annulés, qui restent dans
+  l'historique, revue de la PR), puis les lignes.
+- **Une ligne** (`EventHistoryEntryItem`) : titre, « Samedi 5 décembre à 20 h 55 · par Tojo Randria » (`<time>`), puis les
+  valeurs dans un cadre gris : « Motif : Invitation → Absence possible », ou « Montant : 5 000 Ar » pour une valeur qui
+  n'existait pas. L'ancienne valeur est en gris ; la flèche est lue « devient » par les lecteurs d'écran ; les retours à
+  la ligne d'un message sont gardés et un mot trop long se coupe. Une première saisie sans présent dit « Aucun présent. ».
+  Au-delà de 6 valeurs (saisie des présences de toute la chorale), la liste se replie sur les 5 premières : « Afficher les
+  N autres », puis « Afficher moins » (`aria-expanded`, le focus reste sur le bouton). Les coins d'une ligne ne
+  s'arrondissent qu'au focus : arrondie, sa bordure de séparation (`divide-y`, bordure basse depuis Tailwind 4) se relevait
+  aux deux bouts.
+- **Pages suivantes** : « Afficher les modifications précédentes » charge la suite au défilement (`LoadMoreTrigger`, comme
+  l'historique de présence : 200 px d'avance, vrai bouton, `aria-disabled` pendant le chargement, « Réessayer » après un
+  échec) ; demandée au clavier, le focus passe à la première ligne chargée (`useFirstNewRowFocus`, lignes en
+  `tabIndex={-1}` avec `data-history-row`).
+- **États** : « Chargement de l'historique… » ; 403 (« Vous n'avez pas le droit de voir l'historique de cet événement. »)
+  et 404 (« Cet événement n'existe plus. ») sans « Réessayer » ; autre erreur : « Impossible de charger l'historique. » avec
+  « Réessayer » ; « Aucune modification pour l'instant. » ; rechargement en échec : la liste reste, avec l'alerte
+  « Impossible de mettre à jour l'historique. » et « Réessayer » ; page suivante en échec : « Impossible de charger la suite
+  de l'historique. ».
+- **Fraîcheur** : la clé est sous `eventKeys.records()`, que relisent une inscription, son annulation et une saisie des
+  présences ; un paiement enregistré ou annulé l'invalide aussi (`useDuesPaymentCache`). La suppression d'un externe
+  (écran « Externes ») ne touche pas aux clés des événements : l'historique est relu à la réouverture du bloc.
+- **Vérifié contre le vrai back** (branches `feature/kan-123-historique`, base de dev migrée ; concert d'essai avec un
+  membre inscrit, son invité externe, des paiements et des présences saisies puis corrigées ; compte admin) :
+  - 1440 px en sombre : bloc replié en bas de la colonne de gauche ; ouvert : titres, dates, auteurs, valeurs (message de
+    deux lignes gardé, « 5 000 Ar ») ; page suivante chargée seule au défilement (23 lignes, bouton retiré) ; « Afficher les
+    4 autres » puis « Afficher moins », focus gardé ; au clavier, « Afficher les modifications précédentes » donne le focus
+    à la première ligne chargée ;
+  - 390 px en sombre : blocs dans l'ordre Informations, Inscriptions, Cotisation, Actions, Historique ; titre-bouton de
+    64 px de haut, focus gardé à l'ouverture ; aucun défilement horizontal ;
+  - 390 et 1440 px en clair (thème changé dans la page seulement) : lignes, cadres, séparateurs droits ;
+  - externe invité et présent supprimé depuis « Externes » : « Externe supprimé : Hery Vérif119 », avec « Invités de Soa
+    Ravelo : Hery Vérif119 → Aucun invité » et « Présence : Enregistrée → Retirée » ;
+  - retour à la fiche sans recharger la page, une présence ayant été corrigée entre-temps par l'API : bloc de nouveau
+    replié, page 1 relue à l'ouverture, nouvelle ligne en tête ;
+  - après la revue, admin à 1440 px : sur une répétition sans cotisation, la phrase cite les paiements ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion) ; le bloc vu par un responsable sans le droit ou par un compte qui ne suit
+  pas les cotisations (règles du back, couvertes par ses tests ; à l'écran, la phrase sans « des paiements ») ; l'écran d'un membre (l'API lui donne `can.view_history`
+  faux : le bloc n'est pas monté) ; le 403, le 404 et une erreur réseau à l'écran ; un lecteur d'écran réel ; un vrai
+  téléphone.
 
 ## Saisie des présences et classements
 

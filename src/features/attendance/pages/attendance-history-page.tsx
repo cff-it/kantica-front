@@ -1,15 +1,15 @@
 import { ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { LoadMoreTrigger } from '@/components/common/load-more-trigger';
 import { Button } from '@/components/ui/button';
+import { useFirstNewRowFocus } from '@/hooks/use-first-new-row-focus';
 import { isForbiddenError } from '@/lib/api-errors';
 import { paths } from '@/lib/paths';
 
 import { AttendanceHistoryList } from '../components/attendance-history-list';
 import { AttendanceHistorySummary } from '../components/attendance-history-summary';
-import { LoadMoreTrigger } from '../components/load-more-trigger';
 import { useAttendanceHistory } from '../hooks/use-attendance-history';
-import { useFirstNewRowFocus } from '../hooks/use-first-new-row-focus';
 
 // « Mon historique de présence » (`/profile/attendances`, KAN-22, US-12),
 // ouvert depuis le Profil, pour tous les rôles (maquettes
@@ -101,6 +101,7 @@ export function AttendanceHistoryPage() {
           )}
           {history.hasNextPage ? (
             <LoadMoreTrigger
+              label="Afficher les événements précédents"
               loading={history.isFetchingNextPage}
               failed={history.isFetchNextPageError}
               onLoadMore={() => void history.fetchNextPage()}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-// Focus après « Afficher les événements précédents » (KAN-22) : quand la page
-// suivante a été demandée pendant que le bouton avait le focus (clavier,
-// lecteur d'écran), le focus passe à la première ligne chargée, d'où la
-// lecture continue. À la dernière page, le bouton disparaît : le focus ne
+// Focus après « Afficher les événements précédents » (`LoadMoreTrigger`,
+// historique de présence, KAN-22 ; historique d'un événement, KAN-123) : quand
+// la page suivante a été demandée pendant que le bouton avait le focus
+// (clavier, lecteur d'écran), le focus passe à la première ligne chargée, d'où
+// la lecture continue. À la dernière page, le bouton disparaît : le focus ne
 // retombe pas sur la page (revue de la PR). Les lignes de la liste portent
-// `data-history-row` (identifiant de l'événement) et `tabIndex={-1}`. La
+// `data-history-row` (leur identifiant) et `tabIndex={-1}`. La
 // demande vaut pour un seul chargement (`loading`, celui de la page suivante) :
 // à sa fin, réussie ou non, elle est retirée, pour qu'un rechargement ultérieur
 // ne déplace pas le focus (revue de la PR).
