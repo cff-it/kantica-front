@@ -9,28 +9,23 @@ import { SlideView } from './slide-view';
 type SlidesWorkspaceProps = {
   massUuid: string;
   slides: MassSlide[];
+  // Diapositive choisie, tenue par l'écran (`useSlideSelection`, KAN-128) :
+  // toujours l'une de `slides`.
+  selectedUuid: string | null;
+  onSelect: (uuid: string, index: number) => void;
 };
 
 // Grand écran (KAN-124) : les miniatures à gauche, la diapositive choisie au
 // centre, qui reste en vue pendant qu'on fait défiler les miniatures, et sous
 // elle les choix qu'elle attend. L'éditeur s'y ajoutera (KAN-125 à KAN-127).
-// Une diapositive qui disparaît (supprimée, réinitialisation) laisse la place
-// choisie à celle qui la suit.
-export function SlidesWorkspace({ massUuid, slides }: SlidesWorkspaceProps) {
-  const [selection, setSelection] = useState<{
-    uuid: string | null;
-    index: number;
-  }>({ uuid: slides[0]?.uuid ?? null, index: 0 });
-  const selectedUuid = keepSelection(slides, selection.uuid, selection.index);
+export function SlidesWorkspace({
+  massUuid,
+  slides,
+  selectedUuid,
+  onSelect,
+}: SlidesWorkspaceProps) {
   const index = slides.findIndex((slide) => slide.uuid === selectedUuid);
   const slide = slides[index];
-
-  // Celle qui a pris la place d'une diapositive disparue devient le choix, et
-  // la place retenue suit la diapositive choisie : un changement suivant de la
-  // liste part de là (motif « ajuster un état pendant le rendu »).
-  if (selectedUuid !== selection.uuid || index !== selection.index) {
-    setSelection({ uuid: selectedUuid, index });
-  }
 
   // Après un choix enregistré, l'encadré disparaît avec le bouton touché : le
   // focus passe à la miniature de la diapositive choisie dans la liste reçue
@@ -77,7 +72,7 @@ export function SlidesWorkspace({ massUuid, slides }: SlidesWorkspaceProps) {
         listRef={listRef}
         slides={slides}
         selectedUuid={selectedUuid}
-        onSelect={(uuid, position) => setSelection({ uuid, index: position })}
+        onSelect={onSelect}
       />
       {slide ? (
         <section

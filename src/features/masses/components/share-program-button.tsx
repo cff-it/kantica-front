@@ -10,7 +10,7 @@ import type { ShareableProgram } from '../types';
 
 type ShareProgramButtonProps = {
   program: ShareableProgram;
-  // Web : « Partager le programme » à contour, à gauche de « Générer le PPTX » ;
+  // Web : « Partager le programme » à contour, à gauche de « Télécharger le PPTX » ;
   // mobile : icône seule, à droite de la barre du haut (maquettes 04-
   // Previsualisation-PPTX).
   variant: 'web' | 'mobile';
