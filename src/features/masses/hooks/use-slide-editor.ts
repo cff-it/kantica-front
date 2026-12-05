@@ -7,16 +7,61 @@ import {
   useSyncExternalStore,
 } from 'react';
 
-import { updateMassSlide } from '../api/mass-slides';
+import {
+  applyMassSlideAction,
+  createMassSlide,
+  moveMassSlide,
+  restoreMassSlide,
+  updateMassSlide,
+} from '../api/mass-slides';
 import { massKeys } from '../keys';
-import { SlideEditorStore, type SlideSave } from '../slide-editor-store';
+import {
+  SlideEditorStore,
+  type SlideChange,
+  type SlideChangeResult,
+  type SlideSave,
+} from '../slide-editor-store';
 import { getSlidesScope } from './slides-mutation';
 
 // Éditeur des diapositives d'une messe (KAN-125), partagé par l'écran :
 // en-tête (état de l'enregistrement, « Annuler », « Rétablir »), diapositive
-// choisie, choix d'une diapositive retouchée. `null` hors de l'écran des
-// diapositives.
+// choisie, choix d'une diapositive retouchée, miniatures et actions sur la
+// liste (KAN-126). `null` hors de l'écran des diapositives.
 export const SlideEditorContext = createContext<SlideEditorStore | null>(null);
+
+// Changement de la liste envoyé à sa route (KAN-126).
+async function sendSlideChange(
+  massUuid: string,
+  change: SlideChange,
+): Promise<SlideChangeResult> {
+  switch (change.kind) {
+    case 'create':
+      return createMassSlide(massUuid, change.after, change.objects);
+    case 'move':
+      return {
+        slides: await moveMassSlide(massUuid, change.slideUuid, change.after),
+        slideUuid: change.slideUuid,
+      };
+    case 'restore':
+      return {
+        slides: await restoreMassSlide(
+          massUuid,
+          change.slideUuid,
+          change.after,
+        ),
+        slideUuid: change.slideUuid,
+      };
+    case 'remove':
+      return {
+        slides: await applyMassSlideAction(
+          massUuid,
+          change.slideUuid,
+          'delete',
+        ),
+        slideUuid: change.slideUuid,
+      };
+  }
+}
 
 // Crée l'éditeur de l'écran. Tenu par `MassSlides`, au-dessus de la bascule
 // mobile / web : un enregistrement en route continue si la fenêtre rétrécit.
@@ -31,9 +76,22 @@ export function useSlideEditorStore(massUuid: string): SlideEditorStore {
     mutationFn: ({ slideUuid, objects }: SlideSave) =>
       updateMassSlide(massUuid, slideUuid, objects),
   });
+  // KAN-126 : ajout, déplacement, suppression, retour d'une diapositive, dans
+  // la même file que les enregistrements (l'ordre des gestes est gardé).
+  const change = useMutation({
+    mutationKey: massKeys.slideChanges(massUuid),
+    scope: getSlidesScope(massUuid),
+    networkMode: 'always',
+    mutationFn: (input: SlideChange) => sendSlideChange(massUuid, input),
+  });
   const [store] = useState(
     () =>
-      new SlideEditorStore({ massUuid, queryClient, save: save.mutateAsync }),
+      new SlideEditorStore({
+        massUuid,
+        queryClient,
+        save: save.mutateAsync,
+        change: change.mutateAsync,
+      }),
   );
 
   useEffect(() => {

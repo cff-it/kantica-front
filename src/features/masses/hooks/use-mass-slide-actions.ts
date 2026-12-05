@@ -15,23 +15,24 @@ import type { MassSlideAction, MassSlideStatus } from '../types';
 import { applySlides, getSlidesScope } from './slides-mutation';
 import { SlideEditorContext } from './use-slide-editor';
 
+// « Supprimer » passe par l'éditeur (KAN-126) : la suppression s'annule.
+type SlideChoice = Exclude<MassSlideAction, 'delete'>;
+
 type SlideActionInput = {
   slideUuid: string;
-  action: MassSlideAction;
+  action: SlideChoice;
   // Statut affiché au moment du choix : « Garder » dit ce qu'il a gardé.
   status: MassSlideStatus | null;
 };
 
-const SUCCESS_MESSAGES: Record<MassSlideAction, string> = {
+const SUCCESS_MESSAGES: Record<SlideChoice, string> = {
   refresh: 'Diapositive mise à jour.',
   keep: 'Retouches gardées.',
-  delete: 'Diapositive supprimée.',
 };
 
-const FAILURE_MESSAGES: Record<MassSlideAction | 'reset', string> = {
+const FAILURE_MESSAGES: Record<SlideChoice | 'reset', string> = {
   refresh: 'Impossible de mettre à jour la diapositive. Réessayez.',
   keep: 'Impossible de garder la diapositive. Réessayez.',
-  delete: 'Impossible de supprimer la diapositive. Réessayez.',
   reset: 'Impossible de réinitialiser les diapositives. Réessayez.',
 };
 
@@ -45,7 +46,7 @@ function getSuccessMessage({ action, status }: SlideActionInput): string {
 // de la messe, qui n'a rien à mettre à jour), sinon selon le statut.
 function getFailureMessage(
   error: unknown,
-  action: MassSlideAction | 'reset',
+  action: SlideChoice | 'reset',
 ): string {
   const validation = getValidationMessage(error, 'slide');
 
@@ -66,13 +67,14 @@ function getFailureMessage(
   return FAILURE_MESSAGES[action];
 }
 
-// « Mettre à jour », « Garder mes retouches », « Garder » ou « Supprimer » une
-// diapositive (KAN-124). Notifications posées ici : elles s'affichent même si
-// l'écran est quitté pendant la requête. Un refus recharge la liste : la
-// diapositive a changé ou disparu entre-temps. KAN-125 : l'action part après
-// l'enregistrement en route (même file) ; « Mettre à jour » et « Supprimer »
-// oublient tout de suite les retouches pas encore enregistrées de la
-// diapositive et son historique (« Garder » ne change pas son contenu).
+// « Mettre à jour », « Garder mes retouches » ou « Garder » une diapositive
+// (KAN-124). Notifications posées ici : elles s'affichent même si l'écran est
+// quitté pendant la requête. Un refus recharge la liste : la diapositive a
+// changé ou disparu entre-temps. KAN-125 : l'action part après
+// l'enregistrement en route (même file) ; « Mettre à jour » oublie tout de
+// suite les retouches pas encore enregistrées de la diapositive et ses
+// retouches dans l'historique (« Garder » ne change pas son contenu).
+// « Supprimer » passe par l'éditeur depuis KAN-126 (`SlideEditorStore.remove`).
 export function useMassSlideAction(massUuid: string) {
   const queryClient = useQueryClient();
   const editor = use(SlideEditorContext);
