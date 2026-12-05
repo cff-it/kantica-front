@@ -52,7 +52,8 @@ export function applyCompositionResponse(
   }
 
   // La colonne « Chants » des listes change, et le programme (KAN-5) suit la
-  // composition.
+  // composition, comme les diapositives enregistrées (KAN-124).
   void queryClient.invalidateQueries({ queryKey: massKeys.lists() });
   void queryClient.invalidateQueries({ queryKey: massKeys.program(massUuid) });
+  void queryClient.invalidateQueries({ queryKey: massKeys.slides(massUuid) });
 }

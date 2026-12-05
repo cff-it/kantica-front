@@ -1,8 +1,13 @@
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Presentation } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { SegmentedControl } from '@/components/common/segmented-control';
-import { getMassPath, type MassEditView } from '@/lib/paths';
+import { Button } from '@/components/ui/button';
+import {
+  getMassPath,
+  getMassSlidesPath,
+  type MassEditView,
+} from '@/lib/paths';
 
 import { formatMassShortDate, getReadyPartsLabel } from '../composition';
 import type { MassComposition } from '../types';
@@ -30,10 +35,10 @@ type MassEditHeaderProps = {
 // composition (maquettes 03-Composition-messe) : retour au programme en lecture,
 // avancement (« 6 / 7 parties prêtes », en haut à droite sous `lg`, à la suite de
 // la date dès `lg`), nom, date, badges et animation (KAN-26). Puis les actions :
-// statut du programme (KAN-110), partage (KAN-11 ; icône en haut à droite sous
-// `lg`) et PPTX (KAN-19, dès `lg` ; sous `lg`, fixé en bas de l'aperçu). Enfin
-// les deux vues : la composition, et l'aperçu du programme, qui remplace l'ancien
-// écran « Programme » (KAN-5).
+// statut du programme (KAN-110), diapositives enregistrées (KAN-124), partage
+// (KAN-11 ; icône en haut à droite sous `lg`) et PPTX (KAN-19, dès `lg` ; sous
+// `lg`, fixé en bas de l'aperçu). Enfin les deux vues : la composition, et
+// l'aperçu du programme, qui remplace l'ancien écran « Programme » (KAN-5).
 export function MassEditHeader({ mass, view, onViewChange }: MassEditHeaderProps) {
   const ready = getReadyPartsLabel(mass.parts);
 
@@ -69,6 +74,16 @@ export function MassEditHeader({ mass, view, onViewChange }: MassEditHeaderProps
       <MassAnimators mass={mass} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <MassStatusButton massUuid={mass.uuid} status={mass.status} />
+        <Button
+          asChild
+          variant="outline"
+          className="h-11 gap-2 rounded-xl px-5 text-base font-semibold text-link"
+        >
+          <Link to={getMassSlidesPath(mass.uuid)}>
+            <Presentation aria-hidden className="size-5" />
+            Diapositives
+          </Link>
+        </Button>
         <div className="hidden lg:contents">
           <ShareProgramButton program={mass} variant="web" />
           <GeneratePptxButton

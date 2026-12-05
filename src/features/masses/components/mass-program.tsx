@@ -1,5 +1,6 @@
 import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 
+import { useMassSlides } from '../hooks/use-mass-slides';
 import type { MassProgram } from '../types';
 import { GeneratePptxButton } from './generate-pptx-button';
 import { ProgramParts } from './program-parts';
@@ -13,9 +14,16 @@ import { SlidePreview } from './slide-preview';
 //   droite ; « Générer le PPTX » est dans l'en-tête ;
 // - mobile : aperçu, liste des parties, et « Générer le PPTX » fixé en bas, au-
 //   dessus de la barre d'onglets.
+// L'aperçu est celui de la 1re diapositive enregistrée (KAN-124) : leur
+// lecture les génère la première fois.
 export function MassProgramPreview({ program }: { program: MassProgram }) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
-  const firstSlide = program.slides[0];
+  const slides = useMassSlides(program.uuid);
+  const preview = {
+    slide: slides.data?.[0],
+    loading: slides.isPending,
+    failed: slides.isError && !slides.data,
+  };
 
   if (isWeb) {
     return (
@@ -23,7 +31,7 @@ export function MassProgramPreview({ program }: { program: MassProgram }) {
       // de ses titres. Dès `xl`, les largeurs de la maquette.
       <div className="grid grid-cols-2 items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SlidePreview
-          slide={firstSlide}
+          {...preview}
           caption="Aperçu de la 1re diapositive · format 16:9, aux couleurs de la charte"
         />
         <ProgramParts parts={program.parts} variant="web" />
@@ -35,7 +43,7 @@ export function MassProgramPreview({ program }: { program: MassProgram }) {
     <div className="pb-20">
       <div className="space-y-4 px-1">
         <SlidePreview
-          slide={firstSlide}
+          {...preview}
           caption="Aperçu de la 1re diapositive · 16:9"
         />
         <ProgramParts parts={program.parts} variant="mobile" />

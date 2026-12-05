@@ -415,3 +415,61 @@ export type MassPptxFile = {
   blob: Blob;
   filename: string;
 };
+
+// Diapositives enregistrées d'une messe (KAN-124), calquées sur
+// `MassSlideResource` : générées d'après le programme à la première ouverture
+// de leur écran, puis mises à jour d'après la messe par le back.
+// `generated` : d'après le programme ; `added` : ajoutée à la main.
+export type MassSlideOrigin = 'generated' | 'added';
+
+// Diapositive retouchée qui attend la personne : la messe a changé ce qu'elle
+// montre (`outdated`, « À mettre à jour »), ou sa source a quitté la messe
+// (`removed`, « Retirée de la messe »).
+export type MassSlideStatus = 'outdated' | 'removed';
+
+// Les deux polices de la charte, par leur nom.
+export type SlideFont = 'Cormorant Garamond' | 'Source Sans 3';
+
+export type SlideTextAlign = 'left' | 'center' | 'right';
+
+// Zone de texte d'une diapositive : position et taille en pixels d'une
+// diapositive de 1280 × 720, taille de police et espacement en points, un seul
+// style pour toute la zone ; `text` sépare les lignes par « \n ».
+export type SlideTextObject = {
+  id: string;
+  type: 'text';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  font: SlideFont;
+  size: number;
+  bold: boolean;
+  italic: boolean;
+  color: string;
+  align: SlideTextAlign;
+  uppercase: boolean;
+  letter_spacing: number;
+  line_height: number;
+};
+
+// Objets d'une diapositive : des zones de texte (images et formes : KAN-127).
+export type SlideObject = SlideTextObject;
+
+export type MassSlide = {
+  uuid: string;
+  origin: MassSlideOrigin;
+  // Élément de la messe d'une diapositive générée ; `null` pour une diapositive
+  // ajoutée, ou dont l'élément a été retiré de la messe.
+  part_id: number | null;
+  retouched: boolean;
+  status: MassSlideStatus | null;
+  // Dans l'ordre d'empilement : le premier dessous.
+  objects: SlideObject[];
+};
+
+// Réponse à une diapositive « À mettre à jour » ou « Retirée de la messe » :
+// « Mettre à jour » (`refresh`), « Garder mes retouches » ou « Garder »
+// (`keep`), « Supprimer » (`delete`).
+export type MassSlideAction = 'refresh' | 'keep' | 'delete';
