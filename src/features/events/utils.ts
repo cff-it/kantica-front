@@ -5,6 +5,7 @@ import {
   toChoirDateInput,
   toChoirTimeInput,
 } from '@/lib/choir-time';
+import { getFullName } from '@/lib/names';
 import { paths } from '@/lib/paths';
 
 import { formatCoordinates, parseCoordinates } from './coordinates';
@@ -162,6 +163,15 @@ export function getSelectableTypes(
   return types.filter((type) => !type.hidden || type.id === currentTypeId);
 }
 
+// Nom du responsable sur la fiche et dans le formulaire ; un compte inscrit
+// sans nom ni prénom, comme dans la saisie des présences.
+export function getManagerName(manager: {
+  first_name: string | null;
+  last_name: string | null;
+}): string {
+  return getFullName(manager) || 'Nom non renseigné';
+}
+
 // Le compte connecté en responsable (valeur de départ d'un nouvel événement) :
 // ses prénoms dans l'ordre, rejoints comme le back les rejoint pour la fiche.
 export function getCreatorAsManager(user: {
@@ -185,7 +195,9 @@ export function getCreatorAsManager(user: {
 
 // Valeurs de départ du formulaire. Création : le premier type proposé, son
 // nom pour intitulé, aujourd'hui à 15 h, sans fin ni lieu, et le créateur pour
-// responsable (`manager_is_default` : le back le pose lui-même). Modification :
+// responsable quand il est choriste (`manager_is_default` : le back le pose
+// lui-même ; `creator` null pour le compte administrateur originel, envoyé sans
+// responsable). Modification :
 // les valeurs de l'événement, la fin sans date quand elle tombe le jour même.
 export function getEventFormDefaults(
   event: EventDetail | undefined,
@@ -204,7 +216,7 @@ export function getEventFormDefaults(
       end_time: '',
       place_id: null,
       manager: creator,
-      manager_is_default: true,
+      manager_is_default: creator !== null,
     };
   }
 

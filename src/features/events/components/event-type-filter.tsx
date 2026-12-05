@@ -1,7 +1,6 @@
 import { FilterChip } from '@/components/common/filter-chip';
 
 import type { EventType } from '../types';
-import { getSelectableTypes } from '../utils';
 import { EventTypeDot } from './event-type-dot';
 
 type EventTypeFilterProps = {
@@ -13,9 +12,10 @@ type EventTypeFilterProps = {
 };
 
 // Pastilles « Tous · ■ Répétition · ■ Messe… » de la liste des événements
-// (KAN-118). Un type masqué n'y est pas, sauf s'il est déjà choisi (adresse
-// gardée d'avant le masquage). Sous `lg`, elles défilent à l'horizontale,
-// jusqu'au bord de l'écran ; dès `lg`, elles passent à la ligne.
+// (KAN-118), types masqués compris : leurs événements restent dans la liste
+// (« Passés » surtout), il faut pouvoir les retrouver. Sous `lg`, elles
+// défilent à l'horizontale, jusqu'au bord de l'écran ; dès `lg`, elles passent
+// à la ligne.
 export function EventTypeFilter({ types, value, onChange }: EventTypeFilterProps) {
   return (
     <div
@@ -26,7 +26,7 @@ export function EventTypeFilter({ types, value, onChange }: EventTypeFilterProps
       <FilterChip active={value === undefined} onClick={() => onChange(undefined)}>
         Tous
       </FilterChip>
-      {getSelectableTypes(types, value).map((type) => (
+      {types.map((type) => (
         <FilterChip
           key={type.id}
           active={value === type.id}

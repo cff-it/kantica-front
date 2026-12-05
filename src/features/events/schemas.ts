@@ -25,7 +25,9 @@ export const eventFormSchema = z
         id: z.number(),
         uuid: z.string(),
         first_name: z.string().nullable(),
-        last_name: z.string(),
+        // Nullable : un compte en attente peut ne pas avoir de nom (le choix
+        // du responsable l'accepte, comme le back).
+        last_name: z.string().nullable(),
       })
       .nullable(),
     manager_is_default: z.boolean(),

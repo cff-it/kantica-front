@@ -56,12 +56,13 @@ export type EventListItem = {
   me?: { present: boolean | null };
 };
 
-// Responsable d'un événement : un membre (prénoms rejoints, null sans prénom).
+// Responsable d'un événement : un membre (prénoms rejoints, null sans prénom ;
+// nom null pour un compte inscrit sans l'avoir saisi, accepté par le back).
 export type EventManager = {
   id: number;
   uuid: string;
   first_name: string | null;
-  last_name: string;
+  last_name: string | null;
 };
 
 // Fiche d'un événement (`EventDetailResource`) : ce que le compte connecté peut

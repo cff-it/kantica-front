@@ -22,16 +22,18 @@ export function EventsListPage() {
   const canRecord = hasRight(user, 'record_attendances');
   const filters = useEventsFilters(canRecord);
   const types = useEventTypes();
-  // Un type inconnu de la liste (adresse modifiée à la main) est ignoré : le
-  // back le refuserait.
-  const type =
-    types.data && !types.data.some(({ id }) => id === filters.type)
-      ? undefined
-      : filters.type;
+  // Le type de l'adresse ne part qu'une fois la liste des types connue : un
+  // type inconnu (adresse modifiée à la main) est ignoré, le back le
+  // refuserait. Si les types ne se chargent pas, la liste part sans filtre.
+  const typesKnown = types.data !== undefined || types.isError;
+  const waitingForTypes = filters.type !== undefined && !typesKnown;
+  const type = types.data?.some(({ id }) => id === filters.type)
+    ? filters.type
+    : undefined;
   const toRecord = filters.tab === 'to-record';
   const query = { ...filters.query, type };
-  const events = useEvents(query, !toRecord);
-  const eventsToRecord = useEventsToRecord(type, toRecord);
+  const events = useEvents(query, !toRecord && !waitingForTypes);
+  const eventsToRecord = useEventsToRecord(type, toRecord && !waitingForTypes);
   // Page devenue trop grande (événements supprimés entre-temps) : retour à la
   // dernière.
   usePageInRange(

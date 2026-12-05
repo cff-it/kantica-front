@@ -2,11 +2,12 @@ import { UserRoundPlus } from 'lucide-react';
 import { useId, type Ref } from 'react';
 
 import { Button } from '@/components/ui/button';
-import type { CommissionMember } from '@/features/members';
-import { getFullName } from '@/lib/names';
+
+import type { EventManager } from '../types';
+import { getManagerName } from '../utils';
 
 type EventManagerFieldProps = {
-  manager: CommissionMember | null;
+  manager: EventManager | null;
   // Bouton « Choisir un membre » ou « Changer » : il reçoit le focus au retour
   // du choix et sur une erreur du back (`manager_id`).
   buttonRef: Ref<HTMLButtonElement>;
@@ -47,7 +48,7 @@ export function EventManagerField({
       {manager ? (
         <div className="flex min-h-12 items-center gap-1 rounded-xl border border-input py-1 pr-1 pl-4 dark:bg-input/30">
           <p id={nameId} className="min-w-0 flex-1 text-base wrap-anywhere">
-            {getFullName(manager)}
+            {getManagerName(manager)}
           </p>
           <Button
             ref={buttonRef}
@@ -67,7 +68,7 @@ export function EventManagerField({
             className="h-11 rounded-lg px-3 text-base font-semibold text-muted-foreground hover:text-destructive"
           >
             Retirer
-            <span className="sr-only">{` ${getFullName(manager)}`}</span>
+            <span className="sr-only">{` ${getManagerName(manager)}`}</span>
           </Button>
         </div>
       ) : (

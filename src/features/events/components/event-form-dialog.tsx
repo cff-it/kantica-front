@@ -79,6 +79,14 @@ const SHOWN_FIELDS = new Set([
   'manager_id',
 ]);
 
+// Erreur du back sur la date de début ou de fin, posée sous la rangée : ses
+// deux champs (date, heure) la signalent et y renvoient.
+function rowErrorProps(errorId: string, error: unknown) {
+  return error
+    ? { 'aria-invalid': true as const, 'aria-describedby': errorId }
+    : {};
+}
+
 type EventFormProps = {
   // Événement à modifier ; absent pour une création.
   event?: EventDetail;
@@ -103,17 +111,45 @@ function EventForm({
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
   const ids = useId();
+  // Responsable par défaut d'une création : le créateur, s'il est choriste
+  // (le back ne pose pas le compte administrateur originel). Un back d'avant
+  // `choir_member` le pose pour tout compte : responsable proposé aussi.
+  const creator =
+    user && user.choir_member !== false ? getCreatorAsManager(user) : null;
   const form = useForm<EventFormInput>({
     resolver: zodResolver(eventFormSchema),
-    defaultValues: getEventFormDefaults(
-      event,
-      types,
-      user ? getCreatorAsManager(user) : null,
-    ),
+    defaultValues: getEventFormDefaults(event, types, creator),
   });
   const { errors } = form.formState;
   const placeId = useWatch({ control: form.control, name: 'place_id' });
   const selectedPlace = places.find((place) => place.id === placeId);
+  // Dernier lieu choisi dans la liste. Si une liste rechargée ne le contient
+  // plus (supprimé ailleurs pendant la saisie), le choix est vidé et une phrase
+  // le dit, comme pour un type de voix retiré (KAN-116) : sinon la liste
+  // afficherait « Aucun lieu » en gardant l'ancien choix, refusé à l'envoi.
+  const [knownPlace, setKnownPlace] = useState<Pick<
+    Place,
+    'id' | 'name'
+  > | null>(selectedPlace ?? null);
+
+  if (
+    selectedPlace &&
+    (knownPlace?.id !== selectedPlace.id ||
+      knownPlace.name !== selectedPlace.name)
+  ) {
+    setKnownPlace({ id: selectedPlace.id, name: selectedPlace.name });
+  }
+
+  const placeRemoved =
+    knownPlace !== null && !places.some((place) => place.id === knownPlace.id);
+  const removedPlaceName =
+    knownPlace && placeRemoved && placeId === null ? knownPlace.name : null;
+
+  useEffect(() => {
+    if (placeRemoved && form.getValues('place_id') === knownPlace?.id) {
+      form.setValue('place_id', null, { shouldDirty: true });
+    }
+  }, [placeRemoved, knownPlace, form]);
   const [placeDialogOpen, setPlaceDialogOpen] = useState(false);
   const placeFocus = useReturnFocus();
   const managerButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -251,6 +287,16 @@ function EventForm({
 
   const placeErrorId = `${ids}-place-error`;
   const placeHintId = `${ids}-place-hint`;
+  const placeNoticeId = `${ids}-place-notice`;
+  const dateStartErrorId = `${ids}-date-start-error`;
+  const dateEndErrorId = `${ids}-date-end-error`;
+
+  // Le début change : l'erreur de la fin (« doit suivre le début ») peut ne
+  // plus valoir, elle s'efface avec celle du début.
+  const clearDateErrors = () => {
+    form.clearErrors('root.dateStart');
+    form.clearErrors('root.dateEnd');
+  };
 
   return (
     <>
@@ -273,7 +319,6 @@ function EventForm({
               onChange={changeType}
               onBlur={field.onBlur}
               inputRef={field.ref}
-              disabled={save.isPending}
               error={errors.event_type_id?.message}
             />
           )}
@@ -296,8 +341,9 @@ function EventForm({
                 required
                 className={NATIVE_PICKER}
                 error={errors.date?.message}
+                {...rowErrorProps(dateStartErrorId, errors.root?.dateStart)}
                 {...form.register('date', {
-                  onChange: () => form.clearErrors('root.dateStart'),
+                  onChange: clearDateErrors,
                 })}
               />
             </div>
@@ -308,14 +354,19 @@ function EventForm({
                 required
                 className={NATIVE_PICKER}
                 error={errors.time?.message}
+                {...rowErrorProps(dateStartErrorId, errors.root?.dateStart)}
                 {...form.register('time', {
-                  onChange: () => form.clearErrors('root.dateStart'),
+                  onChange: clearDateErrors,
                 })}
               />
             </div>
           </div>
           {errors.root?.dateStart ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              id={dateStartErrorId}
+              role="alert"
+              className="text-sm text-destructive"
+            >
               {errors.root.dateStart.message}
             </p>
           ) : null}
@@ -334,6 +385,7 @@ function EventForm({
                 type="date"
                 className={NATIVE_PICKER}
                 error={errors.end_date?.message}
+                {...rowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
                 {...form.register('end_date', {
                   onChange: () => form.clearErrors('root.dateEnd'),
                 })}
@@ -345,6 +397,7 @@ function EventForm({
                 type="time"
                 className={NATIVE_PICKER}
                 error={errors.end_time?.message}
+                {...rowErrorProps(dateEndErrorId, errors.root?.dateEnd)}
                 {...form.register('end_time', {
                   onChange: () => form.clearErrors('root.dateEnd'),
                 })}
@@ -355,7 +408,11 @@ function EventForm({
             Une heure sans date : l&apos;événement finit le jour même.
           </p>
           {errors.root?.dateEnd ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              id={dateEndErrorId}
+              role="alert"
+              className="text-sm text-destructive"
+            >
               {errors.root.dateEnd.message}
             </p>
           ) : null}
@@ -375,11 +432,13 @@ function EventForm({
                   name={field.name}
                   value={field.value === null ? '' : String(field.value)}
                   onChange={(changeEvent) => {
-                    field.onChange(
-                      changeEvent.target.value === ''
-                        ? null
-                        : Number(changeEvent.target.value),
-                    );
+                    const value = changeEvent.target.value;
+
+                    if (value === '') {
+                      setKnownPlace(null);
+                    }
+
+                    field.onChange(value === '' ? null : Number(value));
                     form.clearErrors('place_id');
                   }}
                   onBlur={field.onBlur}
@@ -387,6 +446,7 @@ function EventForm({
                   aria-describedby={
                     [
                       selectedPlace?.address ? placeHintId : null,
+                      removedPlaceName ? placeNoticeId : null,
                       errors.place_id ? placeErrorId : null,
                     ]
                       .filter(Boolean)
@@ -421,6 +481,15 @@ function EventForm({
               {selectedPlace.address}
             </p>
           ) : null}
+          {removedPlaceName ? (
+            <p
+              id={placeNoticeId}
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              {`Le lieu « ${removedPlaceName} » vient d'être retiré de la liste : choisissez-en un autre ou laissez « Aucun lieu ».`}
+            </p>
+          ) : null}
           {errors.place_id ? (
             <p id={placeErrorId} role="alert" className="text-sm text-destructive">
               {errors.place_id.message}
@@ -438,9 +507,9 @@ function EventForm({
                 field.ref(element);
               }}
               hint={
-                event
-                  ? "Le membre qui s'occupe de l'événement."
-                  : "Le membre qui s'occupe de l'événement : vous, par défaut."
+                !event && creator
+                  ? "Le membre qui s'occupe de l'événement : vous, par défaut."
+                  : "Le membre qui s'occupe de l'événement."
               }
               error={errors.manager?.message}
               onChoose={() => onChoosingChange(true)}

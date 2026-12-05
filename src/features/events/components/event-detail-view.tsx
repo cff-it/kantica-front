@@ -12,14 +12,13 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
-import { getFullName } from '@/lib/names';
 import { getEventAttendancesPath } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +27,7 @@ import type { EventDetail } from '../types';
 import {
   formatEventSchedule,
   formatSubscriptionsCount,
+  getManagerName,
   getPlaceMapUrl,
 } from '../utils';
 import { CancelEventDialog } from './cancel-event-dialog';
@@ -117,7 +117,7 @@ function EventInfoCard({ event }: { event: EventDetail }) {
         <InfoRow icon={UserRound} label="Responsable">
           {event.manager ? (
             <p className="font-semibold wrap-anywhere">
-              {getFullName(event.manager)}
+              {getManagerName(event.manager)}
             </p>
           ) : (
             <p className="text-muted-foreground">Non précisé</p>
@@ -153,7 +153,11 @@ function EventActions({ event, listPath }: EventActionsProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const cancelFocus = useReturnFocus();
-  const deleteFocus = useReturnFocus();
+  // Suppression refusée (une présence ou une inscription arrivée entre-temps) :
+  // « Supprimer » disparaît avec la fiche relue, le focus va à la phrase qui
+  // dit pourquoi.
+  const deleteFallbackRef = useRef<HTMLParagraphElement>(null);
+  const deleteFocus = useReturnFocus(deleteFallbackRef);
   const restore = useSetEventCancellation();
   const cancelled = event.status === 'cancelled';
 
@@ -252,7 +256,11 @@ function EventActions({ event, listPath }: EventActionsProps) {
         ) : null}
       </div>
       {event.can.update && !event.can.delete ? (
-        <p className="text-base text-muted-foreground">
+        <p
+          ref={deleteFallbackRef}
+          tabIndex={-1}
+          className="text-base text-muted-foreground"
+        >
           {cancelled
             ? 'Des présences, des inscriptions ou des paiements y sont liés : il ne peut plus être supprimé.'
             : 'Des présences, des inscriptions ou des paiements y sont liés : il ne peut plus être supprimé, seulement annulé.'}
