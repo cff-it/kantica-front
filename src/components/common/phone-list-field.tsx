@@ -31,6 +31,8 @@ type PhoneListFieldProps = {
   // Texte d'aide sous la liste.
   hint?: string;
   required?: boolean;
+  // Champ facultatif : « (facultatif) » après la légende, comme `FieldLabel`.
+  optional?: boolean;
   // Libellé de chaque ligne pour les lecteurs d'écran : « Numéro 1 ».
   rowLabel?: string;
   // Nombre de lignes proposées au plus, selon la colonne du back : deux
@@ -66,6 +68,7 @@ export function PhoneListField({
   error,
   hint,
   required,
+  optional,
   rowLabel = 'Numéro',
   maxCount = 3,
 }: PhoneListFieldProps) {
@@ -116,6 +119,11 @@ export function PhoneListField({
         {required ? (
           <span aria-hidden className="text-destructive">
             {' *'}
+          </span>
+        ) : null}
+        {optional ? (
+          <span className="font-normal text-muted-foreground">
+            {' (facultatif)'}
           </span>
         ) : null}
       </legend>

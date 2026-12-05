@@ -47,7 +47,7 @@ function UsersRows({ users, onChange, pending }: UsersRolesListProps) {
                   {getFullName(user)}
                 </span>
                 <span className="block truncate text-muted-foreground">
-                  {user.mail}
+                  {user.mail ?? 'Sans adresse email'}
                 </span>
               </span>
               <RoleBadge role={user.role} className="px-4" />
@@ -99,7 +99,9 @@ function UsersTable({ users, onChange, pending }: UsersRolesListProps) {
                   <span className="font-semibold">{getFullName(user)}</span>
                 </div>
               </td>
-              <td className="px-5 py-3 whitespace-nowrap">{user.mail}</td>
+              <td className="px-5 py-3 whitespace-nowrap">
+                {user.mail ?? '-'}
+              </td>
               <td className="px-5 py-3 text-right">
                 <RolePicker
                   layout="segmented"

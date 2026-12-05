@@ -708,7 +708,7 @@ facultatif et unique). Les boutons du formulaire disent « Ajouter un couplet »
   motif `paths.member`) avec son chevron de fin de ligne, décoratif ; en web le lien est sur le nom et
   couvre toute la ligne. La route `/members/:uuid` ouvre la fiche membre (voir « Fiche membre »).
 - **Téléphone et Email** : `MemberListItemResource` renvoie `phone` (null sans fiche saisie) et `contact_mail`
-  (toujours l'email du compte), au format de la fiche (KAN-33 côté back). Le tableau web les lit sur la ligne,
+  (l'email du compte, null pour un membre ajouté sans adresse), au format de la fiche (KAN-33 côté back). Le tableau web les lit sur la ligne,
   sans requête en plus ; les téléphones s'affichent au format international, un numéro par ligne (`formatPhone`), « - » sans numéro. Le front dépend de ce champ : un back sans
   KAN-33 laisserait la colonne Email vide.
 - Autour de 1024 px, cinq colonnes ne tiennent pas à côté de la barre latérale : le tableau défile dans sa
@@ -769,7 +769,8 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   rangées par `MemberRecordFields`, partagé avec « Ajouter un membre » : Identité, Coordonnées, Chorale,
   Paroisse et sacrements, Mariage, Contact en cas d'urgence), sur deux colonnes
   dès `lg` (Identité, Coordonnées et Chorale à gauche, le reste à droite), empilées dans l'ordre de la maquette
-  en dessous. Les champs obligatoires portent l'astérisque rouge, les facultatifs « (facultatif) » (`FieldLabel`).
+  en dessous. Les champs obligatoires (nom et prénom seuls depuis le 5 décembre 2026, voir « Ajout d'un membre »)
+  portent l'astérisque rouge, les facultatifs « (facultatif) » (`FieldLabel`).
   L'en-tête est dans le `<form>` (`MemberFormHeader` : « Annuler », titre, « Enregistrer » sous `lg` ; dès `lg`,
   fil avec le nom du membre, « Annuler » et « Enregistrer les modifications ») et porte **les seuls boutons** :
   pas de rangée de boutons en bas du formulaire. L'alerte d'erreur serveur est donc posée sous l'en-tête.
@@ -784,7 +785,8 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   `applyServerErrors` pose les erreurs 422 à clés pointées (`baptism.date`) sous le bon champ. `record.ts` porte
   les valeurs de départ (`getMemberRecordDefaults`) et le corps du PUT (`toUpdateMemberInput`). Les **dates**
   restent du texte : le back lit `jj/mm/aaaa`, `mm/aaaa`, `aaaa` ou « Septembre 2019 », refuse le futur et exige
-  un jour complet pour la naissance ; le front ne contrôle que la présence, l'erreur 422 s'affiche sous le champ.
+  un jour complet pour la naissance ; toutes sont facultatives depuis le 5 décembre 2026 et le front ne les contrôle
+  pas : l'erreur 422 s'affiche sous le champ.
   **Cliquer le champ de date** (`DateField` de `components/common/`, branché par `RecordDateField` de
   `member-record-sections.tsx`) ouvre `DatePickerDialog` (feuille en bas sur mobile, fenêtre centrée dès
   `md`) ; Entrée, Espace et la flèche du bas aussi (Entrée n'envoie donc pas le formulaire depuis ce champ).
@@ -805,7 +807,8 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   (`toDisplayDate`). Un champ facultatif vide part en `null`. La clé `voice` porte le type de voix (KAN-116, `null`
   sans type) ; avant KAN-116, elle n'était jamais envoyée. Le
   matricule est facultatif (le back l'accepte vide : « à laisser vide si vous résidez à l'étranger »), malgré
-  l'astérisque de la maquette. Le contact d'urgence se choisit en pastilles (`ChoiceChips`, au moins un lien) :
+  l'astérisque de la maquette. Le contact d'urgence se choisit en pastilles (`ChoiceChips`, aucun lien obligatoire
+  depuis le 5 décembre 2026) :
   Parents, Famille, Tuteur/Tutrice, Ami(e) proche, plus les liens déjà dans la fiche (`getRelationshipOptions`).
   **Pas rendus** : l'email (lecture seule, celui du compte, le back ne l'accepte pas) et la photo (le back renvoie
   `picture_url` mais n'a pas de route de dépôt).
@@ -825,9 +828,11 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
   chaîne des numéros E.164 jointe par « / » (`+261341910929 / +33612345678`, `joinPhones`, lignes vides ignorées).
   Les limites suivent les colonnes du back, séparateurs compris : **30 caractères** pour `phone`
   (`user_profiles.phone`, `varchar(30)` : deux numéros malgaches, pas trois, donc `maxCount={2}`) et **50** pour le
-  contact d'urgence (trois). `lib/phone-schema.ts` (`phonesSchema`) porte la règle des schémas Zod de `members` et
-  `auth` : au moins un numéro, chacun valide pour son pays (`arePhonesValid`, « Numéro de téléphone invalide »),
-  longueur maximale (« Trop de numéros »). Pour accepter trois numéros dans `phone`, il faut une migration et la
+  contact d'urgence (trois). `lib/phone-schema.ts` porte la règle des schémas Zod :
+  `phonesSchema` (fiche du membre lui-même, `auth`) exige au moins un numéro, chacun valide pour son pays
+  (`arePhonesValid`, « Numéro de téléphone invalide »), et une longueur maximale (« Trop de numéros ») ;
+  `optionalPhonesSchema` (fiche saisie par le bureau, `members`, depuis le 5 décembre 2026) accepte un champ vide,
+  avec les mêmes contrôles sinon. Pour accepter trois numéros dans `phone`, il faut une migration et la
   règle `max` côté back, puis `PROFILE_PHONES_MAX_LENGTH` et `maxCount` côté front.
 - **Anciens numéros et affichage** : les numéros déjà enregistrés (« 034 12 345 67 », « 0345621358 », plusieurs
   séparés par « / », « ; » ou une virgule) sont relus en E.164 à l'ouverture des formulaires (`splitPhones`,
@@ -843,7 +848,10 @@ est désigné par son UUID depuis KAN-113 (voir « Bureau et adresses des compte
 - **`VoicePicker`** est dans `components/common/` (il servait à `auth`, il sert maintenant à `members`).
   Prop `layout` : `form` (grille de la fiche de recensement) ou `sheet` (une colonne avec pastille radio sous
   `md`, grille 2 x 2 dès `md`, légende en `sr-only`). Prop `compact` : toujours 2 colonnes en `form`, pour la
-  carte Chorale du formulaire en deux colonnes (quatre tuiles y débordent).
+  carte Chorale du formulaire en deux colonnes (quatre tuiles y débordent). Props `optional` (« (facultatif) » après
+  la légende) et `onClear` (bouton « Retirer le pupitre » sous la grille, affiché quand un pupitre est choisi ; le
+  focus passe ensuite au premier choix) : carte Chorale du formulaire de la fiche, depuis le 5 décembre 2026 (pupitre
+  facultatif ; bouton non maquetté, sur le modèle de « Effacer la date »).
 - **Contacts** : téléphone = `profile.phone`, email = `profile.contact_mail` ou, à défaut, l'email du compte.
   Un membre peut avoir plusieurs numéros (`splitPhones`) : une ligne « Téléphone 1 », « Téléphone 2 ». Une valeur
   absente s'affiche « - ».
@@ -884,15 +892,17 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
 - **Back** : `POST /api/members` (`CreateMemberRequest`, 201, réponse au format de `GET /members/{uuid}`). Corps :
   `mail` et la fiche du PUT (mêmes champs, mêmes validations). Le compte est créé **actif et vérifié** (rôle
   membre) ; le mot de passe est généré (ni saisi ni renvoyé) et part dans un mail d'invitation (adresse et mot de
-  passe, sans lien : la réinitialisation n'existe pas). `mail` est écrit en minuscules, unique sans tenir compte
+  passe, sans lien : la réinitialisation n'existe pas). `mail` est facultatif depuis le 5 décembre 2026 (sans
+  adresse, ni invitation ni connexion : voir plus bas) ; donné, il est écrit en minuscules, unique sans tenir compte
   de la casse (422 sur `mail`) et ne change plus ensuite. 403 pour un autre rôle.
 - **Composants partagés avec la modification** : `MemberRecordFields` (rappel « Champ obligatoire », alerte du
   serveur, six cartes) et `MemberFormHeader` (titre, fil de retour et libellés des boutons en props).
   `ContactSection` reçoit le champ email en `emailField` : lecture seule à la modification, saisi à l'ajout (avec
-  l'indice « Le mot de passe de connexion est envoyé à cette adresse. Elle ne pourra plus être modifiée. »).
-  `createMemberSchema` est `memberRecordSchema` plus `mail` (`trim`, email valide, 255 au plus) ;
-  `getNewMemberDefaults()` donne la fiche vide (pupitre à choisir) et `toCreateMemberInput()` le corps du POST
-  (avec `voice`, le type de voix, depuis KAN-116).
+  l'indice « Le mot de passe de connexion est envoyé à cette adresse, qui ne pourra plus être modifiée. Sans
+  adresse, le membre ne pourra pas se connecter, et aucune ne pourra être ajoutée ensuite. »).
+  `createMemberSchema` est `memberRecordSchema` plus `mail` (`trim`, vide accepté, sinon email valide, 255 au
+  plus) ; `getNewMemberDefaults()` donne la fiche vide (sans pupitre) et `toCreateMemberInput()` le corps du POST
+  (`mail` à `null` sans adresse ; `voice`, le type de voix, depuis KAN-116).
 - **Typage** : les deux formulaires (`MemberCreateForm`, `MemberProfileForm`) s'enveloppent dans un `FormProvider`
   et les cartes (`member-record-sections.tsx`, `MemberRecordFields`) lisent le formulaire par `useRecordForm()`
   (`hooks/use-record-form.ts`, un `useFormContext<MemberRecordInput>()`) : plus de prop `form`, plus de cast. Un
@@ -901,7 +911,7 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
   le provider le porte, c'est vrai parce que `createMemberSchema` étend `memberRecordSchema`. Les cartes ne
   lisent que des champs de la fiche ; un champ de compte se lit dans le formulaire parent (comme `mail`).
 - **Après l'envoi** : toast « Membre ajouté. Une invitation va être envoyée à {mail}. » (le `mail` de la réponse,
-  donc nettoyé et en minuscules), puis fiche du nouveau membre. Le message ne dit pas « envoyée » : le back met
+  donc nettoyé et en minuscules ; « Membre ajouté. » sans adresse), puis fiche du nouveau membre. Le message ne dit pas « envoyée » : le back met
   `MemberInvitationMail` en file d'attente (`ShouldQueue`), le 201 arrive avant l'envoi et le front ne sait pas
   si le mail est parti. `useCreateMember` (`networkMode: 'always'`) invalide `memberKeys.all` :
   la liste et ses effectifs sont rechargés à son retour. Le membre est actif : pas de badge « En attente ».
@@ -925,6 +935,42 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
   conservé), 403 d'un compte `membre` (toast dédié, aucune alerte de champ), modification d'une fiche (pré-remplie,
   422 simulée avec le même focus, PUT 200 réussi). Le membre de test `kan90.nonmail@scenarios.kantica.test` est
   resté dans la base de dev (domaine purgé par le seeder).
+- **Nom et prénom seuls obligatoires** (correction hors ticket du 5 décembre 2026, demandée par l'utilisateur ; back :
+  section du même nom dans `kantica-back/CLAUDE.md`) : à l'ajout comme à la modification par le bureau (formulaire
+  commun), seuls « Nom » et « Prénom(s) » portent l'astérisque ; tous les autres champs, l'email compris, ont
+  « (facultatif) » (`FieldLabel`, et la prop `optional` de `PhoneListField`, `ChoiceChips` et `VoicePicker`). Le rappel
+  « * Champ obligatoire » reste.
+  - `memberRecordSchema` : `requiredText` pour le nom et le prénom seuls ; `optionalText` pour la naissance (date et
+    lieu), l'adresse, l'adhésion et la date et le lieu des sacrements ; `optionalPhonesSchema` pour les deux
+    téléphones ; liens du contact d'urgence sans minimum ; pupitre `null` permis (`voiceGroupSchema` nullable).
+    `record.ts` envoie `null` pour tout champ vide (`orNull`), pupitre compris ; un sacrement ou un contact d'urgence
+    sans aucune valeur est retiré par le back.
+  - Types (`types.ts`, `types/user.ts`) : `mail` et `contact_mail` en `string | null`, champs facultatifs de
+    `UpdateMemberInput` en `string | null`, `voice_group: Voice | null`.
+  - Pupitre : « Retirer le pupitre » (`VoicePicker`, prop `onClear`) remet aussi le type de voix à « Non précisé ». Un
+    membre sans pupitre a « - » dans la ligne « Pupitre » de sa fiche et dans la colonne Pupitre du tableau de la
+    liste ; le lien « Changer » de la fiche lui en donne un.
+  - Email : un membre ajouté sans adresse a « - » dans Contacts, l'aide « Ce membre a été ajouté sans adresse email :
+    il ne peut pas se connecter. » sous l'email en lecture seule du formulaire de modification, « - » dans la colonne
+    Email de la liste et du tableau de « Gestion des rôles », « Sans adresse email » dans ses lignes mobiles.
+  - La fiche du membre lui-même (`ProfileForm` de `auth` : inscription et « Modifier ma fiche ») garde ses règles
+    (téléphone obligatoire, `phonesSchema`) ; seule adaptation, un email `null` y donne un champ vide.
+- **Vérifié contre le vrai back** (branches `fix/ajout-membre-champs-facultatifs`, base de dev migrée ; jetons de test
+  bureau et admin, supprimés ensuite avec les trois membres d'essai) :
+  - 390 px en sombre : ajout avec nom et prénom seuls (201, fiche avec « - » partout), envoi à vide refusé sans
+    requête ; modification : pupitre choisi puis « Retirer le pupitre » (type remis à zéro, focus sur le premier
+    choix), enregistrement Ténor, Léger et un téléphone (200) ; liste ; « Gestion des rôles » (« Sans adresse
+    email ») ;
+  - 1440 px en clair : libellés du formulaire, email invalide refusé sans requête, ajout sans email (201), « Retirer le
+    pupitre », nom et prénom effacés refusés sans PUT (focus sur le nom) ; « Gestion des rôles » (« - » dans la
+    colonne Email) ;
+  - 1440 px en sombre : formulaire de modification (aide de l'email absent, « (facultatif) », « Retirer le
+    pupitre ») ; 390 px en clair : formulaire d'ajout ; 1440 px : liste (« - » dans les colonnes Pupitre, Téléphone et
+    Email) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone. Aucun écran ne permet
+  d'ajouter plus tard une adresse à un compte qui n'en a pas (le back n'a pas de route pour cela).
 
 ## Export de la liste des membres
 

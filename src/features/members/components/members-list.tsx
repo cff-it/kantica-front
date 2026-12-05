@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 import type { MemberListItem } from '../types';
 import { MemberName } from './member-name';
 
-// Valeur affichée quand une coordonnée n'est pas renseignée.
+// Valeur affichée dans le tableau quand une information n'est pas renseignée
+// (coordonnée, ou pupitre : il est facultatif depuis le 5 décembre 2026).
 const EMPTY_VALUE = '-';
 
 // Téléphone d'un membre : un numéro par ligne (il peut en avoir plusieurs),
@@ -161,7 +162,11 @@ function MembersTable({ members }: MembersListProps) {
                 </div>
               </td>
               <td className="px-5 py-3">
-                <VoiceCell member={member} nowrap />
+                {member.voice_group ? (
+                  <VoiceCell member={member} nowrap />
+                ) : (
+                  EMPTY_VALUE
+                )}
               </td>
               <td className="px-5 py-3 whitespace-nowrap">
                 <PhoneLines phone={member.phone ?? null} />

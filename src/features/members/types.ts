@@ -10,7 +10,8 @@ import type {
 
 // MemberListItemResource : une ligne de la liste des membres. `phone` et
 // `contact_mail` suivent le format de la fiche : `phone` vaut null sans fiche
-// saisie, `contact_mail` est toujours l'email du compte. Ces coordonnées ne
+// saisie ou sans numéro, `contact_mail` est l'email du compte (null pour un
+// membre ajouté sans adresse). Ces coordonnées ne
 // sont envoyées qu'avec le droit « gérer les membres » (KAN-114) : la liste
 // sert aussi à choisir les animateurs d'une messe (« régler les messes »).
 export type MemberListItem = {
@@ -23,7 +24,7 @@ export type MemberListItem = {
   voice_group: string | null;
   voice: string | null;
   phone?: string | null;
-  contact_mail?: string;
+  contact_mail?: string | null;
   status: UserStatus;
 };
 
@@ -188,27 +189,30 @@ export type SaveExternalVariables = {
   input: ExternalInput;
 };
 
-// Sacrement du corps de PUT : date (jj/mm/aaaa, mm/aaaa ou aaaa) et lieu.
+// Sacrement du corps de PUT : date (jj/mm/aaaa, mm/aaaa ou aaaa) et lieu,
+// `null` quand ils ne sont pas renseignés.
 export type UpdateMemberSacrament = {
-  date: string;
-  place: string;
+  date: string | null;
+  place: string | null;
 };
 
 // Corps de PUT /members/{id} (UpdateMemberProfileRequest). Le PUT est complet :
-// un champ facultatif envoyé à `null` est effacé. `voice_group` est le pupitre,
-// `voice` le type de voix dans ce pupitre (KAN-116), `null` sans type.
+// un champ facultatif envoyé à `null` est effacé. Seuls le nom et le prénom
+// sont obligatoires (correction du 5 décembre 2026). `voice_group` est le
+// pupitre, `voice` le type de voix dans ce pupitre (KAN-116), `null` sans
+// pupitre ou sans type.
 export type UpdateMemberInput = {
   last_name: string;
   first_name: string;
-  voice_group: Voice;
+  voice_group: Voice | null;
   voice: string | null;
-  phone: string;
-  birth_date: string;
-  birth_place: string;
-  address: string;
+  phone: string | null;
+  birth_date: string | null;
+  birth_place: string | null;
+  address: string | null;
   social_pseudo: string | null;
   region_registration_number: string | null;
-  adhesion_date: string;
+  adhesion_date: string | null;
   engagement_date: string | null;
   engagement_place: string | null;
   baptism: UpdateMemberSacrament;
@@ -221,8 +225,8 @@ export type UpdateMemberInput = {
   };
   emergency_contact: {
     relationships: string[];
-    name: string;
-    phone: string;
+    name: string | null;
+    phone: string | null;
   };
 };
 
@@ -243,11 +247,13 @@ export type UpdateMemberVariables = {
 
 // Corps de POST /members (CreateMemberRequest) : la même fiche complète que le
 // PUT, plus l'email du compte. L'email est l'identifiant de connexion : il se
-// saisit ici, une seule fois, et ne change plus ensuite. Le mot de passe, le
-// statut et les rôles ne se choisissent pas : le back génère le mot de passe,
-// crée le compte actif (rôle membre) et envoie l'invitation par mail.
+// saisit ici, une seule fois, et ne change plus ensuite. Il est facultatif
+// (correction du 5 décembre 2026) : `null`, le compte n'a ni connexion ni
+// invitation. Le mot de passe, le statut et les rôles ne se choisissent pas :
+// le back génère le mot de passe, crée le compte actif (rôle membre) et envoie
+// l'invitation par mail quand il y a une adresse.
 export type CreateMemberInput = UpdateMemberInput & {
-  mail: string;
+  mail: string | null;
 };
 
 // Formats proposés par l'écran d'export. Le back accepte aussi `xlsx`, absent
@@ -373,7 +379,8 @@ export type MemberImportsPage = Paginated<MemberImportListItem>;
 export type UserRoleItem = {
   id: number;
   uuid: string;
-  mail: string;
+  // Null pour un membre ajouté sans adresse par le bureau.
+  mail: string | null;
   last_name: string;
   first_name: string | null;
   status: UserStatus;

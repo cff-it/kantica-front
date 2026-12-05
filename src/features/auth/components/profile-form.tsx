@@ -123,7 +123,7 @@ export function ProfileForm({ user, returnTo }: ProfileFormProps) {
         <FormField
           label="Email de contact"
           type="email"
-          value={user.mail}
+          value={user.mail ?? ''}
           readOnly
           className="bg-muted text-muted-foreground"
         />

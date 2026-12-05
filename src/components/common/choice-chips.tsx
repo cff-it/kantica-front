@@ -11,6 +11,8 @@ type ChoiceChipsProps = {
   onChange: (value: string[]) => void;
   onBlur?: () => void;
   required?: boolean;
+  // Champ facultatif : « (facultatif) » après la légende, comme `FieldLabel`.
+  optional?: boolean;
   // Texte d'aide sous les pastilles (ex. : « Plusieurs choix possibles »).
   hint?: string;
   error?: string;
@@ -28,6 +30,7 @@ export function ChoiceChips({
   onChange,
   onBlur,
   required,
+  optional,
   hint,
   error,
 }: ChoiceChipsProps) {
@@ -52,6 +55,11 @@ export function ChoiceChips({
         {required ? (
           <span aria-hidden className="text-destructive">
             {' *'}
+          </span>
+        ) : null}
+        {optional ? (
+          <span className="font-normal text-muted-foreground">
+            {' (facultatif)'}
           </span>
         ) : null}
       </legend>
