@@ -2,7 +2,7 @@ import { LG_MEDIA_QUERY, useMediaQuery } from '@/hooks/use-media-query';
 
 import { useMassSlides } from '../hooks/use-mass-slides';
 import type { MassProgram } from '../types';
-import { GeneratePptxButton } from './generate-pptx-button';
+import { DownloadPptxButton } from './download-pptx-button';
 import { ProgramParts } from './program-parts';
 import { SlidePreview } from './slide-preview';
 
@@ -11,9 +11,9 @@ import { SlidePreview } from './slide-preview';
 // programme » de la modification depuis KAN-105, sous son en-tête. Une seule
 // des deux mises en page est montée, selon la bascule `lg` :
 // - web : aperçu de la 1re diapositive à gauche, « Programme des chants » à
-//   droite ; « Générer le PPTX » est dans l'en-tête ;
-// - mobile : aperçu, liste des parties, et « Générer le PPTX » fixé en bas, au-
-//   dessus de la barre d'onglets.
+//   droite ; « Télécharger le PPTX » est dans l'en-tête ;
+// - mobile : aperçu, liste des parties, et « Télécharger le PPTX » fixé en bas,
+//   au-dessus de la barre d'onglets.
 // L'aperçu est celui de la 1re diapositive enregistrée (KAN-124) : leur
 // lecture les génère la première fois.
 export function MassProgramPreview({ program }: { program: MassProgram }) {
@@ -50,7 +50,7 @@ export function MassProgramPreview({ program }: { program: MassProgram }) {
       </div>
       {/* Au-dessus de la barre d'onglets de `AppLayout` (`--tabbar-height`). */}
       <div className="fixed inset-x-0 bottom-(--tabbar-height) z-30 border-t bg-background px-4 py-3 lg:hidden">
-        <GeneratePptxButton
+        <DownloadPptxButton
           massUuid={program.uuid}
           className="mx-auto flex max-w-xl"
         />
