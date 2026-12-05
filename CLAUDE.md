@@ -950,10 +950,12 @@ gauche des deux autres dès `lg` (emplacement non maquetté, choisi par défaut)
     `UpdateMemberInput` en `string | null`, `voice_group: Voice | null`.
   - Pupitre : « Retirer le pupitre » (`VoicePicker`, prop `onClear`) remet aussi le type de voix à « Non précisé ». Un
     membre sans pupitre a « - » dans la ligne « Pupitre » de sa fiche et dans la colonne Pupitre du tableau de la
-    liste ; le lien « Changer » de la fiche lui en donne un.
+    liste ; sa ligne mobile n'a que son nom (et « En attente » s'il y a lieu), sans rangée vide sous le nom ; le lien
+    « Changer » de la fiche lui en donne un.
   - Email : un membre ajouté sans adresse a « - » dans Contacts, l'aide « Ce membre a été ajouté sans adresse email :
     il ne peut pas se connecter. » sous l'email en lecture seule du formulaire de modification, « - » dans la colonne
-    Email de la liste et du tableau de « Gestion des rôles », « Sans adresse email » dans ses lignes mobiles.
+    Email de la liste, et « Sans adresse email » (en gris) dans le tableau comme dans les lignes mobiles de « Gestion
+    des rôles » (`NO_MAIL_LABEL`, revue de la PR : un « - » seul se lit mal au lecteur d'écran).
   - La fiche du membre lui-même (`ProfileForm` de `auth` : inscription et « Modifier ma fiche ») garde ses règles
     (téléphone obligatoire, `phonesSchema`) ; seule adaptation, un email `null` y donne un champ vide.
 - **Vérifié contre le vrai back** (branches `fix/ajout-membre-champs-facultatifs`, base de dev migrée ; jetons de test

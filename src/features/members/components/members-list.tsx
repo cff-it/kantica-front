@@ -84,30 +84,38 @@ function RowChevron({ className }: { className?: string }) {
 }
 
 // Mise en page mobile (sous `lg`) : lignes empilées, sans coordonnées. Toute
-// la ligne est un lien vers la fiche du membre.
+// la ligne est un lien vers la fiche du membre. Sous le nom, le pupitre et le
+// badge « En attente », chacun s'il y a lieu : un membre sans pupitre et
+// actif n'a que son nom, sans rangée vide.
 function MembersRows({ members }: MembersListProps) {
   return (
     <ul className="divide-y">
-      {members.map((member) => (
-        <li key={member.id}>
-          <Link
-            to={getMemberPath(member.uuid)}
-            className="flex items-center gap-4 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <InitialsAvatar person={member} />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-base">
-                <MemberName member={member} />
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <VoiceCell member={member} />
-                {member.status === 'pending' ? <PendingBadge /> : null}
+      {members.map((member) => {
+        const pending = member.status === 'pending';
+
+        return (
+          <li key={member.id}>
+            <Link
+              to={getMemberPath(member.uuid)}
+              className="flex items-center gap-4 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <InitialsAvatar person={member} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-base">
+                  <MemberName member={member} />
+                </p>
+                {member.voice_group || pending ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {member.voice_group ? <VoiceCell member={member} /> : null}
+                    {pending ? <PendingBadge /> : null}
+                  </div>
+                ) : null}
               </div>
-            </div>
-            <RowChevron />
-          </Link>
-        </li>
-      ))}
+              <RowChevron />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
