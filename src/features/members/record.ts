@@ -46,8 +46,8 @@ function sacramentDefaults(sacrament: MemberSacrament | undefined) {
 }
 
 // Valeurs de départ du formulaire « Modifier la fiche » : la fiche du membre,
-// avec une chaîne vide pour tout champ non renseigné. Sans membre (ajout d'un
-// membre), tous les champs sont vides et le pupitre reste à choisir.
+// avec une chaîne vide pour tout champ non renseigné (`null` pour le pupitre).
+// Sans membre (ajout d'un membre), tous les champs sont vides.
 export function getMemberRecordDefaults(
   member?: User,
 ): DefaultValues<MemberRecordInput> {
@@ -64,7 +64,7 @@ export function getMemberRecordDefaults(
     phone: joinPhones(splitPhones(profile?.phone)),
     address: profile?.address ?? '',
     social_pseudo: profile?.social_pseudo ?? '',
-    voice_group: toVoice(profile?.voice_group),
+    voice_group: toVoice(profile?.voice_group) ?? null,
     voice: profile?.voice ?? null,
     adhesion_date: toDisplayDate(profile?.adhesion_date),
     engagement_date: toDisplayDate(profile?.engagement_date),
@@ -92,14 +92,17 @@ function orNull(value: string): string | null {
   return value === '' ? null : value;
 }
 
+// Sans date ni lieu, le back retire le sacrement de la fiche.
 function toSacramentInput(
   sacrament: MemberRecordInput['baptism'],
 ): UpdateMemberSacrament {
-  return { date: sacrament.date, place: sacrament.place };
+  return { date: orNull(sacrament.date), place: orNull(sacrament.place) };
 }
 
-// Corps du PUT d'après le formulaire. Le type de voix (KAN-116) est toujours
-// envoyé : `null` le retire.
+// Corps du PUT d'après le formulaire : seuls le nom et le prénom sont
+// toujours remplis, tout champ vide part en `null`. Le pupitre et le type de
+// voix (KAN-116) sont toujours envoyés : `null` les retire. Un contact
+// d'urgence sans lien, nom ni numéro est retiré par le back.
 export function toUpdateMemberInput(
   values: MemberRecordInput,
 ): UpdateMemberInput {
@@ -108,13 +111,13 @@ export function toUpdateMemberInput(
     first_name: values.first_name,
     voice_group: values.voice_group,
     voice: values.voice,
-    phone: values.phone,
-    birth_date: values.birth_date,
-    birth_place: values.birth_place,
-    address: values.address,
+    phone: orNull(values.phone),
+    birth_date: orNull(values.birth_date),
+    birth_place: orNull(values.birth_place),
+    address: orNull(values.address),
     social_pseudo: orNull(values.social_pseudo),
     region_registration_number: orNull(values.region_registration_number),
-    adhesion_date: values.adhesion_date,
+    adhesion_date: orNull(values.adhesion_date),
     engagement_date: orNull(values.engagement_date),
     engagement_place: orNull(values.engagement_place),
     baptism: toSacramentInput(values.baptism),
@@ -125,7 +128,11 @@ export function toUpdateMemberInput(
       date: orNull(values.marriage.date),
       place: orNull(values.marriage.place),
     },
-    emergency_contact: values.emergency_contact,
+    emergency_contact: {
+      relationships: values.emergency_contact.relationships,
+      name: orNull(values.emergency_contact.name),
+      phone: orNull(values.emergency_contact.phone),
+    },
   };
 }
 
@@ -135,10 +142,11 @@ export function getNewMemberDefaults(): DefaultValues<CreateMemberFormInput> {
   return { ...getMemberRecordDefaults(), mail: '' };
 }
 
-// Corps du POST d'après le formulaire d'ajout : l'email du compte et la fiche,
-// écrite comme celle du PUT (type de voix compris, `null` sans type).
+// Corps du POST d'après le formulaire d'ajout : l'email du compte (`null`
+// sans adresse) et la fiche, écrite comme celle du PUT (type de voix compris,
+// `null` sans type).
 export function toCreateMemberInput(
   values: CreateMemberFormInput,
 ): CreateMemberInput {
-  return { mail: values.mail, ...toUpdateMemberInput(values) };
+  return { mail: orNull(values.mail), ...toUpdateMemberInput(values) };
 }

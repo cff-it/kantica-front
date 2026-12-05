@@ -11,6 +11,11 @@ import type { UserRoleItem } from '../types';
 import { getCallName } from '../utils';
 import { RolePicker } from './role-picker';
 
+// Compte sans adresse email (membre ajouté ainsi par le bureau, correction du
+// 5 décembre 2026) : le même texte dans les lignes et dans le tableau, lisible
+// aussi par un lecteur d'écran.
+const NO_MAIL_LABEL = 'Sans adresse email';
+
 type UsersRolesListProps = {
   users: UserRoleItem[];
   onChange: (user: UserRoleItem, role: Role) => void;
@@ -47,7 +52,7 @@ function UsersRows({ users, onChange, pending }: UsersRolesListProps) {
                   {getFullName(user)}
                 </span>
                 <span className="block truncate text-muted-foreground">
-                  {user.mail}
+                  {user.mail ?? NO_MAIL_LABEL}
                 </span>
               </span>
               <RoleBadge role={user.role} className="px-4" />
@@ -99,7 +104,14 @@ function UsersTable({ users, onChange, pending }: UsersRolesListProps) {
                   <span className="font-semibold">{getFullName(user)}</span>
                 </div>
               </td>
-              <td className="px-5 py-3 whitespace-nowrap">{user.mail}</td>
+              <td
+                className={cn(
+                  'px-5 py-3 whitespace-nowrap',
+                  user.mail === null && 'text-muted-foreground',
+                )}
+              >
+                {user.mail ?? NO_MAIL_LABEL}
+              </td>
               <td className="px-5 py-3 text-right">
                 <RolePicker
                   layout="segmented"

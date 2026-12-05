@@ -1,6 +1,7 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 
 import { VoiceDot } from '@/components/common/voice-badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { VOICES } from '@/lib/voices';
 import type { Voice } from '@/types';
@@ -24,6 +25,12 @@ type VoicePickerProps = {
   layout?: 'form' | 'sheet';
   // Champ obligatoire : astérisque rouge après la légende (layout `form`).
   required?: boolean;
+  // Champ facultatif : « (facultatif) » après la légende (layout `form`).
+  optional?: boolean;
+  // Champ facultatif : « Retirer le pupitre » sous les tuiles quand un pupitre
+  // est choisi (des boutons radio ne se décochent pas). Le focus passe ensuite
+  // à la première tuile.
+  onClear?: () => void;
   // Toujours 2 colonnes (layout `form`) : pour une carte étroite, où quatre
   // tuiles côte à côte débordent (formulaire de fiche en deux colonnes).
   compact?: boolean;
@@ -56,10 +63,13 @@ export function VoicePicker({
   hint,
   layout = 'form',
   required = false,
+  optional = false,
+  onClear,
   compact = false,
 }: VoicePickerProps) {
   const hintId = useId();
   const errorId = useId();
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null);
   const isSheet = layout === 'sheet';
   const describedBy =
     [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') ||
@@ -67,6 +77,7 @@ export function VoicePicker({
 
   return (
     <fieldset
+      ref={fieldsetRef}
       disabled={disabled}
       aria-describedby={describedBy}
       className="min-w-0 space-y-2"
@@ -76,6 +87,11 @@ export function VoicePicker({
         {required && !isSheet ? (
           <span aria-hidden className="text-destructive">
             {' *'}
+          </span>
+        ) : null}
+        {optional && !isSheet ? (
+          <span className="font-normal text-muted-foreground">
+            {' (facultatif)'}
           </span>
         ) : null}
       </legend>
@@ -118,6 +134,21 @@ export function VoicePicker({
           </label>
         ))}
       </div>
+      {onClear && value !== undefined && !disabled ? (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            onClear();
+            fieldsetRef.current
+              ?.querySelector<HTMLInputElement>('input[type="radio"]')
+              ?.focus();
+          }}
+          className="-ml-3 h-11 rounded-lg px-3 text-base font-semibold text-muted-foreground hover:text-destructive"
+        >
+          Retirer le pupitre
+        </Button>
+      ) : null}
       {hint ? (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}

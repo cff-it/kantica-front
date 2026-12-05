@@ -80,7 +80,8 @@ export type MemberProfile = {
   voice_group: string | null;
   voice: string | null;
   phone: string | null;
-  contact_mail: string;
+  // Email du compte, null pour un membre ajouté sans adresse par le bureau.
+  contact_mail: string | null;
   completed: boolean;
   birth_date?: string | null;
   birth_place?: string | null;
@@ -107,7 +108,9 @@ export type User = {
   // Désigne le compte dans les adresses (`/members/:uuid`, KAN-113) ; `id`
   // reste celui des corps de requête (animateurs, présences).
   uuid: string;
-  mail: string;
+  // Identifiant de connexion ; null pour un membre ajouté sans adresse par le
+  // bureau (compte sans connexion).
+  mail: string | null;
   last_name: string;
   nick_name: string | null;
   status: UserStatus;

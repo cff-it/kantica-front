@@ -16,9 +16,11 @@ import { MemberRecordFields } from './member-record-fields';
 
 // Formulaire « Ajouter un membre » : le même écran que « Modifier la fiche »
 // (maquette 11-Modification-fiche-membre), champs vides, avec l'email du compte
-// à saisir. Pas de mot de passe : le back le génère, crée le compte actif et
-// l'envoie au membre dans un mail d'invitation. Enregistré d'un bloc par
-// `POST /members`. Les cartes lisent le formulaire par le `FormProvider`.
+// à saisir. Seuls le nom et le prénom sont obligatoires (correction du
+// 5 décembre 2026). Pas de mot de passe : le back le génère, crée le compte
+// actif et l'envoie au membre dans un mail d'invitation ; sans email, le compte
+// n'a ni connexion ni invitation. Enregistré d'un bloc par `POST /members`. Les
+// cartes lisent le formulaire par le `FormProvider`.
 export function MemberCreateForm() {
   const navigate = useNavigate();
   const createMember = useCreateMember();
@@ -32,9 +34,12 @@ export function MemberCreateForm() {
     createMember.mutate(toCreateMemberInput(values), {
       onSuccess: (member) => {
         // Le back met le mail en file d'attente : le 201 ne dit pas qu'il est
-        // parti, le message ne promet donc pas une remise.
+        // parti, le message ne promet donc pas une remise. Sans adresse, il
+        // n'y a pas d'invitation.
         toast.success(
-          `Membre ajouté. Une invitation va être envoyée à ${member.mail}.`,
+          member.mail
+            ? `Membre ajouté. Une invitation va être envoyée à ${member.mail}.`
+            : 'Membre ajouté.',
         );
         void navigate(getMemberPath(member.uuid));
       },
@@ -74,11 +79,13 @@ export function MemberCreateForm() {
               autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
-              required
+              optional
               hint={
                 <p className="text-sm text-muted-foreground">
-                  Le mot de passe de connexion est envoyé à cette adresse.
-                  Elle ne pourra plus être modifiée.
+                  Le mot de passe de connexion est envoyé à cette adresse, qui
+                  ne pourra plus être modifiée. Sans adresse, le membre ne
+                  pourra pas se connecter, et aucune ne pourra être ajoutée
+                  ensuite.
                 </p>
               }
               error={errors.mail?.message}

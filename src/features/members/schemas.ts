@@ -5,14 +5,12 @@ import {
   isValidPhone,
   PROFILE_PHONES_MAX_LENGTH,
 } from '@/lib/phone';
-import { phonesSchema } from '@/lib/phone-schema';
+import { optionalPhonesSchema } from '@/lib/phone-schema';
 
 import { IMPORT_FILE_MAX_BYTES } from './imports';
 
-// Pupitre : valeurs de l'enum VoicePart du back.
-const voiceGroupSchema = z.enum(['S', 'A', 'T', 'B'], {
-  error: 'Choisissez le pupitre',
-});
+// Pupitre : valeurs de l'enum VoicePart du back, ou `null` sans pupitre.
+const voiceGroupSchema = z.enum(['S', 'A', 'T', 'B']).nullable();
 
 // Texte obligatoire, nettoyé (`trim`) avant validation.
 function requiredText(message: string, max: number) {
@@ -26,35 +24,38 @@ function optionalText(max: number) {
 }
 
 // Les dates restent du texte : le back lit jj/mm/aaaa, mm/aaaa, aaaa ou
-// « Septembre 2019 », vérifie le format et refuse le futur. Ici, seule la
-// présence est contrôlée ; l'erreur 422 s'affiche sous le champ.
+// « Septembre 2019 », vérifie le format et refuse le futur ; l'erreur 422
+// s'affiche sous le champ.
 const DATE_MAX_LENGTH = 30;
 
+// Un sacrement : date et lieu facultatifs, l'un sans l'autre possible. Sans
+// l'un ni l'autre, le back retire le sacrement de la fiche.
 function sacramentSchema() {
   return z.object({
-    date: requiredText('Date requise', DATE_MAX_LENGTH),
-    place: requiredText('Lieu requis', 255),
+    date: optionalText(DATE_MAX_LENGTH),
+    place: optionalText(255),
   });
 }
 
 // UpdateMemberProfileRequest : fiche de recensement complète, telle que la
 // maquette 11-Modification-fiche-membre la saisit. Les clés imbriquées
 // (`baptism.date`...) suivent le corps du PUT, pour que les erreurs 422 du back
-// tombent sur le bon champ. Le matricule est facultatif (« à laisser vide si
-// vous résidez à l'étranger »), comme côté back.
+// tombent sur le bon champ. Seuls le nom et le prénom sont obligatoires
+// (correction du 5 décembre 2026, comme côté back) : un membre s'ajoute avec
+// son nom et son prénom, le reste de la fiche se remplit plus tard.
 export const memberRecordSchema = z.object({
   last_name: requiredText('Nom requis', 100),
   first_name: requiredText('Prénom requis', 100),
-  birth_date: requiredText('Date de naissance requise', DATE_MAX_LENGTH),
-  birth_place: requiredText('Lieu de naissance requis', 255),
-  // Un ou plusieurs numéros E.164 joints par « / » (`PhoneListField`).
-  phone: phonesSchema('Téléphone requis', PROFILE_PHONES_MAX_LENGTH),
-  address: requiredText('Adresse requise', 2000),
+  birth_date: optionalText(DATE_MAX_LENGTH),
+  birth_place: optionalText(255),
+  // Aucun, un ou plusieurs numéros E.164 joints par « / » (`PhoneListField`).
+  phone: optionalPhonesSchema(PROFILE_PHONES_MAX_LENGTH),
+  address: optionalText(2000),
   social_pseudo: optionalText(255),
   voice_group: voiceGroupSchema,
   // Type de voix dans le pupitre (KAN-116), facultatif : son nom, ou null.
   voice: z.string().nullable(),
-  adhesion_date: requiredText('Date d\'adhésion requise', DATE_MAX_LENGTH),
+  adhesion_date: optionalText(DATE_MAX_LENGTH),
   engagement_date: optionalText(DATE_MAX_LENGTH),
   engagement_place: optionalText(255),
   region_registration_number: optionalText(255),
@@ -67,29 +68,33 @@ export const memberRecordSchema = z.object({
     place: optionalText(255),
   }),
   emergency_contact: z.object({
-    relationships: z.array(z.string()).min(1, 'Choisissez au moins un lien'),
-    name: requiredText('Nom de la personne à contacter requis', 255),
-    // Un ou plusieurs numéros E.164 joints par « / » (`PhoneListField`).
-    phone: phonesSchema(
-      'Numéro à contacter requis',
-      EMERGENCY_PHONES_MAX_LENGTH,
-    ),
+    relationships: z.array(z.string()),
+    name: optionalText(255),
+    // Aucun, un ou plusieurs numéros E.164 joints par « / » (`PhoneListField`).
+    phone: optionalPhonesSchema(EMERGENCY_PHONES_MAX_LENGTH),
   }),
 });
 
 export type MemberRecordInput = z.infer<typeof memberRecordSchema>;
 
-// CreateMemberRequest : la fiche complète et l'email du compte. L'email est
-// nettoyé avant validation (les claviers mobiles ajoutent souvent une espace
-// finale) ; le back l'écrit en minuscules et refuse une adresse déjà utilisée
-// (422 sur `mail`, affiché sous le champ).
+// Adresse email bien formée (même règle que `z.email()`), pour contrôler une
+// saisie facultative.
+const emailSchema = z.email();
+
+// CreateMemberRequest : la fiche complète et l'email du compte, facultatif
+// (correction du 5 décembre 2026) : sans adresse, le compte n'a ni connexion ni
+// invitation. L'email est nettoyé avant validation (les claviers mobiles
+// ajoutent souvent une espace finale) ; le back l'écrit en minuscules et
+// refuse une adresse déjà utilisée (422 sur `mail`, affiché sous le champ).
 export const createMemberSchema = memberRecordSchema.extend({
   mail: z
     .string()
     .trim()
-    .min(1, 'Adresse email requise')
-    .pipe(z.email('Adresse email invalide'))
-    .pipe(z.string().max(255, 'Adresse email trop longue')),
+    .max(255, 'Adresse email trop longue')
+    .refine(
+      (value) => value === '' || emailSchema.safeParse(value).success,
+      'Adresse email invalide',
+    ),
 });
 
 export type CreateMemberFormInput = z.infer<typeof createMemberSchema>;

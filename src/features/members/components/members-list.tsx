@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils';
 import type { MemberListItem } from '../types';
 import { MemberName } from './member-name';
 
-// Valeur affichée quand une coordonnée n'est pas renseignée.
+// Valeur affichée dans le tableau quand une information n'est pas renseignée
+// (coordonnée, ou pupitre : il est facultatif depuis le 5 décembre 2026).
 const EMPTY_VALUE = '-';
 
 // Téléphone d'un membre : un numéro par ligne (il peut en avoir plusieurs),
@@ -83,30 +84,38 @@ function RowChevron({ className }: { className?: string }) {
 }
 
 // Mise en page mobile (sous `lg`) : lignes empilées, sans coordonnées. Toute
-// la ligne est un lien vers la fiche du membre.
+// la ligne est un lien vers la fiche du membre. Sous le nom, le pupitre et le
+// badge « En attente », chacun s'il y a lieu : un membre sans pupitre et
+// actif n'a que son nom, sans rangée vide.
 function MembersRows({ members }: MembersListProps) {
   return (
     <ul className="divide-y">
-      {members.map((member) => (
-        <li key={member.id}>
-          <Link
-            to={getMemberPath(member.uuid)}
-            className="flex items-center gap-4 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <InitialsAvatar person={member} />
-            <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-base">
-                <MemberName member={member} />
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <VoiceCell member={member} />
-                {member.status === 'pending' ? <PendingBadge /> : null}
+      {members.map((member) => {
+        const pending = member.status === 'pending';
+
+        return (
+          <li key={member.id}>
+            <Link
+              to={getMemberPath(member.uuid)}
+              className="flex items-center gap-4 rounded-lg py-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <InitialsAvatar person={member} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-base">
+                  <MemberName member={member} />
+                </p>
+                {member.voice_group || pending ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {member.voice_group ? <VoiceCell member={member} /> : null}
+                    {pending ? <PendingBadge /> : null}
+                  </div>
+                ) : null}
               </div>
-            </div>
-            <RowChevron />
-          </Link>
-        </li>
-      ))}
+              <RowChevron />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -161,7 +170,11 @@ function MembersTable({ members }: MembersListProps) {
                 </div>
               </td>
               <td className="px-5 py-3">
-                <VoiceCell member={member} nowrap />
+                {member.voice_group ? (
+                  <VoiceCell member={member} nowrap />
+                ) : (
+                  EMPTY_VALUE
+                )}
               </td>
               <td className="px-5 py-3 whitespace-nowrap">
                 <PhoneLines phone={member.phone ?? null} />

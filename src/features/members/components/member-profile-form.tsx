@@ -25,11 +25,13 @@ type MemberProfileFormProps = {
 // enregistrée d'un bloc par `PUT /members/{id}`. Les six cartes sont celles de
 // `MemberRecordFields`, partagées avec « Ajouter un membre », qui lisent le
 // formulaire par le `FormProvider`. Ne sont pas saisis : l'email (celui du
-// compte, en lecture seule) et la photo (le back ne la modifie pas ici).
+// compte, en lecture seule, absent pour un membre ajouté sans adresse) et la
+// photo (le back ne la modifie pas ici).
 export function MemberProfileForm({ member }: MemberProfileFormProps) {
   const navigate = useNavigate();
   const updateMember = useUpdateMember();
   const { profile } = member;
+  const mail = profile?.contact_mail ?? member.mail;
   const returnTo = getMemberPath(member.uuid);
   const form = useForm<MemberRecordInput>({
     resolver: zodResolver(memberRecordSchema),
@@ -70,9 +72,16 @@ export function MemberProfileForm({ member }: MemberProfileFormProps) {
             <FormField
               label="Adresse e-mail"
               type="email"
-              required
-              value={profile?.contact_mail ?? member.mail}
+              value={mail ?? ''}
               readOnly
+              hint={
+                mail ? undefined : (
+                  <p className="text-sm text-muted-foreground">
+                    Ce membre a été ajouté sans adresse email : il ne peut pas
+                    se connecter.
+                  </p>
+                )
+              }
               className="bg-muted text-muted-foreground"
             />
           }

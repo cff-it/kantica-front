@@ -99,13 +99,13 @@ export function IdentitySection() {
           name="birth_date"
           label="Date de naissance"
           allowPartial={false}
-          required
+          optional
           autoComplete="off"
           placeholder={DATE_PLACEHOLDER}
         />
         <FormField
           label="Lieu de naissance"
-          required
+          optional
           autoComplete="off"
           error={errors.birth_place?.message}
           {...register('birth_place')}
@@ -137,7 +137,7 @@ export function ContactSection({ emailField }: ContactSectionProps) {
         render={({ field, fieldState }) => (
           <PhoneListField
             legend="Numéro(s) de téléphone"
-            required
+            optional
             maxCount={2}
             name={field.name}
             ref={field.ref}
@@ -150,7 +150,7 @@ export function ContactSection({ emailField }: ContactSectionProps) {
       />
       <FormTextarea
         label="Adresse"
-        required
+        optional
         autoComplete="off"
         error={errors.address?.message}
         {...register('address')}
@@ -167,9 +167,9 @@ export function ContactSection({ emailField }: ContactSectionProps) {
   );
 }
 
-// Carte Chorale : le pupitre, puis le type de voix dans ce pupitre (KAN-116,
-// facultatif), remis à zéro quand le pupitre change (un type n'appartient qu'à
-// son pupitre, le back le refuserait).
+// Carte Chorale : le pupitre, puis le type de voix dans ce pupitre (KAN-116),
+// tous deux facultatifs. Le type est remis à zéro quand le pupitre change ou
+// est retiré (un type n'appartient qu'à son pupitre, le back le refuserait).
 export function ChoirSection() {
   const {
     control,
@@ -187,7 +187,7 @@ export function ChoirSection() {
         render={({ field, fieldState }) => (
           <VoicePicker
             name={field.name}
-            value={field.value}
+            value={field.value ?? undefined}
             onChange={(voice) => {
               if (voice !== field.value) {
                 setValue('voice', null, { shouldDirty: true });
@@ -195,9 +195,13 @@ export function ChoirSection() {
 
               field.onChange(voice);
             }}
+            onClear={() => {
+              setValue('voice', null, { shouldDirty: true });
+              field.onChange(null);
+            }}
             onBlur={field.onBlur}
             error={fieldState.error?.message}
-            required
+            optional
             compact
           />
         )}
@@ -209,7 +213,7 @@ export function ChoirSection() {
           <VoiceTypeSelect
             name={field.name}
             ref={field.ref}
-            voiceGroup={voiceGroup}
+            voiceGroup={voiceGroup ?? undefined}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}
@@ -222,7 +226,7 @@ export function ChoirSection() {
       <RecordDateField
         name="adhesion_date"
         label="Date d'adhésion à la chorale"
-        required
+        optional
         autoComplete="off"
         placeholder={DATE_PLACEHOLDER}
       />
@@ -253,7 +257,7 @@ type SacramentFieldsProps = {
   title: string;
 };
 
-// Un sacrement : titre en police de titre, date et lieu obligatoires. Le groupe
+// Un sacrement : titre en police de titre, date et lieu facultatifs. Le groupe
 // est nommé par son titre, car les trois blocs ont les mêmes libellés.
 function SacramentFields({ name, title }: SacramentFieldsProps) {
   const titleId = useId();
@@ -277,13 +281,13 @@ function SacramentFields({ name, title }: SacramentFieldsProps) {
           name={`${name}.date`}
           label="Date"
           pickerLabel={title}
-          required
+          optional
           autoComplete="off"
           placeholder={DATE_PLACEHOLDER}
         />
         <FormField
           label="Lieu"
-          required
+          optional
           autoComplete="off"
           hint={<PlaceHint />}
           error={sacramentErrors?.place?.message}
@@ -308,6 +312,7 @@ export function ParishSection() {
       </Hint>
       <FormField
         label="N° Matricule et Quartier (dans l'Ecar Faravohitra)"
+        optional
         autoComplete="off"
         hint={<Hint>À laisser vide si vous résidez à l'étranger.</Hint>}
         error={errors.region_registration_number?.message}
@@ -382,7 +387,7 @@ export function EmergencySection({
           <ChoiceChips
             name={field.name}
             legend="À contacter en cas d'urgence"
-            required
+            optional
             options={relationshipOptions}
             value={field.value}
             onChange={field.onChange}
@@ -394,7 +399,7 @@ export function EmergencySection({
       />
       <FormTextarea
         label="Nom de la (ou des) personne(s) à contacter"
-        required
+        optional
         autoComplete="off"
         error={contactErrors?.name?.message}
         {...register('emergency_contact.name')}
@@ -405,7 +410,7 @@ export function EmergencySection({
         render={({ field, fieldState }) => (
           <PhoneListField
             legend="Numéro(s) de téléphone à contacter"
-            required
+            optional
             name={field.name}
             ref={field.ref}
             value={field.value}
