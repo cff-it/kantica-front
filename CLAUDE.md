@@ -3190,6 +3190,40 @@ voix », « Externes »). Code dans `features/events` ; la saisie et les classem
 
   **Non vérifié** : la préprod (après la fusion), un lecteur d'écran réel, un vrai téléphone (champs natifs de date et
   d'heure), le 403 à l'écran (couvert par les tests du back).
+- **Relecture de la PR** (faite par Claude, la revue de la CI étant indisponible ce jour-là) :
+  - filtre par type : tous les types, masqués compris ; il cachait un type masqué, dont les événements restent dans
+    « Passés » ;
+  - adresse avec `?type=` : la liste attend les types avant de partir ; un type inconnu (`/events?type=999`) est ignoré,
+    sans requête refusée (422) ni erreur affichée ;
+  - responsable proposé à la création : le créateur seulement s'il est membre de la chorale, d'après `choir_member` de
+    `GET /api/me` (champ ajouté par le back, faux pour le compte administrateur originel, que le back ne pose jamais en
+    responsable) ; sinon aucun, et l'aide ne dit plus « vous, par défaut » ;
+  - responsable sans nom (compte inscrit sans nom) : « Nom non renseigné » (`getManagerName`) ; l'envoi n'est plus bloqué
+    sans message (`last_name` peut être `null` dans le type et le schéma) ;
+  - suppression refusée par le back (une inscription ou une présence arrivée entre-temps) : la fiche relue n'a plus
+    « Supprimer » ; le focus va à la phrase qui dit pourquoi (repli de `useReturnFocus`) ;
+  - erreurs des dates renvoyées par le back : reliées aux champs date et heure (`aria-invalid`, `aria-describedby`),
+    effacées dès qu'une date ou une heure change ;
+  - tuiles du type : plus désactivées pendant l'envoi, pour qu'une 422 sur `event_type_id` (type masqué entre-temps) y
+    mette le focus ;
+  - lieu supprimé ailleurs pendant la saisie : le choix passe à « Aucun lieu », valeur comprise, avec la phrase « Le lieu
+    « X » vient d'être retiré de la liste : choisissez-en un autre ou laissez « Aucun lieu ». », reliée au choix (même
+    motif que `VoiceTypeSelect`) ;
+  - **limites gardées** : le Top 7 et l'historique de présence ne sont pas relus après un changement d'événement (ils le
+    sont au plus 30 s après ; `events` n'importe pas `attendance`) ; dans les réglages des types, si deux admins
+    enregistrent l'un après l'autre, le second reçoit le refus du back jusqu'au rechargement de la page, et une frappe
+    pendant l'envoi est remplacée par la liste enregistrée.
+- **Vérifié après la relecture** (base de dev, compte admin) :
+  - à 1440 px en clair : `/events?type=999` (une seule requête, sans type, 200) ; type masqué présent dans le filtre et
+    absent des tuiles ; responsable proposé avec son aide ; type masqué pendant la saisie (422, message, focus sur la
+    première tuile) ; erreur de la fin reliée aux deux champs (focus sur l'heure de fin, message effacé au changement du
+    début) ; lieu supprimé pendant la saisie (« Aucun lieu » et la phrase) ; suppression refusée (inscription ajoutée
+    pendant que la fenêtre était ouverte : notification du back, « 1 inscrit », focus sur la phrase) ;
+  - à 390 px en sombre : la phrase du lieu retiré dans la feuille ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : le formulaire ouvert par le compte administrateur originel (couvert par le test du back sur
+  `choir_member`), un responsable sans nom à l'écran.
 
 ## Saisie des présences et classements
 
