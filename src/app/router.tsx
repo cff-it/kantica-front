@@ -67,6 +67,7 @@ import { AuthLayout } from './layouts/auth-layout';
 import { PublicLayout } from './layouts/public-layout';
 import { ReadingLayout } from './layouts/reading-layout';
 import { RootLayout } from './layouts/root-layout';
+import { lazyRoute } from './lazy-route';
 
 // `handle.title` : titre de la page dans l'onglet, lu par `useRouteTitle` dans
 // les layouts (« Titre - Chorale Francophone de Faravohitra »).
@@ -266,13 +267,24 @@ const routes: RouteObject[] = [
           {
             // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17)
             // et aperçu du programme avec son PPTX (KAN-5, KAN-19), avec le
-            // droit « modifier les messes » (KAN-114 ; avant, tous les rôles).
+            // droit « modifier les messes » (KAN-114 ; avant, tous les rôles) ;
+            // ses diapositives (KAN-124), avec le même droit.
             element: <RequireRight rights={['edit_masses']} />,
             children: [
               {
                 path: paths.massEdit,
                 element: <MassEditPage />,
                 handle: { title: 'Modifier la messe' },
+              },
+              {
+                // Diapositives enregistrées (KAN-124) et leur éditeur : chargés
+                // à part, à la première visite (`lazyRoute`).
+                path: paths.massSlides,
+                lazy: lazyRoute(
+                  async () =>
+                    (await import('@/features/masses/lazy')).MassSlidesPage,
+                ),
+                handle: { title: 'Diapositives' },
               },
             ],
           },

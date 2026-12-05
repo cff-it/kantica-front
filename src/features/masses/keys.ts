@@ -17,6 +17,12 @@ export const massKeys = {
   status: (uuid: string) => [...massKeys.all, 'status', uuid] as const,
   // Programme d'une messe (KAN-5) : parties et diapositives du PPTX.
   program: (uuid: string) => [...massKeys.all, 'program', uuid] as const,
+  // Diapositives enregistrées d'une messe (KAN-124).
+  slides: (uuid: string) => [...massKeys.all, 'slides', uuid] as const,
+  // Actions sur les diapositives (KAN-124 : mettre à jour, garder, supprimer,
+  // réinitialiser) : les boutons de l'écran partagent l'état de l'envoi.
+  slideActions: (uuid: string) =>
+    [...massKeys.all, 'slide-actions', uuid] as const,
   // Programme lu sans connexion (KAN-11), par l'UUID de la messe (KAN-105).
   publicProgram: (uuid: string) => [...massKeys.all, 'public', uuid] as const,
   publicLyrics: (uuid: string, partId: number) =>

@@ -32,6 +32,7 @@ src/
 │   ├── providers.tsx         # QueryClient, ThemeProvider, Router, Toaster, handler 401
 │   ├── router.tsx            # Table des routes uniquement
 │   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole, RequireRight (KAN-114)
+│   ├── lazy-route.ts         # lazyRoute() : écran chargé à part, rechargement après une mise en ligne (KAN-124)
 │   └── layouts/
 │       ├── root-layout.tsx   # Racine de toutes les routes : défilement entre les écrans (`useScrollPositions`)
 │       ├── auth-layout.tsx   # Écrans publics et parcours « en attente » : panneau de marque (grand écran)
@@ -64,7 +65,8 @@ src/
 │   ├── masses/               # Messes : liste et création (KAN-21 ; heure et messe dominicale, KAN-106), lecture du
 │   │                         # programme avec ou sans connexion (KAN-105, KAN-11), modification : composition (KAN-7,
 │   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
-│   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107)
+│   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
+│   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`)
 │   └── attendance/           # « Présences et Classements » : choix de l'événement, création, saisie des
 │                             # présences (KAN-12) ; Top 7 de la présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26),
 │                             # affiches à partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -2383,8 +2385,8 @@ lecture du programme, ouverte avec ou sans connexion, et la modification. Les ad
 - **Modification** (`MassEditPage`, `MassEdit`, titre de l'onglet « Modifier la messe ») : en-tête `MassEditHeader` (repris de
   l'ancien en-tête de la composition) : retour « Programme » vers la lecture (chevron seul sous `lg`), « N / 7 parties
   prêtes » et l'icône de partage en haut à droite sous `lg`, nom, date, badges, animation (`MassAnimators`, modifiable par la
-  secrétaire et l'admin), puis « Marquer comme prêt » / « Repasser en brouillon », et dès `lg` « Partager le programme » et
-  « Générer le PPTX ». Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
+  secrétaire et l'admin), puis « Marquer comme prêt » / « Repasser en brouillon », « Diapositives » (KAN-124, voir
+  « Diapositives d'une messe ») et dès `lg` « Partager le programme » et « Générer le PPTX ». Ensuite deux vues (`SegmentedControl`) : « Composition » (`MassComposition`, inchangée hors de son en-tête)
   et « Aperçu » (`MassProgramPreview` : aperçu de la 1re diapositive et liste des parties ; sous `lg`, « Générer le PPTX » fixé en
   bas). La vue est dans l'adresse (`?view=preview`) ; changer de vue remplace l'entrée de l'historique et ne touche qu'à ce
   paramètre (revue de la PR). « Prévisualiser le programme » et sa barre fixée en bas de la composition ont disparu.
@@ -2666,6 +2668,101 @@ messe sur un téléphone, élément par élément, sans dépendre du diaporama.
   texte, annonce avec son texte, paroles au format de la fiche, pas de défilement horizontal. **Non vérifié** : l'écran
   maintenu allumé (la demande n'aboutit pas dans le navigateur intégré : un vrai téléphone le dira), un lecteur d'écran réel.
 
+## Diapositives d'une messe (KAN-124, lot 9)
+
+Décisions du cadrage du lot 9 (5 décembre 2026) : les diapositives d'une messe sont **enregistrées** par le back, puis
+retouchées à la main dans l'éditeur (KAN-125 à KAN-127) ; le PPTX les lira (KAN-128). KAN-124 livre l'enregistrement, l'écran
+qui les montre et les choix qu'attend une diapositive retouchée. Aucune maquette : écran fait d'après le besoin, sur le modèle
+de l'aperçu (KAN-5) et de la modification d'une messe.
+
+- **Back** (section « Diapositives enregistrées » de `kantica-back/CLAUDE.md`) : droit « modifier les messes » sur chaque route
+  (403, avant le 404 d'une messe ou d'une diapositive inconnue) ; chaque réponse est la liste des diapositives dans l'ordre du
+  diaporama :
+  - `GET /api/masses/{uuid}/slides` : la première lecture les génère d'après le programme, chaque lecture les accorde ensuite
+    à la messe (une diapositive non retouchée la suit ; une retouchée attend un choix ; une ajoutée n'est jamais touchée) ;
+  - `POST …/slides/{slide}/refresh` (« Mettre à jour » : texte de la messe repris, retouches perdues ; 422 sur `slide` pour
+    une diapositive ajoutée ou retirée de la messe), `POST …/slides/{slide}/keep` (« Garder mes retouches », ou « Garder »
+    une diapositive retirée, qui devient une diapositive ajoutée), `DELETE …/slides/{slide}` et `POST …/slides/reset`
+    (« Réinitialiser les diapositives ») ;
+  - une diapositive (`MassSlideResource`) : `uuid`, `origin` (`generated` ou `added`), `part_id` (élément d'origine), `retouched`,
+    `status` (`outdated` : la messe a changé depuis la retouche ; `removed` : sa source a quitté la messe ; `null`) et
+    `objects`, dans l'ordre d'empilement. Une zone de texte (`type: 'text'`) a un seul style : `x`, `y`, `width`, `height` en
+    pixels d'une diapositive de 1280 × 720, `text`, `font` (`Cormorant Garamond` ou `Source Sans 3`), `size` en points, `bold`,
+    `italic`, `color`, `align`, `uppercase`, `letter_spacing` en points, `line_height`.
+- **Code** :
+  - types `MassSlide`, `MassSlideOrigin`, `MassSlideStatus`, `SlideObject` (`SlideTextObject`), `SlideFont`, `SlideTextAlign`,
+    `MassSlideAction` (`types.ts`) ; API `api/mass-slides.ts` (`getMassSlides`, `applyMassSlideAction`, `resetMassSlides`) ;
+  - hooks `useMassSlides` (`massKeys.slides(uuid)`, `networkMode: 'always'`, `refetchOnMount: 'always'` : la liste est
+    accordée à la messe à chaque ouverture), `useMassSlideAction`, `useResetMassSlides` et `useIsSlideActionPending`
+    (`use-mass-slide-actions.ts`, clé `massKeys.slideActions(uuid)`). La réponse d'une action remplace la liste du cache, après
+    l'annulation d'une lecture en cours ; chaque réponse de la composition (`applyCompositionResponse`) invalide aussi les
+    diapositives ;
+  - fonctions pures dans `slides.ts` : `toSlideLength` (pixels sur 1280), `toSlideFontSize` (points sur 960),
+    `getSlideFontFamily`, `getSlideBadge`, `getSlideTitle`, `keepSelection`.
+- **Dessin** (`SlideView`) : le fond `slide` et le logo du masque du PPTX, communs à toutes, puis chaque zone de texte, en HTML
+  et CSS : positions, tailles, polices et espacements en part de la largeur (`cqw` d'un conteneur `@container`). Retours à la
+  ligne et lignes vides gardés (`whitespace-pre-wrap`), mot trop long coupé. `slide-view.tsx` importe la graisse normale de
+  Cormorant Garamond (`@fontsource/cormorant-garamond/400.css`, celle des paroles) : l'interface ne charge que la 600.
+- **Aperçu** de la modification (`MassProgramPreview`, `SlidePreview`) : la 1re diapositive enregistrée, retouches comprises,
+  et non plus le gabarit recalculé (`toSlideUnits` et `SLIDE_WIDTH_PT` de `program.ts` retirés). Cadre en pointillés pendant
+  le chargement, après un échec et sans diapositive.
+- **Route** `/masses/:uuid/slides` (`paths.massSlides`, `getMassSlidesPath`, `MassSlidesPage`, onglet « Diapositives »), sous
+  `RequireRight` « modifier les messes », comme la modification. **Chargée à part** (cadrage : l'éditeur sera lourd) : son
+  `lazy` importe `features/masses/lazy.ts`, seconde entrée publique de la feature, que `index.ts` ne reprend pas (sinon l'écran
+  retournerait dans le paquet principal). Le build en fait un fichier `lazy-*.js`.
+- **Chargement à part et mises en ligne** (`lazyRoute` de `app/lazy-route.ts`, à reprendre pour tout écran chargé à part) :
+  après une mise en ligne, les fichiers de l'ancienne version disparaissent (`/assets/` répond 404) et un onglet ouvert avant ne
+  trouve plus l'écran. La route affiche alors `LazyRouteReload`, qui recharge la page à l'adresse demandée (pendant `lazy`,
+  l'adresse est encore celle de l'écran d'avant) : la nouvelle version ouvre l'écran. Un seul rechargement en 10 s
+  (`sessionStorage`, clé `kantica-lazy-reload`) ; au-delà, hors ligne ou sans stockage, `LazyRouteError` : « Impossible
+  d'ouvrir cet écran : vérifiez la connexion, puis rechargez la page. » et « Recharger la page », à la place de l'erreur
+  anglaise du routeur.
+- **Entrée** : bouton « Diapositives » (icône `Presentation`, à contour) dans l'en-tête de la modification, après le changement
+  de statut, en web comme en mobile.
+- **Écran** (`MassSlides`, sous `MassLoader`) :
+  - en-tête (`MassSlidesHeader`) : retour « Modifier la messe » (chevron seul sous `lg`), « Diapositives », « Nom · Mar. 8 déc. ·
+    16 diapositives » ; dès `lg`, « Réinitialiser les diapositives » ;
+  - dès `lg` (`SlidesWorkspace`) : miniatures à gauche (`SlideThumbnails`, liste « Miniatures » : numéro, diapositive en petit
+    et repère ; chaque miniature est un bouton, `aria-current` sur la choisie, nommé « Diapositive 2 : Chant d'entrée ·
+    Couplet 2, À mettre à jour »), puis la diapositive choisie, collée en haut pendant le défilement, « Diapositive 2 sur 16 »
+    et les choix qu'elle attend (`SlidePendingNotice`, fond `warning`) ;
+  - sous `lg` (`SlidesList`) : consultation seule (cadrage), chaque diapositive avec son numéro et son repère. Si une
+    diapositive attend un choix : « Des diapositives retouchées attendent votre choix : ouvrez cet écran sur un ordinateur
+    pour les mettre à jour ou les garder. » ;
+  - messe sans diapositive : « Aucune diapositive : la messe n'a encore rien à projeter. Choisissez un chant et ses strophes,
+    ou cochez « Projeter » sur une annonce ou une prière. » et « Modifier la messe » ; chargement ; échec avec « Réessayer »,
+    ou, pour un 403, « Votre compte n'a pas le droit de modifier cette messe. » ; 404 : « Messe introuvable ».
+- **Repères** (`getSlideBadge`, `SlideBadge`) : « Retirée de la messe » et « À mettre à jour » (`warning`), « Ajoutée »
+  (`accent`), « Retouchée » (gris) ; aucun pour une diapositive générée telle quelle.
+- **Choix** : « À mettre à jour » propose « Mettre à jour » (plein) et « Garder mes retouches » ; « Retirée de la messe »,
+  « Supprimer » (rouge) et « Garder ». Pendant une action, tous les boutons sont `aria-disabled` et celui qui a été touché
+  tourne. Notifications posées par le hook : « Diapositive mise à jour. », « Retouches gardées. », « Diapositive gardée. »,
+  « Diapositive supprimée. » ; échecs : 422 avec la raison du back, 404 « Cette diapositive n'existe plus : la liste a été
+  rechargée. », 403, sinon « Impossible de … Réessayez. », et la liste est relue.
+- **Sélection et focus** : une diapositive qui disparaît (supprimée, réinitialisation) laisse la place choisie à celle qui la
+  suit, ou à la dernière (`keepSelection`), et la place retenue suit la diapositive choisie. Après un choix, l'encadré
+  disparaît avec le bouton touché : le focus passe à la miniature de la diapositive choisie (la suivante après
+  « Supprimer »), sauf si la personne est passée à une autre miniature pendant l'envoi.
+- **Réinitialiser** (`ResetSlidesDialog`) : « Réinitialiser les diapositives ? », « Toutes les diapositives repartent du
+  programme de la messe : les retouches, les diapositives ajoutées et les suppressions seront perdues. », « Annuler » ou
+  « Réinitialiser » (rouge). Pendant l'envoi, la fenêtre ne se ferme pas (croix désactivée) ; ensuite, « Diapositives
+  réinitialisées. » et le focus revient au bouton (`useReturnFocus`).
+- **Vérifié contre le vrai back** (branches `feature/kan-124-diapositives`, base de dev du lot 9, compte membre par jeton de
+  test ; retouches posées en base, l'éditeur venant avec KAN-125, puis diapositives réinitialisées) :
+  - 1440 px en sombre : aperçu de la modification (1re diapositive enregistrée), bouton « Diapositives », écran (miniatures,
+    repères, encadrés), « Garder mes retouches », « Supprimer » d'une diapositive retirée, « Mettre à jour » (texte de la messe
+    repris), « Réinitialiser » confirmé ; au clavier : focus rendu à la miniature après « Garder mes retouches » et après
+    « Supprimer » (la suivante, choisie), et au bouton après la réinitialisation ;
+  - 1440 px en clair : écran et repères ;
+  - 390 px en clair et en sombre : liste, rappel et repère « À mettre à jour » ; en-tête de la modification (« Marquer comme
+    prêt » et « Diapositives » sur une ligne) et aperçu, en sombre ;
+  - chargement à part en échec (module rendu fautif le temps de l'essai, en dev) : l'adresse passe à `/slides`, la page se
+    recharge une fois, puis le message et « Recharger la page » s'affichent ; module rétabli, l'écran s'ouvre ;
+  - `npm run lint`, `npm run build` (écran dans `lazy-*.js`, 15 Ko).
+
+  **Non vérifié** : la préprod (après la fusion), un vrai fichier disparu après une mise en ligne (même chemin que l'essai :
+  import rejeté), un lecteur d'écran réel, un vrai téléphone.
+
 ## Composition d'une messe
 
 Route `/masses/:id` (`paths.mass`, `MassCompositionPage`), pour tous les rôles. **Depuis KAN-105** : vue « Composition » de la
@@ -2768,7 +2865,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   barre d'onglets.
 - **Aperçu** (`SlidePreview`) : le gabarit du PPTX (`MassSlideDeck` du back) à l'échelle de sa largeur : positions et tailles
   en `cqw` d'un conteneur `@container` (`toSlideUnits` : points du PPTX sur 960), taille des paroles celle du back pour cette
-  diapositive, surtitre en capitales, logo en haut à droite. Sans diapositive, un cadre en pointillés l'annonce. Légende
+  diapositive, surtitre en capitales, logo en haut à droite. **Depuis KAN-124**, l'aperçu montre la 1re diapositive
+  enregistrée, dessinée par `SlideView` (voir « Diapositives d'une messe ») ; `toSlideUnits` a disparu. Sans diapositive, un cadre en pointillés l'annonce. Légende
   « Aperçu de la 1re diapositive · 16:9 » (« · format 16:9, aux couleurs de la charte » en web), en 16 px (14 px sur la
   maquette, règle des 16 px : revue de la PR).
 - **Liste** (`ProgramParts`) : numéro en Cormorant Garamond bleu, nom de la partie en capitales, titre du cantique, résumé (à
@@ -2795,7 +2893,8 @@ KAN-5 (US-20, programme) et KAN-19 (US-19, PPTX), livrés ensemble (décision du
   l'adresse de la messe, `/masses/{uuid}`, et le bouton est dans l'en-tête de la modification et dans la lecture.
 - **Écarts avec les maquettes** : barre d'onglets gardée en
   mobile ; libellé de « Générer le PPTX » en 16 px (14 px sur la maquette web) ; paroles de l'aperçu en Cormorant Garamond 600,
-  seule graisse chargée par l'application (le PPTX utilise la graisse normale).
+  seule graisse chargée par l'application (le PPTX utilise la graisse normale). Depuis KAN-124, les diapositives chargent
+  aussi la graisse normale (400) et l'aperçu l'utilise, comme le PPTX.
 - **Vérifié contre le vrai back** (branches `feature/kan-5-kan-19-programme-pptx`, base de dev, compte admin, messes et sections
   de démonstration créées puis retirées) à 1440, 1024 et 390 px, en clair et en sombre : programme de la maquette (refrain entre
   les couplets, Kyrie « Texte complet », parties ignorées), PPTX téléchargé sous son nom (téléchargement intercepté dans la page,

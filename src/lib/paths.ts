@@ -45,6 +45,10 @@ export const paths = {
   // Modification d'une messe (KAN-105) : composition (KAN-7, KAN-17) et aperçu
   // du programme avec son PPTX (KAN-5, KAN-19), ouverte par « Modifier ».
   massEdit: '/masses/:uuid/edit',
+  // Diapositives enregistrées d'une messe (KAN-124, lot 9), ouvertes par
+  // « Diapositives » de la modification : l'éditeur sur grand écran (KAN-125 à
+  // KAN-127), la consultation sur mobile.
+  massSlides: '/masses/:uuid/slides',
   // Paroles d'un chant du programme (KAN-11), avec ou sans connexion.
   massLyrics: '/masses/:uuid/parts/:partId',
   // Ancienne adresse de l'aperçu du programme (KAN-5) : renvoie à l'aperçu de
@@ -131,6 +135,11 @@ export function getMassEditPath(
   const path = `${getMassPath(uuid)}/edit`;
 
   return view === 'preview' ? `${path}?view=preview` : path;
+}
+
+// Chemin des diapositives d'une messe (`paths.massSlides` est le motif).
+export function getMassSlidesPath(uuid: string): string {
+  return `${getMassPath(uuid)}/slides`;
 }
 
 // Chemin des paroles d'un chant du programme (`paths.massLyrics` est le motif).
