@@ -186,7 +186,10 @@ function EventActions({ event, listPath }: EventActionsProps) {
       <div className="flex flex-col gap-3">
         {event.can.record_attendances ? (
           <Button asChild className={BUTTON_CLASS}>
-            <Link to={getEventAttendancesPath(event.uuid)}>
+            <Link
+              to={getEventAttendancesPath(event.uuid)}
+              state={{ from: listPath }}
+            >
               <ClipboardCheck aria-hidden className="size-5" />
               {event.attendances_recorded
                 ? 'Corriger les présences'
@@ -208,9 +211,15 @@ function EventActions({ event, listPath }: EventActionsProps) {
         {event.can.cancel ? (
           <Button
             variant="outline"
-            disabled={restore.isPending}
+            // `aria-disabled` et non `disabled` pendant le rétablissement : un
+            // bouton désactivé perd le focus, qui tomberait sur la page.
+            aria-disabled={restore.isPending || undefined}
             aria-busy={restore.isPending || undefined}
             onClick={(clickEvent) => {
+              if (restore.isPending) {
+                return;
+              }
+
               if (cancelled) {
                 restoreEvent();
               } else {
@@ -218,7 +227,7 @@ function EventActions({ event, listPath }: EventActionsProps) {
                 setCancelOpen(true);
               }
             }}
-            className={BUTTON_CLASS}
+            className={cn(BUTTON_CLASS, restore.isPending && 'opacity-60')}
           >
             {cancelled ? (
               <RotateCcw aria-hidden className="size-5" />

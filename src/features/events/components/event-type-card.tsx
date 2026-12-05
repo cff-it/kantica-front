@@ -51,60 +51,64 @@ export function EventTypeCard({
       role="group"
       aria-label={name}
       data-type-key={fieldKey}
-      className="flex flex-col gap-3"
+      // Grille : poignée, couleur et nom en haut ; dès `lg`, les flèches au
+      // bout de cette ligne. Sous `lg`, elles passent sous la poignée, devant
+      // « Masqué » : le nom garde la largeur de la carte (114 px sinon sur
+      // 390 px), et l'ordre du clavier suit celui de l'écran.
+      className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-x-2 gap-y-3 lg:grid-cols-[auto_auto_minmax(0,1fr)_auto]"
     >
-      <div className="flex items-start gap-2">
-        {handle}
-        <div className="shrink-0">
-          <label htmlFor={`${ids}-color`} className="sr-only">
-            {`Couleur de « ${name} »`}
-          </label>
-          {/* Sélecteur natif : toutes les couleurs, au format `#rrggbb` que
-              le back attend (une donnée de la chorale, pas un style). */}
-          <input
-            id={`${ids}-color`}
-            type="color"
-            aria-invalid={colorError ? true : undefined}
-            aria-describedby={colorError ? `${ids}-color-error` : undefined}
-            className="h-12 w-14 cursor-pointer rounded-xl border border-input bg-background p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            {...register(`types.${index}.color`)}
-          />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <label htmlFor={`${ids}-name`} className="sr-only">
-            {`Nom du type ${index + 1}`}
-          </label>
-          <Input
-            id={`${ids}-name`}
-            data-type-name
-            placeholder="Nom du type (Concert, Sortie…)"
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? `${ids}-name-error` : undefined}
-            className="h-12 rounded-xl px-4 text-base md:text-base"
-            {...register(`types.${index}.name`)}
-          />
-          {nameError ? (
-            <p
-              id={`${ids}-name-error`}
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {nameError}
-            </p>
-          ) : null}
-          {colorError ? (
-            <p
-              id={`${ids}-color-error`}
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {colorError}
-            </p>
-          ) : null}
-        </div>
-        <div className="flex shrink-0">{arrows}</div>
+      <div className="col-start-1 row-start-1">{handle}</div>
+      <div className="col-start-2 row-start-1">
+        <label htmlFor={`${ids}-color`} className="sr-only">
+          {`Couleur de « ${name} »`}
+        </label>
+        {/* Sélecteur natif : toutes les couleurs, au format `#rrggbb` que
+            le back attend (une donnée de la chorale, pas un style). */}
+        <input
+          id={`${ids}-color`}
+          type="color"
+          aria-invalid={colorError ? true : undefined}
+          aria-describedby={colorError ? `${ids}-color-error` : undefined}
+          className="h-12 w-14 cursor-pointer rounded-xl border border-input bg-background p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          {...register(`types.${index}.color`)}
+        />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+      <div className="col-start-3 row-start-1 min-w-0 space-y-1">
+        <label htmlFor={`${ids}-name`} className="sr-only">
+          {`Nom du type ${index + 1}`}
+        </label>
+        <Input
+          id={`${ids}-name`}
+          data-type-name
+          placeholder="Nom du type (Concert, Sortie…)"
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? `${ids}-name-error` : undefined}
+          className="h-12 rounded-xl px-4 text-base md:text-base"
+          {...register(`types.${index}.name`)}
+        />
+        {nameError ? (
+          <p
+            id={`${ids}-name-error`}
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {nameError}
+          </p>
+        ) : null}
+        {colorError ? (
+          <p
+            id={`${ids}-color-error`}
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {colorError}
+          </p>
+        ) : null}
+      </div>
+      <div className="col-span-2 col-start-1 row-start-2 flex lg:col-span-1 lg:col-start-4 lg:row-start-1">
+        {arrows}
+      </div>
+      <div className="col-start-3 row-start-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 lg:col-span-4 lg:col-start-1">
         <div className="space-y-1">
           <label className={CHECK_CLASS}>
             <input
@@ -136,6 +140,7 @@ export function EventTypeCard({
           >
             <Trash2 aria-hidden className="size-5" />
             Retirer
+            <span className="sr-only"> « {name} »</span>
           </Button>
         )}
       </div>

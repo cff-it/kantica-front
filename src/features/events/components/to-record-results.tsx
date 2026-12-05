@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useLocation } from 'react-router';
 
 import { isForbiddenError } from '@/lib/api-errors';
 import { cn } from '@/lib/utils';
@@ -18,6 +19,8 @@ type ToRecordResultsProps = {
 // remplace l'écran « Présences » de KAN-12 ; un événement déjà saisi se
 // corrige depuis sa fiche.
 export function ToRecordResults({ query, filtered }: ToRecordResultsProps) {
+  const location = useLocation();
+
   if (query.isPending) {
     return <ListMessage kind="loading">Chargement des événements…</ListMessage>;
   }
@@ -35,6 +38,8 @@ export function ToRecordResults({ query, filtered }: ToRecordResultsProps) {
   }
 
   const events = query.data.data.to_record;
+  // Adresse de l'onglet, rendue par le retour de la fiche après la saisie.
+  const from = `${location.pathname}${location.search}`;
 
   if (events.length === 0) {
     return (
@@ -55,7 +60,7 @@ export function ToRecordResults({ query, filtered }: ToRecordResultsProps) {
       )}
     >
       {events.map((event) => (
-        <ToRecordRow key={event.id} event={event} />
+        <ToRecordRow key={event.id} event={event} from={from} />
       ))}
     </ul>
   );

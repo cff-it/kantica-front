@@ -56,8 +56,12 @@ export function EventRow({ event, showPresence, from }: EventRowProps) {
             {event.name}
           </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base text-muted-foreground">
-            <EventTypeLabel type={event.type} />
-            <span aria-hidden>·</span>
+            {/* Sous `lg`, le type a sa ligne : le « · » ne reste pas seul en
+                fin de ligne quand les heures et le lieu passent dessous. */}
+            <EventTypeLabel type={event.type} className="max-lg:basis-full" />
+            <span aria-hidden className="max-lg:hidden">
+              ·
+            </span>
             <span className="min-w-0 wrap-anywhere">
               {formatEventHoursAndPlace(event)}
             </span>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
@@ -23,6 +23,8 @@ export function EventAttendancesLoader({
   children,
 }: EventAttendancesLoaderProps) {
   const query = useEventAttendances(uuid);
+  // Rendu au retour vers la fiche : l'adresse de la liste quittée (`from`).
+  const { state } = useLocation();
 
   if (query.isPending) {
     return (
@@ -62,7 +64,9 @@ export function EventAttendancesLoader({
             variant="outline"
             className="h-12 rounded-xl px-5 text-base font-semibold"
           >
-            <Link to={getEventPath(uuid)}>Retour à l'événement</Link>
+            <Link to={getEventPath(uuid)} state={state}>
+              Retour à l'événement
+            </Link>
           </Button>
         </div>
       );
