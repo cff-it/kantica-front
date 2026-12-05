@@ -1,7 +1,7 @@
-import { formatAriary, parseAriary } from '@/lib/ariary';
+import { formatAriary } from '@/lib/ariary';
 import { toChoirDateInput } from '@/lib/choir-time';
 
-import type { DuesPaymentFormInput } from './schemas';
+import type { DuesPaymentFormInput, DuesPaymentFormValues } from './schemas';
 import type { DuesPaymentInput, DuesSituation, EventDuesRow } from './types';
 import { formatGuestsCount } from './utils';
 
@@ -105,7 +105,9 @@ export function getCancelDuesNotice(
 
 // Invités comptés dans un dû : le dû est le montant par personne pour
 // l'inscrit et chacun de ses invités. Null sans dû (inscription ou événement
-// annulés) ou sans montant.
+// annulés) ou sans montant. La division est exacte : le back ne range aucun
+// dû, il le calcule dans la même réponse avec le montant du moment
+// (`DuesSituation`), même après un changement de ce montant.
 export function getDuesGuestsCount(
   due: number,
   duesAmount: number | null,
@@ -180,16 +182,16 @@ export function getDuesPaymentDefaults(
   };
 }
 
+// Corps de l'envoi, à partir des valeurs validées : le montant y est déjà un
+// nombre, le commentaire nettoyé.
 export function toDuesPaymentInput(
   memberId: number,
-  values: DuesPaymentFormInput,
+  values: DuesPaymentFormValues,
 ): DuesPaymentInput {
-  const comment = values.comment.trim();
-
   return {
     member_id: memberId,
-    amount: parseAriary(values.amount) ?? 0,
+    amount: values.amount,
     paid_on: values.paid_on,
-    comment: comment === '' ? null : comment,
+    comment: values.comment === '' ? null : values.comment,
   };
 }

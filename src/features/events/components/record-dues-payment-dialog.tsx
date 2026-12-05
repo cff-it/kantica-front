@@ -41,6 +41,7 @@ import {
   DUES_COMMENT_MAX,
   createDuesPaymentSchema,
   type DuesPaymentFormInput,
+  type DuesPaymentFormValues,
 } from '../schemas';
 import type { EventDuesRow } from '../types';
 
@@ -55,7 +56,7 @@ function AmountHint({
   control,
   remaining,
 }: {
-  control: Control<DuesPaymentFormInput>;
+  control: Control<DuesPaymentFormInput, unknown, DuesPaymentFormValues>;
   remaining: number;
 }) {
   const amount = parseAriary(useWatch({ control, name: 'amount' }));
@@ -88,7 +89,11 @@ function RecordDuesPaymentForm({
     () => createDuesPaymentSchema(row.remaining),
     [row.remaining],
   );
-  const form = useForm<DuesPaymentFormInput>({
+  const form = useForm<
+    DuesPaymentFormInput,
+    unknown,
+    DuesPaymentFormValues
+  >({
     resolver: zodResolver(schema),
     defaultValues: getDuesPaymentDefaults(row.remaining),
   });

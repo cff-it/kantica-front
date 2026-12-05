@@ -127,24 +127,37 @@ export type EventFormInput = z.infer<typeof eventFormSchema>;
 
 // « Enregistrer un paiement » (KAN-120) : montant (au plus le reste à payer de
 // la personne, que le back contrôle de nouveau), jour du paiement (jamais
-// après aujourd'hui, à l'heure de la chorale) et commentaire facultatif.
+// après aujourd'hui, à l'heure de la chorale) et commentaire facultatif. Le
+// montant saisi (« 10 000 ») sort de la validation en nombre : l'envoi n'a
+// jamais de valeur de repli (revue de la PR).
 export function createDuesPaymentSchema(remaining: number) {
   return z.object({
-    amount: z.string().superRefine((value, context) => {
+    amount: z.string().transform((value, context) => {
+      const amount = parseAriary(value);
       const issue =
         value.trim() === ''
           ? 'Montant requis'
           : getAmountIssue(value, 'Le montant');
-      const amount = parseAriary(value);
 
-      if (issue) {
-        context.addIssue({ code: 'custom', message: issue });
-      } else if (amount !== null && amount > remaining) {
+      if (issue !== null || amount === null) {
+        context.addIssue({
+          code: 'custom',
+          message: issue ?? AMOUNT_FORMAT_MESSAGE,
+        });
+
+        return z.NEVER;
+      }
+
+      if (amount > remaining) {
         context.addIssue({
           code: 'custom',
           message: `Le paiement dépasse le reste à payer (${formatAriary(remaining)}).`,
         });
+
+        return z.NEVER;
       }
+
+      return amount;
     }),
     paid_on: z
       .string()
@@ -162,7 +175,12 @@ export function createDuesPaymentSchema(remaining: number) {
       ),
   });
 }
-export type DuesPaymentFormInput = z.infer<
+// Saisie du formulaire (montant en texte), puis valeurs validées (montant en
+// nombre), que reçoit l'envoi.
+export type DuesPaymentFormInput = z.input<
+  ReturnType<typeof createDuesPaymentSchema>
+>;
+export type DuesPaymentFormValues = z.output<
   ReturnType<typeof createDuesPaymentSchema>
 >;
 

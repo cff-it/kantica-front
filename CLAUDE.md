@@ -3521,6 +3521,9 @@ la liste des inscrits et de « Mon historique de présence ».
     de dépassement.
   - Pendant l'envoi et une fois la fenêtre fermée, la ligne affichée ne suit plus le tableau : le tableau renvoyé par un
     paiement réussi arrive avant la fermeture, et l'aide du montant ou le rappel ne doivent pas changer sous les yeux.
+  - Le montant saisi (« 10 000 ») sort de la validation en nombre (`transform` de `createDuesPaymentSchema`, types
+    `DuesPaymentFormInput` et `DuesPaymentFormValues`) : `toDuesPaymentInput` l'envoie tel quel, sans valeur de repli
+    (deuxième revue de la PR).
 - **« Paiements de Soa Ravelo »** (`DuesPaymentsDialog`) : la situation, puis les paiements du plus ancien au plus récent :
   montant et jour, commentaire, « Saisi le samedi 5 décembre par Tojo Randria » ; un paiement annulé reste, barré, avec le
   badge « Annulé » et « Annulé le … par … ». « Annuler » demande confirmation **dans la même fenêtre** (« Annuler ce
@@ -3552,6 +3555,9 @@ la liste des inscrits et de « Mon historique de présence ».
     vrai 422, tableau relu, « Tout est payé : plus rien à enregistrer. » avec le focus sur « Fermer », puis focus sur la
     ligne à la fermeture ; paiement réussi : ni ce message ni un autre rappel pendant l'envoi et la fermeture (relevé par un
     observateur dans la page) ; les deux paiements d'essai annulés ensuite ;
+  - après la deuxième revue, admin à 1440 px en sombre : « abc » (message de format) et « 6 000 » pour 5 000 Ar de reste
+    (« Le paiement dépasse le reste à payer (5 000 Ar). ») refusés sans requête ; « 5 000 » enregistré (201, `amount` à
+    5000), puis annulé par l'API ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : la préprod (après la fusion) ; le tableau ouvert par un compte sans le droit (même garde que les autres
