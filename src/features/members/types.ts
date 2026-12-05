@@ -11,9 +11,9 @@ import type {
 // MemberListItemResource : une ligne de la liste des membres. `phone` et
 // `contact_mail` suivent le format de la fiche : `phone` vaut null sans fiche
 // saisie ou sans numéro, `contact_mail` est l'email du compte (null pour un
-// membre ajouté sans adresse). Ces coordonnées ne
-// sont envoyées qu'avec le droit « gérer les membres » (KAN-114) : la liste
-// sert aussi à choisir les animateurs d'une messe (« régler les messes »).
+// membre ajouté sans adresse). Ces coordonnées ne sont envoyées qu'avec le
+// droit « gérer les membres » (KAN-114) : la liste sert aussi à choisir les
+// animateurs d'une messe (« régler les messes »).
 export type MemberListItem = {
   id: number;
   uuid: string;

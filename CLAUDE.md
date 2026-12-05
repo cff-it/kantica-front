@@ -130,7 +130,8 @@ src/
 │   ├── voices.ts             # Les 4 pupitres (S, A, T, B) : libellés et classes de couleur
 │   ├── dates.ts              # Dates de la fiche : lecture de la saisie (jj/mm/aaaa, mm/aaaa, aaaa) et écriture du choix du sélecteur
 │   ├── phone.ts              # Téléphones : liste des pays et drapeaux, saisie vers E.164, validation, affichage international
-│   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (members et auth)
+│   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (auth) ; optionalPhonesSchema() : même
+│   │                         # règle, champ vide accepté (members)
 │   ├── sortable.ts           # Listes triables : moveItem(), annonces en français, consignes du clavier (KAN-93)
 │   ├── lyrics-size.ts        # Cran de la taille des paroles : gardé dans le navigateur, abonnements (KAN-25, KAN-103)
 │   ├── fullscreen.ts         # Plein écran de la page : demande, sortie, état (projection des diapositives, KAN-128)
