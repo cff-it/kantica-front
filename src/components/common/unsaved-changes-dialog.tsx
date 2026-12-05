@@ -14,16 +14,22 @@ type UnsavedChangesDialogProps = {
   // Venu de `useUnsavedChangesGuard` : la feuille s'ouvre quand la navigation
   // est bloquée.
   blocker: Blocker;
+  // Ouverture choisie par l'écran (KAN-125 : seulement si l'enregistrement
+  // automatique a échoué) ; par défaut, dès que la navigation est bloquée.
+  open?: boolean;
 };
 
 // Confirmation avant de quitter un formulaire modifié (feuille en bas sur
 // mobile, fenêtre centrée dès `md`). « Rester » est le premier bouton, donc
 // celui qui reçoit le focus : fermer la feuille (Échap, croix) reste aussi sur
 // l'écran, seul « Quitter sans enregistrer » abandonne la saisie.
-export function UnsavedChangesDialog({ blocker }: UnsavedChangesDialogProps) {
+export function UnsavedChangesDialog({
+  blocker,
+  open = blocker.state === 'blocked',
+}: UnsavedChangesDialogProps) {
   return (
     <Dialog
-      open={blocker.state === 'blocked'}
+      open={open}
       onOpenChange={(open) => {
         if (!open && blocker.state === 'blocked') {
           blocker.reset();

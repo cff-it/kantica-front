@@ -1,4 +1,6 @@
-import type { MassSlide, SlideFont } from './types';
+import type { CSSProperties } from 'react';
+
+import type { MassSlide, SlideFont, SlideTextObject } from './types';
 
 // Diapositives enregistrées d'une messe (KAN-124) : fonctions pures, sans état
 // React.
@@ -29,6 +31,42 @@ const FONT_FAMILIES: Record<SlideFont, string> = {
 
 export function getSlideFontFamily(font: SlideFont): string {
   return FONT_FAMILIES[font] ?? FONT_FAMILIES['Source Sans 3'];
+}
+
+// Les deux polices, dans l'ordre du choix de l'éditeur (KAN-125).
+export const SLIDE_FONTS = Object.keys(FONT_FAMILIES) as SlideFont[];
+
+// Rendu du texte d'une zone : retours à la ligne et lignes vides gardés, comme
+// les paragraphes du PPTX ; un mot trop long passe à la ligne plutôt que de
+// sortir de la zone. Commun au dessin et au champ de l'éditeur (KAN-125).
+export const SLIDE_TEXT_CLASS =
+  'whitespace-pre-wrap wrap-break-word lining-nums';
+
+// Place et taille d'une zone de texte dans la diapositive.
+export function getSlideBoxStyle(object: SlideTextObject): CSSProperties {
+  return {
+    left: toSlideLength(object.x),
+    top: toSlideLength(object.y),
+    width: toSlideLength(object.width),
+    height: toSlideLength(object.height),
+  };
+}
+
+// Style du texte d'une zone, un seul pour toute la zone (cadrage du lot 9).
+// Le champ de l'éditeur (KAN-125) le reprend : le texte modifié reste à sa
+// place, à sa taille.
+export function getSlideTextStyle(object: SlideTextObject): CSSProperties {
+  return {
+    fontFamily: getSlideFontFamily(object.font),
+    fontSize: toSlideFontSize(object.size),
+    fontWeight: object.bold ? 700 : 400,
+    fontStyle: object.italic ? 'italic' : 'normal',
+    color: object.color,
+    textAlign: object.align,
+    textTransform: object.uppercase ? 'uppercase' : 'none',
+    letterSpacing: toSlideFontSize(object.letter_spacing),
+    lineHeight: object.line_height,
+  };
 }
 
 export type SlideBadge = {

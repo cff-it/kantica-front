@@ -2,8 +2,8 @@ import {
   useIsMutating,
   useMutation,
   useQueryClient,
-  type QueryClient,
 } from '@tanstack/react-query';
+import { use } from 'react';
 import { toast } from 'sonner';
 
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
@@ -11,7 +11,9 @@ import { getValidationMessage } from '@/lib/form-errors';
 
 import { applyMassSlideAction, resetMassSlides } from '../api/mass-slides';
 import { massKeys } from '../keys';
-import type { MassSlide, MassSlideAction, MassSlideStatus } from '../types';
+import type { MassSlideAction, MassSlideStatus } from '../types';
+import { applySlides, getSlidesScope } from './slides-mutation';
+import { SlideEditorContext } from './use-slide-editor';
 
 type SlideActionInput = {
   slideUuid: string;
@@ -64,29 +66,28 @@ function getFailureMessage(
   return FAILURE_MESSAGES[action];
 }
 
-// Chaque réponse est la liste à jour : elle remplace celle du cache, après
-// l'annulation d'une lecture en cours, dont la réponse périmée l'écraserait.
-async function applySlides(
-  queryClient: QueryClient,
-  massUuid: string,
-  slides: MassSlide[],
-) {
-  await queryClient.cancelQueries({ queryKey: massKeys.slides(massUuid) });
-  queryClient.setQueryData(massKeys.slides(massUuid), slides);
-}
-
 // « Mettre à jour », « Garder mes retouches », « Garder » ou « Supprimer » une
 // diapositive (KAN-124). Notifications posées ici : elles s'affichent même si
 // l'écran est quitté pendant la requête. Un refus recharge la liste : la
-// diapositive a changé ou disparu entre-temps.
+// diapositive a changé ou disparu entre-temps. KAN-125 : l'action part après
+// l'enregistrement en route (même file) ; « Mettre à jour » et « Supprimer »
+// oublient tout de suite les retouches pas encore enregistrées de la
+// diapositive et son historique (« Garder » ne change pas son contenu).
 export function useMassSlideAction(massUuid: string) {
   const queryClient = useQueryClient();
+  const editor = use(SlideEditorContext);
 
   return useMutation({
     mutationKey: massKeys.slideActions(massUuid),
+    scope: getSlidesScope(massUuid),
     mutationFn: ({ slideUuid, action }: SlideActionInput) =>
       applyMassSlideAction(massUuid, slideUuid, action),
     networkMode: 'always',
+    onMutate: ({ slideUuid, action }) => {
+      if (action !== 'keep') {
+        editor?.discard(slideUuid);
+      }
+    },
     onSuccess: async (slides, input) => {
       await applySlides(queryClient, massUuid, slides);
       toast.success(getSuccessMessage(input));
@@ -100,14 +101,20 @@ export function useMassSlideAction(massUuid: string) {
   });
 }
 
-// « Réinitialiser les diapositives » (KAN-124), après confirmation.
+// « Réinitialiser les diapositives » (KAN-124), après confirmation. KAN-125 :
+// les retouches pas encore enregistrées et tout l'historique sont oubliés.
 export function useResetMassSlides(massUuid: string) {
   const queryClient = useQueryClient();
+  const editor = use(SlideEditorContext);
 
   return useMutation({
     mutationKey: massKeys.slideActions(massUuid),
+    scope: getSlidesScope(massUuid),
     mutationFn: () => resetMassSlides(massUuid),
     networkMode: 'always',
+    onMutate: () => {
+      editor?.clear();
+    },
     onSuccess: async (slides) => {
       await applySlides(queryClient, massUuid, slides);
       toast.success('Diapositives réinitialisées.');

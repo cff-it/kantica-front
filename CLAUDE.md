@@ -67,7 +67,7 @@ src/
 │   │                         # KAN-17), aperçu et PPTX (KAN-5, KAN-19), statut (KAN-110) ; duplication (KAN-24) ;
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
 │   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
-│   │                         # « Télécharger le PPTX » (KAN-128)
+│   │                         # « Télécharger le PPTX » (KAN-128) ; éditeur de texte des diapositives (KAN-125)
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
@@ -94,7 +94,8 @@ src/
 │                             # choix unique : pupitres des membres, types des externes), RoleBadge (badge du rôle), ThemeSwitch (interrupteur
 │                             # « Mode sombre » du Profil), SegmentedControl (choix unique en segments :
 │                             # Couplet / Refrain, onglets des messes), UnsavedChangesDialog (confirmation avant de quitter un
-│                             # formulaire modifié, avec `useUnsavedChangesGuard`), SortableList (liste triable : poignée de
+│                             # formulaire modifié, avec `useUnsavedChangesGuard` ; prop `open` quand l'écran choisit
+│                             # l'ouverture, KAN-125), SortableList (liste triable : poignée de
 │                             # glisser-déposer, flèches, annonces, KAN-93), TextSizeButtons (« A− » et « A+ » de la
 │                             # taille des paroles : fiche d'un chant et « Préférences », KAN-103)
 │
@@ -2775,7 +2776,8 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
   **Non vérifié** : la préprod (après la fusion), un vrai fichier disparu après une mise en ligne (même chemin que l'essai :
   import rejeté), un lecteur d'écran réel, un vrai téléphone.
 - Depuis KAN-128 : « Projeter » et « Télécharger le PPTX » dans l'en-tête, la diapositive choisie tenue par l'écran (voir
-  « PPTX fidèle et projection »).
+  « PPTX fidèle et projection »). Depuis KAN-125 : la diapositive choisie s'ouvre dans l'éditeur (voir « Éditeur de texte des
+  diapositives »).
 
 ## PPTX fidèle et projection (KAN-128, lot 9)
 
@@ -2845,6 +2847,101 @@ besoin.
   **Non vérifié** : le vrai plein écran (le navigateur intégré n'y entre jamais, aucun événement : seul le repli a été vu),
   un vrai téléphone (toucher réel, Safari sur iPhone), une vraie télécommande de présentation, un lecteur d'écran réel, un
   second écran ou un vidéoprojecteur, la préprod (après la fusion).
+
+## Éditeur de texte des diapositives (KAN-125, lot 9)
+
+Décisions du cadrage du lot 9 (5 décembre 2026) : dès `lg`, la diapositive choisie s'ouvre dans l'éditeur, avec sa barre
+d'outils au-dessus (police, taille de 8 à 120 pt, gras, italique, couleur, alignement ; **un seul style par zone de texte**) ;
+on modifie le texte directement sur la diapositive, retours à la ligne compris ; on ajoute et on supprime des zones de
+texte ; « Annuler » et « Rétablir » ; enregistrement **automatique**, avec son état affiché ; dessin en HTML et CSS, sans
+canevas ni nouvelle dépendance ; sous `lg`, consultation seule. Aucune maquette : fait d'après le besoin.
+
+- **Back** (section « Retouches des diapositives (KAN-125, lot 9) » de `kantica-back/CLAUDE.md`) :
+  `PUT /api/masses/{uuid}/slides/{slide}` avec `{ objects }`, la liste **complète** des objets dans l'ordre d'empilement ;
+  réponse : la liste des diapositives. La diapositive devient « Retouchée », et ne l'est plus quand son contenu redevient
+  celui de la messe (une retouche défaite par « Annuler »). Bornes : 50 objets, texte de 20 000 caractères, taille entière de
+  8 à 120, zone qui tient dans la diapositive ; 422 avec un message en français par champ.
+- **Code** :
+  - `slide-editing.ts` (fonctions pures) : bornes du back, paliers de taille (`getLargerFontSize`, `getSmallerFontSize`,
+    comme PowerPoint), `parseFontSize`, `applySlideDrafts`, `updateSlideObject`, `removeSlideObject`, `createTextBox`,
+    `getTextOffsetAt` (place du curseur au point touché), `getTextBoxName`, `getHistoryShortcut`, `isTextEntry` ;
+  - `slide-editor-store.ts` : `SlideEditorStore`, hors de React (lu par `useSyncExternalStore`), qui tient les brouillons,
+    leur enregistrement et l'historique ; hooks `use-slide-editor.ts` (`useSlideEditorStore`, tenu par `MassSlides` au-dessus
+    de la bascule mobile / web, `useSlideEditorSnapshot`, `useSlideEditor`, `SlideEditorContext`) et `slides-mutation.ts`
+    (`getSlidesScope`, `applySlides`, sortie de `use-mass-slide-actions.ts`) ; API `updateMassSlide` ; clé
+    `massKeys.slideSaves(uuid)` ;
+  - composants `SlideEditor` (diapositive choisie, `key` par diapositive), `SlideEditorCanvas` (zones et champ de frappe),
+    `SlideTextToolbar`, `SlideSaveControls` (en-tête), `SlideSavesGuard` (sortie de l'écran) ; `SlideFrame` (fond, logo,
+    échelle) sort de `SlideView`, qui devient `memo` ; `getSlideBoxStyle`, `getSlideTextStyle`, `SLIDE_TEXT_CLASS` et
+    `SLIDE_FONTS` (`slides.ts`) servent au dessin comme au champ de frappe.
+- **Zones de texte** : un clic (ou le focus du clavier, Tab) choisit une zone (contour doré) ; un second clic ouvre son texte
+  au point touché, Entrée ou F2 à la fin. Le texte se modifie dans un champ posé à la place de la zone, au même style, qui
+  grandit et rétrécit avec ses lignes (une copie invisible du texte lui donne sa hauteur) ; Entrée passe à la ligne. Échap
+  referme le texte et rend le focus à la zone ; un clic ailleurs le referme aussi. Sur une zone choisie : Suppr ou Retour
+  arrière la retire (annonce « Zone de texte supprimée. », focus sur la diapositive), Ctrl ou ⌘ + B ou I, Échap retire le
+  choix ; un clic à côté des zones aussi. Le logo laisse passer les clics. Nom d'une zone : « Zone de texte 2 : » suivi de sa
+  première ligne.
+- **Barre d'outils** (`role="group"`, « Barre d'outils ») : « Texte » (nom accessible et bulle « Ajouter une zone de
+  texte ») et, pour la zone choisie, la corbeille « Supprimer la zone de texte », puis « Police », la taille (« Réduire le
+  texte », champ « Taille du texte, en points » avec flèches haut et bas, « pt », « Agrandir le texte » ; une taille tapée
+  compte dès qu'elle est valable, le champ quitté reprend celle de la zone), « Gras », « Italique », la couleur (un « A » de
+  cette couleur sur le fond des diapositives, qui ouvre le choix de couleur du navigateur) et l'alignement (« Aligner à
+  gauche », « Centrer », « Aligner à droite », `aria-pressed`). Sans zone choisie : « Choisissez une zone de texte pour la
+  modifier. ». Boutons de 44 px ; la barre tient sur une ligne à 1440 px et passe à la ligne par groupes en dessous (deux
+  lignes à 1024 px). Un appui à la souris sur un bouton laisse le texte ouvert.
+- **Nouvelle zone** : « Texte » en Source Sans 3 blanc de 40 pt, 1100 × 120, posée dans la bande libre la plus proche du
+  milieu (sur une diapositive générée : en haut, au-dessus du repère), sinon au milieu, décalée si une zone y est déjà ;
+  texte ouvert et choisi en entier, la frappe le remplace. 50 objets au plus (bouton `aria-disabled`, bulle).
+- **Enregistrement automatique** :
+  - chaque changement devient le **brouillon** de sa diapositive, montré partout à la place du contenu reçu (diapositive,
+    miniatures, projection) ; il part 700 ms après la dernière frappe, au plus tard après 3 s de frappe continue ;
+  - les enregistrements, les choix d'une diapositive retouchée et la réinitialisation partagent une file (`scope`) : ils
+    partent dans l'ordre des gestes. Les enregistrements ont leur propre clé de mutation : « Télécharger le PPTX » ne tourne
+    pas à chaque pause de la frappe ;
+  - un brouillon n'est retiré qu'une fois enregistré tel quel (changé pendant l'envoi, il repart) ; chaque réponse remplace
+    la liste du cache après l'annulation d'une lecture en cours ;
+  - état dans l'en-tête, à droite du retour : « Enregistrement automatique », « Enregistrement… », « Enregistré », ou
+    « Non enregistré » (rouge) avec « Réessayer » ; de retour en ligne, un envoi échoué repart ;
+  - échecs, une notification à la fois : 422 « Modification non enregistrée. » et la raison du back, 403 « Vous n'avez pas le
+    droit de modifier cette messe. », 404 « Cette diapositive n'existe plus : la liste a été rechargée. » (brouillon et
+    historique de la diapositive oubliés), sinon « Impossible d'enregistrer vos modifications. Réessayez. ».
+- **Historique** (100 entrées, toutes diapositives) : une entrée par geste ; la frappe dans une zone, une taille tapée et un
+  choix de couleur n'en font qu'une. « Annuler » et « Rétablir » (en-tête, `aria-disabled` sans rien à faire ; Ctrl ou ⌘ +
+  Z, Maj + Ctrl ou ⌘ + Z, Ctrl + Y) choisissent la diapositive qu'ils changent. Les raccourcis ne s'appliquent ni dans un champ
+  de saisie (le texte ouvert a son propre « Annuler »), ni dans une fenêtre ; ⌘ + Y reste au navigateur. Annuler enregistre
+  le contenu d'avant comme un changement. « Mettre à jour » et « Supprimer » oublient tout de suite le brouillon et
+  l'historique de leur diapositive ; « Réinitialiser les diapositives » oublie tout ; « Garder » ne change rien.
+- **Quitter l'écran** (`SlideSavesGuard`) : avec un brouillon, la navigation attend l'enregistrement, puis reprend seule ; s'il
+  échoue, « Quitter sans enregistrer ? » (`UnsavedChangesDialog`, nouvelle prop `open`). Fermer ou recharger l'onglet :
+  confirmation du navigateur (`useUnsavedChangesGuard`). « Télécharger le PPTX » fait d'abord enregistrer les brouillons
+  (prop `prepare` de `DownloadPptxButton`) ; un échec arrête le téléchargement : « Le PPTX n'a pas été téléchargé : des
+  modifications des diapositives ne sont pas enregistrées. ».
+- **Limite du back** : une retouche est comptée sur le texte du moment (voir la section du back).
+- **Vérifié contre le vrai back** (branches `feature/kan-125-editeur-texte`, base de dev du lot 9, messe de 16 diapositives,
+  compte membre ; diapositives réinitialisées à la fin) :
+  - 1440 px en sombre : choix d'une zone, second clic au milieu d'un mot (curseur à cet endroit), retour à la ligne ajouté
+    puis retiré, Échap (focus rendu), miniature et repère « Retouchée » qui suivent ; envois `PUT` en 200, état
+    « Enregistrement… » puis « Enregistré » ; « Agrandir » (54), taille tapée (36), gras, italique, centré, police, couleur,
+    chacun relu depuis le back ; cinq « Annuler » ramènent à 54, le sixième à 50 ; un « Annuler » défait deux changements de
+    couleur ; retouche défaite : plus « Retouchée » ; ajout d'une zone (posée en haut), frappe, Suppr, corbeille, et
+    « Annuler » pas à pas ; Ctrl+Z, Maj+Ctrl+Z, Ctrl+Y et les boutons ; « Annuler » depuis la diapositive 3 qui revient à la
+    2 ; au clavier seul : Tab, Ctrl+B, F2, Échap ;
+  - échec réseau (envois détournés dans la page) : « Non enregistré », « Réessayer » et la notification ; sortie par « Modifier
+    la messe » : « Quitter sans enregistrer ? », « Rester » ; réseau rendu : « Réessayer » puis « Enregistré » ; sortie juste
+    après un changement : envoi puis écran suivant, sans fenêtre ; 404 réel (UUID d'une autre diapositive) : notification,
+    brouillon oublié, liste relue ;
+  - « Mettre à jour » (diapositive rendue périmée en base) cliqué avant la fin de la frappe : seule la mise à jour part, la
+    retouche est oubliée ; « Réinitialiser » juste après une retouche : la retouche part, puis la réinitialisation ;
+  - 1024 px : barre sur deux lignes, aucun défilement horizontal ; 1440 px en clair (thème changé dans la page) : barre,
+    « A » de la couleur lisible dans les deux thèmes ; 390 px en sombre et en clair : consultation seule, ni barre ni
+    historique, aucun défilement horizontal ;
+  - `npm run lint`, `npm run build` (écran dans `lazy-*.js`, 41 Ko).
+
+  **Non vérifié** : « Télécharger le PPTX » avec des brouillons (le clic est exclu des essais : rien ne doit être téléchargé
+  sur le poste ; il attend le même `flush` que la sortie de l'écran, vérifiée), la fermeture de l'onglet avec un brouillon,
+  les 422 et 403 à l'écran (couverts par le code et les tests du back), deux onglets sur la même diapositive (le dernier
+  enregistrement l'emporte), Safari (`caretRangeFromPoint`), une tablette tactile en paysage, un lecteur d'écran réel, la
+  préprod (après la fusion).
 
 ## Composition d'une messe
 
