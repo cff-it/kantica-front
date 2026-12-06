@@ -72,14 +72,18 @@ export function moveRect(rect: SlideRect, dx: number, dy: number): SlideRect {
 
 // Rectangle redimensionné par une poignée tirée de (dx, dy) : seuls les côtés
 // de la poignée bougent, le côté opposé reste en place. Jamais plus petit que
-// SLIDE_OBJECT_MIN_SIZE, jamais hors de la diapositive (le bord de la
-// diapositive l'emporte).
+// SLIDE_OBJECT_MIN_SIZE, ou que sa taille de départ si elle l'est déjà (le
+// back accepte toute taille : un objet n'est pas agrandi d'office, revue de
+// la PR) ; jamais hors de la diapositive (le bord de la diapositive
+// l'emporte).
 export function resizeRect(
   rect: SlideRect,
   handle: ResizeHandle,
   dx: number,
   dy: number,
 ): SlideRect {
+  const minWidth = Math.min(SLIDE_OBJECT_MIN_SIZE, rect.width);
+  const minHeight = Math.min(SLIDE_OBJECT_MIN_SIZE, rect.height);
   let left = rect.x;
   let top = rect.y;
   let right = rect.x + rect.width;
@@ -88,28 +92,28 @@ export function resizeRect(
   if (handle.includes('w')) {
     left = Math.max(
       0,
-      Math.min(Math.round(left + dx), right - SLIDE_OBJECT_MIN_SIZE),
+      Math.min(Math.round(left + dx), right - minWidth),
     );
   }
 
   if (handle.includes('e')) {
     right = Math.min(
       SLIDE_WIDTH,
-      Math.max(Math.round(right + dx), left + SLIDE_OBJECT_MIN_SIZE),
+      Math.max(Math.round(right + dx), left + minWidth),
     );
   }
 
   if (handle.includes('n')) {
     top = Math.max(
       0,
-      Math.min(Math.round(top + dy), bottom - SLIDE_OBJECT_MIN_SIZE),
+      Math.min(Math.round(top + dy), bottom - minHeight),
     );
   }
 
   if (handle.includes('s')) {
     bottom = Math.min(
       SLIDE_HEIGHT,
-      Math.max(Math.round(bottom + dy), top + SLIDE_OBJECT_MIN_SIZE),
+      Math.max(Math.round(bottom + dy), top + minHeight),
     );
   }
 

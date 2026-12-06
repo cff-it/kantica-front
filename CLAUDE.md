@@ -3128,7 +3128,8 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
 
 - **Code** :
   - `slide-geometry.ts` (fonctions pures) : mesures de la diapositive (`SLIDE_WIDTH`, `SLIDE_HEIGHT`), `moveRect` et
-    `resizeRect` (au pixel près, jamais hors de la diapositive, 20 px de côté au moins), repères (`getSnapLines`,
+    `resizeRect` (au pixel près, jamais hors de la diapositive, 20 px de côté au moins ; une zone déjà plus petite, que le
+    back accepte, n'est pas agrandie d'office : revue de la PR), repères (`getSnapLines`,
     `snapMovedRect`, `snapResizedRect`, calage à 8 px près), ordre (`StackChange`, `canRestack`, `restackSlideObject`).
     `slides.ts` et `slide-editing.ts` y prennent les mesures de la diapositive, qu'ils définissaient chacun ;
   - `NEW_TEXT_STYLE` (`slide-editing.ts`) : style d'une nouvelle zone, repris par les outils invisibles de la barre ;
