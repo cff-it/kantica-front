@@ -1,19 +1,20 @@
 import type { CSSProperties } from 'react';
 
+import { SLIDE_WIDTH } from './slide-geometry';
 import type { MassSlide, SlideFont, SlideTextObject } from './types';
 
 // Diapositives enregistrées d'une messe (KAN-124) : fonctions pures, sans état
 // React.
 
 // Une diapositive mesure 1280 × 720 pixels (« Grand écran » de PowerPoint à
-// 96 ppp), soit 960 points de large : à l'écran, positions et tailles sont en
-// part de sa largeur (unités `cqw` de son conteneur).
-const SLIDE_WIDTH_PX = 1280;
+// 96 ppp : `SLIDE_WIDTH` et `SLIDE_HEIGHT`), soit 960 points de large : à
+// l'écran, positions et tailles sont en part de sa largeur (unités `cqw` de son
+// conteneur).
 const SLIDE_WIDTH_PT = 960;
 
 // Position ou taille en pixels de la diapositive (90 px : 7,03 % de la largeur).
 export function toSlideLength(pixels: number): string {
-  return `${(pixels / SLIDE_WIDTH_PX) * 100}cqw`;
+  return `${(pixels / SLIDE_WIDTH) * 100}cqw`;
 }
 
 // Taille de police ou espacement en points (50 pt : 5,21 % de la largeur).

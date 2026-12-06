@@ -68,7 +68,8 @@ src/
 │   │                         # « Réglages des messes » : heure habituelle (KAN-106) et structure (KAN-107) ;
 │   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
 │   │                         # « Télécharger le PPTX » (KAN-128) ; éditeur de texte des diapositives (KAN-125) ;
-│   │                         # ordre, ajout et suppression des diapositives (KAN-126)
+│   │                         # ordre, ajout et suppression des diapositives (KAN-126) ; objets des diapositives :
+│   │                         # déplacer, redimensionner, repères, ordre (KAN-127)
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
@@ -2839,8 +2840,11 @@ de l'aperçu (KAN-5) et de la modification d'une messe.
     recharge une fois, puis le message et « Recharger la page » s'affichent ; module rétabli, l'écran s'ouvre ;
   - `npm run lint`, `npm run build` (écran dans `lazy-*.js`, 15 Ko).
 
-  **Non vérifié** : la préprod (après la fusion), un vrai fichier disparu après une mise en ligne (même chemin que l'essai :
-  import rejeté), un lecteur d'écran réel, un vrai téléphone.
+  **Non vérifié** : un vrai fichier disparu après une mise en ligne (même chemin que l'essai : import rejeté), un lecteur
+  d'écran réel, un vrai téléphone.
+
+  **Préprod** : en ligne (contrôlé par `/version.txt` le 6 décembre 2026 : front `5f54cc8` et back `d3bd3fc`, qui
+  contiennent ce ticket) ; écrans non revus en préprod.
 - Depuis KAN-128 : « Projeter » et « Télécharger le PPTX » dans l'en-tête, la diapositive choisie tenue par l'écran (voir
   « PPTX fidèle et projection »). Depuis KAN-125 : la diapositive choisie s'ouvre dans l'éditeur (voir « Éditeur de texte des
   diapositives »).
@@ -2912,7 +2916,10 @@ besoin.
 
   **Non vérifié** : le vrai plein écran (le navigateur intégré n'y entre jamais, aucun événement : seul le repli a été vu),
   un vrai téléphone (toucher réel, Safari sur iPhone), une vraie télécommande de présentation, un lecteur d'écran réel, un
-  second écran ou un vidéoprojecteur, la préprod (après la fusion).
+  second écran ou un vidéoprojecteur.
+
+  **Préprod** : en ligne (contrôlé par `/version.txt` le 6 décembre 2026 : front `5f54cc8` et back `d3bd3fc`, qui
+  contiennent ce ticket) ; écrans non revus en préprod.
 
 ## Éditeur de texte des diapositives (KAN-125, lot 9)
 
@@ -2953,8 +2960,9 @@ canevas ni nouvelle dépendance ; sous `lg`, consultation seule. Aucune maquette
   compte dès qu'elle est valable, le champ quitté reprend celle de la zone), « Gras », « Italique », la couleur (un « A » de
   cette couleur sur le fond des diapositives, qui ouvre le choix de couleur du navigateur) et l'alignement (« Aligner à
   gauche », « Centrer », « Aligner à droite », `aria-pressed`). Sans zone choisie : « Choisissez une zone de texte pour la
-  modifier. ». Boutons de 44 px ; la barre tient sur une ligne à 1440 px et passe à la ligne par groupes en dessous (deux
-  lignes à 1024 px). Un appui à la souris sur un bouton laisse le texte ouvert.
+  modifier. ». Boutons de 44 px ; la barre tenait sur une ligne à 1440 px et passait à la ligne par groupes en dessous (deux
+  lignes à 1024 px) ; depuis KAN-127, elle a deux lignes de hauteur fixe (voir « Objets des diapositives »). Un appui à la
+  souris sur un bouton laisse le texte ouvert.
 - **Nouvelle zone** : « Texte » en Source Sans 3 blanc de 40 pt, 1100 × 120, posée dans la bande libre la plus proche du
   milieu (sur une diapositive générée : en haut, au-dessus du repère), sinon au milieu, décalée si une zone y est déjà ;
   texte ouvert et choisi en entier, la frappe le remplace. 50 objets au plus (bouton `aria-disabled`, bulle).
@@ -3006,8 +3014,10 @@ canevas ni nouvelle dépendance ; sous `lg`, consultation seule. Aucune maquette
   **Non vérifié** : « Télécharger le PPTX » avec des brouillons (le clic est exclu des essais : rien ne doit être téléchargé
   sur le poste ; il attend le même `flush` que la sortie de l'écran, vérifiée), la fermeture de l'onglet avec un brouillon,
   les 422 et 403 à l'écran (couverts par le code et les tests du back), deux onglets sur la même diapositive (le dernier
-  enregistrement l'emporte), Safari (`caretRangeFromPoint`), une tablette tactile en paysage, un lecteur d'écran réel, la
-  préprod (après la fusion).
+  enregistrement l'emporte), Safari (`caretRangeFromPoint`), une tablette tactile en paysage, un lecteur d'écran réel.
+
+  **Préprod** : en ligne (contrôlé par `/version.txt` le 6 décembre 2026 : front `5f54cc8` et back `d3bd3fc`, qui
+  contiennent ce ticket) ; écrans non revus en préprod.
 
 ## Ordre des diapositives (KAN-126, lot 9)
 
@@ -3102,7 +3112,107 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
   **Non vérifié** : l'échec d'un changement de la liste à l'écran autre que ce 404 (réseau coupé, 422 sur `after` venu d'un
   autre onglet ; couverts par le code et les tests du back), « Supprimer » de l'encadré d'une diapositive retirée de la messe
   après la seconde revue (même fonction de l'éditeur), la sortie de l'écran pendant un changement en route, le plafond de 300
-  diapositives à l'écran, un glisser-déposer au toucher (tablette), un lecteur d'écran réel, la préprod (après la fusion).
+  diapositives à l'écran, un glisser-déposer au toucher (tablette), un lecteur d'écran réel.
+
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` : front `5f54cc8`, back `d3bd3fc` ; code servi relu,
+  route du back présente) ; écran non revu en préprod.
+
+## Objets des diapositives (KAN-127, lot 9)
+
+Décisions du cadrage du lot 9 (5 décembre 2026) : KAN-127 se fait en deux temps. Premier temps, décrit ici : déplacer et
+redimensionner les objets, à la souris comme au clavier, repères d'alignement, ordre des objets (« Premier plan »,
+« Arrière-plan », « Avancer », « Reculer » : on ne dit pas « calques »), suppression. Second temps, à venir : images (PNG ou
+JPEG, 10 Mo, progression de l'envoi) et formes (rectangle, ellipse, couleur). Aucune maquette : fait d'après le besoin, sur
+le modèle de PowerPoint et de Google Slides. Front seul : le back de KAN-125 accepte déjà toute place et toute taille qui
+tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoyée.
+
+- **Code** :
+  - `slide-geometry.ts` (fonctions pures) : mesures de la diapositive (`SLIDE_WIDTH`, `SLIDE_HEIGHT`), `moveRect` et
+    `resizeRect` (au pixel près, jamais hors de la diapositive, 20 px de côté au moins ; une zone déjà plus petite, que le
+    back accepte, n'est pas agrandie d'office : revue de la PR), repères (`getSnapLines`,
+    `snapMovedRect`, `snapResizedRect`, calage à 8 px près), ordre (`StackChange`, `canRestack`, `restackSlideObject`).
+    `slides.ts` et `slide-editing.ts` y prennent les mesures de la diapositive, qu'ils définissaient chacun ;
+  - `NEW_TEXT_STYLE` (`slide-editing.ts`) : style d'une nouvelle zone, repris par les outils invisibles de la barre ;
+  - `SlideEditorCanvas` suit les gestes (pointeur écouté sur toute la page, `useEffectEvent`) et dessine les poignées
+    (`SlideObjectHandles`) et les repères (`SlideGuideLines`) ; `SlideEditor` enregistre la place (`changeRect`) et l'ordre
+    (`restack`) par l'éditeur de l'écran ; `SlideTextToolbar` reçoit le groupe « Ordre des objets ».
+- **À la souris** :
+  - tirer une zone la déplace. Au-delà de 4 px, c'est un geste ; en deçà, un clic, qui choisit la zone puis ouvre son texte
+    comme avant. Le clic qui suit un geste n'ouvre pas le texte. Une zone non choisie montre le curseur de déplacement, et
+    au survol un contour en pointillés (`slide-foreground` à 60 %, revue de la PR : il était en blanc écrit en dur) ;
+  - la zone choisie a huit poignées, aux coins et au milieu des côtés (12 px visibles, 32 px de prise) ; seuls les côtés
+    tirés bougent ;
+  - pendant le geste, la zone se cale à 8 px près sur les bords et le milieu de la diapositive et des autres objets ; des
+    lignes en pointillés rouges (`brand-red`) montrent où. Alt retire le calage. Échap annule le geste : la zone revient et
+    reste choisie. Un geste interrompu par le navigateur (`pointercancel`) est annulé aussi. Un relâchement que la page n'a
+    pas reçu (bouton lâché hors de la fenêtre) arrête le geste au mouvement suivant, sans bouton enfoncé : la zone reste où
+    elle était ;
+  - la zone ne sort jamais de la diapositive ; elle n'est enregistrée qu'au relâchement, en une entrée de l'historique, et
+    sa place (sa taille, après une poignée) est alors annoncée, comme aux flèches (revue de la PR).
+- **Au clavier** (consignes lues par `aria-describedby`) :
+  - flèches sur la zone choisie : 10 px, 1 px avec Maj ; Alt, Ctrl et ⌘ restent au navigateur ; la page ne défile pas. Une
+    touche tenue ne fait qu'une entrée de l'historique, close au relâchement de la touche ;
+  - Tab depuis la zone mène à la poignée du coin bas droit (« Redimensionner la zone de texte ») : flèches droite et gauche
+    pour la largeur, haut et bas pour la hauteur, 1 px avec Maj ; Échap rend le focus à la zone ;
+  - chaque appui est annoncé (revue de la PR) : la place (« Zone à 100 pixels de la gauche, 300 du haut. »), la taille
+    (« Zone de 1090 pixels sur 120. »), ou la limite qui l'arrête (« Bord de la diapositive atteint. », « Taille minimale
+    atteinte. »), relues même identiques (espace insécable une fois sur deux, comme l'ordre des objets).
+- **Ordre des objets** (groupe « Ordre des objets » de la barre) : « Mettre au premier plan », « Avancer », « Reculer » et
+  « Mettre à l'arrière-plan », `aria-disabled` quand ils ne changeraient rien. Annonces « Zone de texte passée au premier
+  plan. », « Zone de texte avancée d'un plan. », « Zone de texte reculée d'un plan. » et « Zone de texte passée à
+  l'arrière-plan. », relues même identiques (espace insécable une fois sur deux). Le texte ouvert se referme. Bouton touché
+  à la souris : le focus revient à la zone (déplacée dans le dessin, elle le perdait) ; au clavier, il reste sur le bouton.
+  Une entrée de l'historique par appui.
+- **Barre d'outils sur deux lignes** : en haut « Texte », puis, pour la zone choisie, la corbeille et l'ordre ; en bas, le
+  style. Sans zone choisie, les outils du style restent à leur place, invisibles et inertes (`inert`), sous la consigne :
+  la barre garde sa hauteur quand on choisit une zone (114 px à 1440 px ; 166 px à 1024 px, où le style passe sur deux
+  lignes). Sinon, la diapositive descendait sous le pointeur à l'appui d'un geste : à 1440 px, le groupe de l'ordre faisait
+  passer la barre d'une à deux lignes.
+- **Exceptions voulues** :
+  - poignées de 32 px de prise, et non 44 : posées sur le contour d'une zone, plus grandes, elles couvriraient le texte des
+    petites zones ; l'éditeur n'existe que dès `lg` (souris ou pavé tactile) ;
+  - au bord de la diapositive, la moitié d'une poignée est coupée (`overflow-hidden` du cadre) ; sa moitié intérieure se prend
+    toujours ;
+  - pendant un geste, chaque mouvement du pointeur redessine le canevas et toutes ses zones (`SlideTextBox` n'est pas
+    mémoïsé). Mesuré à la revue de la PR (build de développement, 1440 px, 80 mouvements simulés, trois séries ; temps de
+    l'événement au rendu et à la mise en page) : avec 50 zones, le plafond du back, 1,7 à 2,4 ms par mouvement en médiane
+    (2,3 à 3,5 ms au 90e centile une fois la page chauffée, 8 ms à la première série) ; avec 3 zones, 1,2 à 1,3 ms. Une image
+    dure 16,7 ms à 60 Hz, et Chrome ne délivre qu'un `pointermove` par image : ni `memo` ni regroupement par
+    `requestAnimationFrame`, qui ajouteraient des rappels stables à tenir pour moins d'une milliseconde. À revoir si le
+    plafond monte ou si les images du second temps alourdissent le rendu.
+- **Vérifié contre le vrai back** (branche `feature/kan-127-objets-diapositives`, base de dev du lot 9, compte membre par
+  jeton de test ; diapositive ajoutée à la messe de test, avec trois zones) :
+  - 1440 px en sombre :
+    - glisser réel à la souris : zone déplacée, bornée au bord droit, enregistrée (« Enregistré »), miniature à jour, texte
+      non ouvert ; « Annuler » ;
+    - gestes simulés en plusieurs temps (événements de pointeur dans la page) : repères aux bords et aux milieux des zones
+      voisines et de la diapositive, calage de 415 à 420 ; Alt (415, sans repère) ; Échap (zone revenue, toujours choisie,
+      aucune entrée de l'historique) ; `pointercancel` ; poignée est calée sur le bord droit (curseur ↔) ; poignée ouest tirée
+      trop loin (20 px de large) ;
+    - clavier : flèches (10 px), Maj (1 px), zone bornée au bord, touche tenue (un seul « Annuler »), poignée du coin
+      (largeur, hauteur, Maj, Échap vers la zone, contour de focus blanc de 2 px) ;
+    - ordre à la souris (focus gardé, annonces, boutons désactivés aux extrémités, appui sans effet sur un bouton désactivé)
+      et au clavier (focus resté sur « Reculer »), puis « Annuler » ;
+    - KAN-125 intact : premier clic, second clic au point touché, Échap, clic à côté ;
+    - données relues depuis le back (`GET` : places, tailles, ordre) ;
+  - 1440 px en clair (thème changé dans la page) : barre et repères ;
+  - 1024 px en clair et en sombre : barre de même hauteur avec ou sans zone choisie, outils réservés hors du parcours au
+    clavier (seul « Texte » prend le focus), redimensionnement calé sur le milieu de la diapositive ; flèches sans défilement
+    de la page (page défilable à 1024 × 768) ;
+  - après la relecture, 1024 px en sombre : glisser réel à la souris ; relâchement manqué simulé (mouvement sans bouton :
+    geste arrêté et enregistré, mouvement suivant sans effet) ; nouvelle zone de texte (Source Sans 3 blanc de 40 pt, texte
+    choisi en entier) ; trois « Annuler » ;
+  - après la seconde revue, 1440 px en sombre : annonces des flèches lues dans la région `aria-live` (place, bord atteint
+    après neuf appuis, largeur, bord atteint par la poignée, hauteur jusqu'à 20 px puis « Taille minimale atteinte. »,
+    répétée avec l'espace insécable) et place enregistrée par l'éditeur ; gestes simulés : place annoncée au relâchement
+    d'un déplacement (calé sur le bord droit), taille après la poignée est (avec Alt), rien après `pointercancel`, puis deux
+    « Annuler » (Ctrl + Z) et état d'origine relu depuis le back ; règle du contour au survol présente dans la feuille de
+    style ; mesure ci-dessus (50 zones enregistrées le temps de la mesure, puis les trois zones d'origine rétablies) ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : un glisser lent à la souris réelle, panneau affiché (les gestes en plusieurs temps sont simulés ; le
+  glisser réel s'est fait d'un seul mouvement), le toucher (tablette), Safari, un lecteur d'écran réel, la préprod (après la
+  fusion).
 
 ## Composition d'une messe
 
