@@ -70,11 +70,27 @@ type SlideEditorCanvasProps = {
   // fait qu'une entrée de l'historique jusqu'à `onSeal`.
   onChangeRect: (id: string, rect: SlideRect, mergeKey?: string) => void;
   onSeal: () => void;
+  // Annonce pour un lecteur d'écran : place ou taille d'une zone changée aux
+  // flèches ou par un geste, ou limite atteinte.
+  onAnnounce: (text: string) => void;
 };
 
 // Distance, en pixels de l'écran, au-delà de laquelle un appui devient un
 // geste : en deçà, c'est un clic (choisir la zone, ouvrir son texte).
 const GESTURE_THRESHOLD_PX = 4;
+
+const EDGE_ANNOUNCEMENT = 'Bord de la diapositive atteint.';
+const MIN_SIZE_ANNOUNCEMENT = 'Taille minimale atteinte.';
+
+// Place ou taille d'une zone après une flèche ou un geste, pour un lecteur
+// d'écran.
+function getPlaceAnnouncement(rect: SlideRect): string {
+  return `Zone à ${rect.x} pixels de la gauche, ${rect.y} du haut.`;
+}
+
+function getSizeAnnouncement(rect: SlideRect): string {
+  return `Zone de ${rect.width} pixels sur ${rect.height}.`;
+}
 
 // Geste de la souris (ou du doigt) sur un objet : déplacement, ou
 // redimensionnement par une poignée (`handle`).
@@ -222,6 +238,7 @@ export function SlideEditorCanvas({
   onToggle,
   onChangeRect,
   onSeal,
+  onAnnounce,
 }: SlideEditorCanvasProps) {
   const gestureRef = useRef<Gesture | null>(null);
   // Un geste vient de finir : le clic qui suit le relâchement ne choisit ni
@@ -307,8 +324,8 @@ export function SlideEditorCanvas({
     setPreview({ id: gesture.id, handle: gesture.handle, rect, guides });
   });
 
-  // `commit` : relâchement (l'objet garde sa place) ; sinon Échap ou geste
-  // interrompu par le navigateur (l'objet revient à sa place).
+  // `commit` : relâchement (l'objet garde sa place, annoncée) ; sinon Échap ou
+  // geste interrompu par le navigateur (l'objet revient à sa place).
   const endGesture = useEffectEvent(
     (event: PointerEvent | null, commit: boolean) => {
       const gesture = gestureRef.current;
@@ -327,6 +344,11 @@ export function SlideEditorCanvas({
         !isSameRect(gesture.current, gesture.start)
       ) {
         onChangeRect(gesture.id, gesture.current);
+        onAnnounce(
+          gesture.handle
+            ? getSizeAnnouncement(gesture.current)
+            : getPlaceAnnouncement(gesture.current),
+        );
       }
     },
   );
@@ -373,7 +395,8 @@ export function SlideEditorCanvas({
   }, [pointerId]);
 
   // Flèches sur la zone choisie : une suite d'appuis (touche tenue) ne fait
-  // qu'une entrée de l'historique, close au relâchement de la touche.
+  // qu'une entrée de l'historique, close au relâchement de la touche. Chaque
+  // appui annonce la nouvelle place, ou le bord atteint (revue de la PR).
   const nudge = (object: SlideTextObject, dx: number, dy: number) => {
     if (gestureRef.current?.started) {
       return;
@@ -382,12 +405,17 @@ export function SlideEditorCanvas({
     const start = getSlideRect(object);
     const rect = moveRect(start, dx, dy);
 
-    if (!isSameRect(rect, start)) {
-      onChangeRect(object.id, rect, `move:${object.id}`);
+    if (isSameRect(rect, start)) {
+      onAnnounce(EDGE_ANNOUNCEMENT);
+      return;
     }
+
+    onChangeRect(object.id, rect, `move:${object.id}`);
+    onAnnounce(getPlaceAnnouncement(rect));
   };
 
-  // Flèches sur la poignée du coin bas droit : largeur et hauteur.
+  // Flèches sur la poignée du coin bas droit : largeur et hauteur, annoncées
+  // comme la place.
   const resizeBy = (object: SlideTextObject, dx: number, dy: number) => {
     if (gestureRef.current?.started) {
       return;
@@ -396,9 +424,13 @@ export function SlideEditorCanvas({
     const start = getSlideRect(object);
     const rect = resizeRect(start, 'se', dx, dy);
 
-    if (!isSameRect(rect, start)) {
-      onChangeRect(object.id, rect, `resize:${object.id}`);
+    if (isSameRect(rect, start)) {
+      onAnnounce(dx + dy > 0 ? EDGE_ANNOUNCEMENT : MIN_SIZE_ANNOUNCEMENT);
+      return;
     }
+
+    onChangeRect(object.id, rect, `resize:${object.id}`);
+    onAnnounce(getSizeAnnouncement(rect));
   };
 
   const gestureCursor = preview
@@ -566,7 +598,7 @@ function SlideTextBox({
         SLIDE_TEXT_CLASS,
         selected
           ? 'cursor-text outline-2 outline-slide-label'
-          : 'cursor-move hover:outline-1 hover:outline-white/60 hover:outline-dashed',
+          : 'cursor-move hover:outline-1 hover:outline-slide-foreground/60 hover:outline-dashed',
       )}
       style={{ ...getSlideBoxStyle(object), ...getSlideTextStyle(object) }}
     >

@@ -3138,7 +3138,8 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
     (`restack`) par l'éditeur de l'écran ; `SlideTextToolbar` reçoit le groupe « Ordre des objets ».
 - **À la souris** :
   - tirer une zone la déplace. Au-delà de 4 px, c'est un geste ; en deçà, un clic, qui choisit la zone puis ouvre son texte
-    comme avant. Le clic qui suit un geste n'ouvre pas le texte. Une zone non choisie montre le curseur de déplacement ;
+    comme avant. Le clic qui suit un geste n'ouvre pas le texte. Une zone non choisie montre le curseur de déplacement, et
+    au survol un contour en pointillés (`slide-foreground` à 60 %, revue de la PR : il était en blanc écrit en dur) ;
   - la zone choisie a huit poignées, aux coins et au milieu des côtés (12 px visibles, 32 px de prise) ; seuls les côtés
     tirés bougent ;
   - pendant le geste, la zone se cale à 8 px près sur les bords et le milieu de la diapositive et des autres objets ; des
@@ -3146,12 +3147,16 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
     reste choisie. Un geste interrompu par le navigateur (`pointercancel`) est annulé aussi. Un relâchement que la page n'a
     pas reçu (bouton lâché hors de la fenêtre) arrête le geste au mouvement suivant, sans bouton enfoncé : la zone reste où
     elle était ;
-  - la zone ne sort jamais de la diapositive ; elle n'est enregistrée qu'au relâchement, en une entrée de l'historique.
+  - la zone ne sort jamais de la diapositive ; elle n'est enregistrée qu'au relâchement, en une entrée de l'historique, et
+    sa place (sa taille, après une poignée) est alors annoncée, comme aux flèches (revue de la PR).
 - **Au clavier** (consignes lues par `aria-describedby`) :
   - flèches sur la zone choisie : 10 px, 1 px avec Maj ; Alt, Ctrl et ⌘ restent au navigateur ; la page ne défile pas. Une
     touche tenue ne fait qu'une entrée de l'historique, close au relâchement de la touche ;
   - Tab depuis la zone mène à la poignée du coin bas droit (« Redimensionner la zone de texte ») : flèches droite et gauche
-    pour la largeur, haut et bas pour la hauteur, 1 px avec Maj ; Échap rend le focus à la zone.
+    pour la largeur, haut et bas pour la hauteur, 1 px avec Maj ; Échap rend le focus à la zone ;
+  - chaque appui est annoncé (revue de la PR) : la place (« Zone à 100 pixels de la gauche, 300 du haut. »), la taille
+    (« Zone de 1090 pixels sur 120. »), ou la limite qui l'arrête (« Bord de la diapositive atteint. », « Taille minimale
+    atteinte. »), relues même identiques (espace insécable une fois sur deux, comme l'ordre des objets).
 - **Ordre des objets** (groupe « Ordre des objets » de la barre) : « Mettre au premier plan », « Avancer », « Reculer » et
   « Mettre à l'arrière-plan », `aria-disabled` quand ils ne changeraient rien. Annonces « Zone de texte passée au premier
   plan. », « Zone de texte avancée d'un plan. », « Zone de texte reculée d'un plan. » et « Zone de texte passée à
@@ -3167,7 +3172,14 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
   - poignées de 32 px de prise, et non 44 : posées sur le contour d'une zone, plus grandes, elles couvriraient le texte des
     petites zones ; l'éditeur n'existe que dès `lg` (souris ou pavé tactile) ;
   - au bord de la diapositive, la moitié d'une poignée est coupée (`overflow-hidden` du cadre) ; sa moitié intérieure se prend
-    toujours.
+    toujours ;
+  - pendant un geste, chaque mouvement du pointeur redessine le canevas et toutes ses zones (`SlideTextBox` n'est pas
+    mémoïsé). Mesuré à la revue de la PR (build de développement, 1440 px, 80 mouvements simulés, trois séries ; temps de
+    l'événement au rendu et à la mise en page) : avec 50 zones, le plafond du back, 1,7 à 2,4 ms par mouvement en médiane
+    (2,3 à 3,5 ms au 90e centile une fois la page chauffée, 8 ms à la première série) ; avec 3 zones, 1,2 à 1,3 ms. Une image
+    dure 16,7 ms à 60 Hz, et Chrome ne délivre qu'un `pointermove` par image : ni `memo` ni regroupement par
+    `requestAnimationFrame`, qui ajouteraient des rappels stables à tenir pour moins d'une milliseconde. À revoir si le
+    plafond monte ou si les images du second temps alourdissent le rendu.
 - **Vérifié contre le vrai back** (branche `feature/kan-127-objets-diapositives`, base de dev du lot 9, compte membre par
   jeton de test ; diapositive ajoutée à la messe de test, avec trois zones) :
   - 1440 px en sombre :
@@ -3190,6 +3202,12 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
   - après la relecture, 1024 px en sombre : glisser réel à la souris ; relâchement manqué simulé (mouvement sans bouton :
     geste arrêté et enregistré, mouvement suivant sans effet) ; nouvelle zone de texte (Source Sans 3 blanc de 40 pt, texte
     choisi en entier) ; trois « Annuler » ;
+  - après la seconde revue, 1440 px en sombre : annonces des flèches lues dans la région `aria-live` (place, bord atteint
+    après neuf appuis, largeur, bord atteint par la poignée, hauteur jusqu'à 20 px puis « Taille minimale atteinte. »,
+    répétée avec l'espace insécable) et place enregistrée par l'éditeur ; gestes simulés : place annoncée au relâchement
+    d'un déplacement (calé sur le bord droit), taille après la poignée est (avec Alt), rien après `pointercancel`, puis deux
+    « Annuler » (Ctrl + Z) et état d'origine relu depuis le back ; règle du contour au survol présente dans la feuille de
+    style ; mesure ci-dessus (50 zones enregistrées le temps de la mesure, puis les trois zones d'origine rétablies) ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : un glisser lent à la souris réelle, panneau affiché (les gestes en plusieurs temps sont simulés ; le

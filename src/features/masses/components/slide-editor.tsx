@@ -207,6 +207,7 @@ export function SlideEditor({ slide }: SlideEditorProps) {
         onToggle={toggle}
         onChangeRect={changeRect}
         onSeal={editor.seal}
+        onAnnounce={announce}
       />
       <p id={hintId} className="sr-only">
         Entrée : modifier le texte. Flèches : déplacer la zone, d'un pixel avec
