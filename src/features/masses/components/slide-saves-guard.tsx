@@ -13,11 +13,13 @@ import {
 // retour arrière) attend : ce qui attendait part tout de suite, puis la
 // navigation reprend d'elle-même. Si l'enregistrement échoue, « Quitter sans
 // enregistrer ? » laisse choisir. Fermer ou recharger l'onglet fait demander
-// confirmation par le navigateur (`useUnsavedChangesGuard`).
+// confirmation par le navigateur (`useUnsavedChangesGuard`). KAN-126 : un
+// changement de la liste en route (ajout, déplacement, suppression) retient
+// aussi la sortie, le temps de sa réponse.
 export function SlideSavesGuard() {
   const editor = useSlideEditor();
-  const { drafts } = useSlideEditorSnapshot(editor);
-  const { blocker } = useUnsavedChangesGuard(drafts.size > 0);
+  const { drafts, busy } = useSlideEditorSnapshot(editor);
+  const { blocker } = useUnsavedChangesGuard(drafts.size > 0 || busy);
   // Navigation dont l'enregistrement a échoué (clé de son adresse).
   const [failedLeave, setFailedLeave] = useState<string | null>(null);
 

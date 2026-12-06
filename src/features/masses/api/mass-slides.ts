@@ -44,6 +44,52 @@ export async function updateMassSlide(
   return data.data;
 }
 
+// Diapositive ajoutée (KAN-126) : « Nouvelle diapositive » (sans objet) ou
+// « Dupliquer » (les objets de la diapositive copiée), placée derrière `after`
+// (`null` : au début). Renvoie la liste et l'UUID de la diapositive ajoutée.
+export async function createMassSlide(
+  massUuid: string,
+  after: string | null,
+  objects: SlideObject[],
+): Promise<{ slides: MassSlide[]; slideUuid: string }> {
+  const { data } = await apiClient.post<{
+    data: MassSlide[];
+    meta: { slide: string };
+  }>(`/masses/${massUuid}/slides`, { after, objects });
+
+  return { slides: data.data, slideUuid: data.meta.slide };
+}
+
+// Diapositive déplacée derrière `after` (`null` : au début), par le
+// glisser-déposer des miniatures ou « Annuler » (KAN-126).
+export async function moveMassSlide(
+  massUuid: string,
+  slideUuid: string,
+  after: string | null,
+): Promise<MassSlide[]> {
+  const { data } = await apiClient.post<{ data: MassSlide[] }>(
+    `/masses/${massUuid}/slides/${slideUuid}/move`,
+    { after },
+  );
+
+  return data.data;
+}
+
+// Diapositive supprimée remise derrière `after` par « Annuler » (KAN-126) :
+// elle sort de la corbeille avec son contenu.
+export async function restoreMassSlide(
+  massUuid: string,
+  slideUuid: string,
+  after: string | null,
+): Promise<MassSlide[]> {
+  const { data } = await apiClient.post<{ data: MassSlide[] }>(
+    `/masses/${massUuid}/slides/${slideUuid}/restore`,
+    { after },
+  );
+
+  return data.data;
+}
+
 // « Réinitialiser les diapositives » : elles repartent du programme.
 export async function resetMassSlides(massUuid: string): Promise<MassSlide[]> {
   const { data } = await apiClient.post<{ data: MassSlide[] }>(

@@ -6,11 +6,35 @@ import { getValidationMessage } from '@/lib/form-errors';
 
 import { applySlides } from './hooks/slides-mutation';
 import { massKeys } from './keys';
+import {
+  applySlideLayout,
+  getSlidePlace,
+  moveSlideAfter,
+  resolveSlidePlace,
+  type SlideLayoutChange,
+  type SlidePlace,
+} from './slide-editing';
 import type { MassSlide, SlideObject } from './types';
 
 export type SlideSave = {
   slideUuid: string;
   objects: SlideObject[];
+};
+
+// Changement de la liste des diapositives (KAN-126), envoyé au back : ajout
+// (« Nouvelle diapositive », « Dupliquer »), déplacement, retour d'une
+// diapositive supprimée (« Annuler »), suppression.
+export type SlideChange =
+  | { kind: 'create'; after: string | null; objects: SlideObject[] }
+  | { kind: 'move'; slideUuid: string; after: string | null }
+  | { kind: 'restore'; slideUuid: string; after: string | null }
+  | { kind: 'remove'; slideUuid: string };
+
+// Réponse à un changement : la liste à jour et la diapositive changée (celle
+// ajoutée, pour un ajout).
+export type SlideChangeResult = {
+  slides: MassSlide[];
+  slideUuid: string;
 };
 
 // État de l'enregistrement automatique, affiché dans l'en-tête : `idle` tant
@@ -21,12 +45,18 @@ export type SlideSaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 export type SlideEditorSnapshot = {
   // Contenu pas encore enregistré, par UUID de diapositive.
   drafts: ReadonlyMap<string, SlideObject[]>;
+  // Changements de la liste en route, montrés avant la réponse (KAN-126).
+  layout: readonly SlideLayoutChange[];
   status: SlideSaveStatus;
   canUndo: boolean;
   canRedo: boolean;
+  // Un changement de la liste est en route : « Annuler » et « Rétablir »
+  // attendent sa réponse.
+  busy: boolean;
 };
 
-type HistoryEntry = {
+type ContentEntry = {
+  kind: 'content';
   slideUuid: string;
   before: SlideObject[];
   after: SlideObject[];
@@ -35,10 +65,30 @@ type HistoryEntry = {
   mergeKey: string | null;
 };
 
+type MoveEntry = {
+  kind: 'move';
+  slideUuid: string;
+  from: SlidePlace;
+  to: SlidePlace;
+};
+
+// Diapositive ajoutée ou supprimée, gardée telle qu'affichée (montrée de
+// nouveau avant la réponse quand elle revient).
+type PresenceEntry = {
+  kind: 'insert' | 'remove';
+  slide: MassSlide;
+  place: SlidePlace;
+};
+
+type HistoryEntry = ContentEntry | MoveEntry | PresenceEntry;
+
+type Direction = 'undo' | 'redo';
+
 type SlideEditorOptions = {
   massUuid: string;
   queryClient: QueryClient;
   save: (input: SlideSave) => Promise<MassSlide[]>;
+  change: (input: SlideChange) => Promise<SlideChangeResult>;
 };
 
 // Envoi après une pause de la frappe, et au plus tard après 3 s de frappe
@@ -48,6 +98,14 @@ const SAVE_MAX_DELAY_MS = 3000;
 const HISTORY_LIMIT = 100;
 // Un échec remplace la notification du précédent au lieu de s'empiler.
 const SAVE_TOAST_ID = 'slide-save';
+const CHANGE_TOAST_ID = 'slide-change';
+
+const CHANGE_FAILURE_MESSAGES: Record<SlideChange['kind'], string> = {
+  create: "Impossible d'ajouter la diapositive. Réessayez.",
+  move: 'Impossible de déplacer la diapositive. Réessayez.',
+  restore: 'Impossible de remettre la diapositive. Réessayez.',
+  remove: 'Impossible de supprimer la diapositive. Réessayez.',
+};
 
 function getSaveFailureMessage(error: unknown): string {
   const validation = getValidationMessage(error, 'objects');
@@ -63,18 +121,59 @@ function getSaveFailureMessage(error: unknown): string {
   return "Impossible d'enregistrer vos modifications. Réessayez.";
 }
 
-// Éditeur des diapositives d'une messe (KAN-125), hors de React (lu par
-// `useSyncExternalStore`) :
-// - chaque changement devient le **brouillon** de sa diapositive, affiché tout
+// Refus qu'un nouvel essai ne changerait pas : diapositive ou messe disparue,
+// voisine qui n'existe plus, droit retiré.
+function isDefinitiveFailure(error: unknown): boolean {
+  return (
+    isNotFoundError(error) ||
+    isForbiddenError(error) ||
+    getValidationMessage(error, 'after') !== null
+  );
+}
+
+function getChangeFailureMessage(
+  error: unknown,
+  kind: SlideChange['kind'],
+): string {
+  if (isNotFoundError(error)) {
+    return kind === 'create'
+      ? "Cette messe n'existe plus."
+      : "Cette diapositive n'existe plus : la liste a été rechargée.";
+  }
+
+  const validation = getValidationMessage(error, 'after');
+
+  if (validation) {
+    return validation;
+  }
+
+  if (isForbiddenError(error)) {
+    return "Vous n'avez pas le droit de modifier cette messe.";
+  }
+
+  return CHANGE_FAILURE_MESSAGES[kind];
+}
+
+// Éditeur des diapositives d'une messe (KAN-125, KAN-126), hors de React (lu
+// par `useSyncExternalStore`) :
+// - chaque retouche devient le **brouillon** de sa diapositive, affiché tout
 //   de suite (miniature comprise) à la place du contenu reçu du back ;
 // - les brouillons partent après une pause de la frappe
 //   (`PUT …/slides/{slide}`, liste complète des objets), dans la file des
 //   envois sur les diapositives (`getSlidesScope`). Un brouillon n'est retiré
 //   qu'une fois enregistré tel quel : changé pendant l'envoi, il repart ;
-// - l'historique (« Annuler », « Rétablir ») garde, pour chaque changement, la
-//   diapositive et son contenu avant et après. Une frappe continue dans une
-//   zone n'y fait qu'une entrée. Annuler remet le contenu d'avant, qui
-//   s'enregistre comme un changement.
+// - les changements de la liste (KAN-126 : ajout, déplacement, suppression)
+//   partent tout de suite, dans la même file. Un déplacement ou une
+//   suppression se voient avant la réponse (`layout`) ; un ajout, à la
+//   réponse (le back donne son UUID) ;
+// - l'historique (« Annuler », « Rétablir ») garde chaque retouche (contenu
+//   avant et après ; une frappe continue dans une zone n'y fait qu'une
+//   entrée) et chaque changement de la liste. Annuler une retouche remet le
+//   contenu d'avant, qui s'enregistre comme une retouche ; annuler un
+//   changement de la liste envoie le changement inverse (une diapositive
+//   supprimée sort de la corbeille du back, avec son contenu). Pendant un
+//   changement de la liste en route, « Annuler » et « Rétablir » attendent
+//   (`busy`) : l'entrée doit d'abord être confirmée.
 export class SlideEditorStore {
   readonly #options: SlideEditorOptions;
   readonly #drafts = new Map<string, SlideObject[]>();
@@ -83,6 +182,9 @@ export class SlideEditorStore {
   // Diapositives dont le dernier envoi a échoué (brouillon gardé).
   readonly #failed = new Set<string>();
   #inFlight = 0;
+  // Changements de la liste en route (KAN-126), et leur effet affiché.
+  #changing = 0;
+  #layout: SlideLayoutChange[] = [];
   #hasSaved = false;
   #past: HistoryEntry[] = [];
   #future: HistoryEntry[] = [];
@@ -92,9 +194,11 @@ export class SlideEditorStore {
   #draftsChanged = false;
   #snapshot: SlideEditorSnapshot = {
     drafts: new Map(),
+    layout: [],
     status: 'idle',
     canUndo: false,
     canRedo: false,
+    busy: false,
   };
 
   constructor(options: SlideEditorOptions) {
@@ -112,14 +216,12 @@ export class SlideEditorStore {
   getSnapshot = (): SlideEditorSnapshot => this.#snapshot;
 
   // Contenu affiché d'une diapositive : son brouillon, sinon celui reçu du
-  // back ; `null` si elle n'existe plus.
+  // back ; `null` si elle n'est pas affichée (supprimée, ou en train de
+  // l'être).
   objectsOf(slideUuid: string): SlideObject[] | null {
-    return (
-      this.#drafts.get(slideUuid) ??
-      this.#serverSlides().find((slide) => slide.uuid === slideUuid)
-        ?.objects ??
-      null
-    );
+    const slide = this.#displayed().find((item) => item.uuid === slideUuid);
+
+    return slide ? (this.#drafts.get(slideUuid) ?? slide.objects) : null;
   }
 
   // Changement fait dans l'éditeur, calculé sur le contenu affiché.
@@ -142,7 +244,7 @@ export class SlideEditorStore {
       return;
     }
 
-    this.#record({ slideUuid, before, after, mergeKey });
+    this.#record({ kind: 'content', slideUuid, before, after, mergeKey });
     this.#setDraft(slideUuid, after);
   };
 
@@ -151,21 +253,113 @@ export class SlideEditorStore {
   seal = () => {
     const last = this.#past.at(-1);
 
-    if (last) {
+    if (last?.kind === 'content') {
       last.mergeKey = null;
     }
   };
 
-  // UUID de la diapositive changée, `null` sans rien à annuler. Une entrée
+  // « Nouvelle diapositive » (sans objet) ou « Dupliquer » (objets de la
+  // diapositive copiée), derrière `after` (`null` : au début). Renvoie l'UUID
+  // de la diapositive ajoutée, `null` après un échec (notification posée).
+  create = async (
+    after: string | null,
+    objects: SlideObject[],
+  ): Promise<string | null> => {
+    this.seal();
+    this.#future = [];
+
+    const result = await this.#change(
+      { kind: 'create', after, objects },
+      null,
+      () => {},
+    );
+
+    if (!result) {
+      return null;
+    }
+
+    const displayed = this.#displayed();
+    const slide = displayed.find((item) => item.uuid === result.slideUuid);
+
+    if (slide) {
+      this.#record({
+        kind: 'insert',
+        slide,
+        place: getSlidePlace(displayed, slide.uuid),
+      });
+      this.#emit();
+    }
+
+    return result.slideUuid;
+  };
+
+  // Déplace une diapositive derrière `after` (`null` : au début) :
+  // glisser-déposer des miniatures.
+  move = (slideUuid: string, after: string | null) => {
+    const displayed = this.#displayed();
+    const from = getSlidePlace(displayed, slideUuid);
+
+    if (
+      after === slideUuid ||
+      from.after === after ||
+      !displayed.some((slide) => slide.uuid === slideUuid) ||
+      (after !== null && !displayed.some((slide) => slide.uuid === after))
+    ) {
+      return;
+    }
+
+    const entry: MoveEntry = {
+      kind: 'move',
+      slideUuid,
+      from,
+      to: getSlidePlace(moveSlideAfter(displayed, slideUuid, after), slideUuid),
+    };
+
+    this.seal();
+    this.#record(entry);
+    void this.#change(
+      { kind: 'move', slideUuid, after },
+      { kind: 'move', slideUuid, after },
+      () => this.#drop(entry),
+    );
+  };
+
+  // Supprime une diapositive : mise en corbeille par le back, « Annuler » la
+  // remet. Ses retouches en attente partent d'abord : la corbeille garde son
+  // dernier contenu. La diapositive disparaît tout de suite ; la promesse dit
+  // si le back a confirmé (l'annonce aux lecteurs d'écran attend sa réponse).
+  remove = (slideUuid: string): Promise<boolean> => {
+    const displayed = this.#displayed();
+    const slide = displayed.find((item) => item.uuid === slideUuid);
+
+    if (!slide) {
+      return Promise.resolve(false);
+    }
+
+    const entry: PresenceEntry = {
+      kind: 'remove',
+      slide: this.#shown(slide),
+      place: getSlidePlace(displayed, slideUuid),
+    };
+
+    this.seal();
+    this.#record(entry);
+
+    return this.#sendRemoval(slideUuid, () => this.#drop(entry));
+  };
+
+  // UUID de la diapositive à choisir pour voir le changement annulé ou
+  // rétabli (celle qui prend la place d'une diapositive retirée), `null` sans
+  // rien à faire ou pendant un changement de la liste en route. Une entrée
   // dont la diapositive a disparu est passée.
-  undo = (): string | null => this.#travel(this.#past, this.#future, 'before');
+  undo = (): string | null => this.#travel('undo');
 
-  redo = (): string | null => this.#travel(this.#future, this.#past, 'after');
+  redo = (): string | null => this.#travel('redo');
 
-  // « Mettre à jour » ou « Supprimer » une diapositive : son brouillon et son
-  // historique n'ont plus de sens.
+  // « Mettre à jour » une diapositive : son brouillon et ses retouches dans
+  // l'historique n'ont plus de sens.
   discard = (slideUuid: string) => {
-    this.#forget(slideUuid);
+    this.#forget(slideUuid, false);
     this.#emit();
   };
 
@@ -193,14 +387,19 @@ export class SlideEditorStore {
     this.#sendQueued();
   };
 
-  // Envoie tout de suite ce qui attend et attend la fin des envois : avant de
-  // télécharger le PPTX ou de quitter l'écran. Rejetée si un envoi échoue.
+  // Envoie tout de suite ce qui attend et attend la fin des envois, changements
+  // de la liste compris : avant de télécharger le PPTX ou de quitter l'écran.
+  // Rejetée si l'enregistrement d'une retouche échoue.
   flush = (): Promise<void> => {
     this.retry();
 
     return new Promise((resolve, reject) => {
       const settle = () => {
-        if (this.#queued.size > 0 || this.#inFlight > 0) {
+        if (
+          this.#queued.size > 0 ||
+          this.#inFlight > 0 ||
+          this.#changing > 0
+        ) {
           return;
         }
 
@@ -233,19 +432,32 @@ export class SlideEditorStore {
     );
   }
 
-  #travel(
-    from: HistoryEntry[],
-    to: HistoryEntry[],
-    side: 'before' | 'after',
-  ): string | null {
+  // Diapositives dans l'ordre affiché, changements en route compris.
+  #displayed(): MassSlide[] {
+    return applySlideLayout(this.#serverSlides(), this.#layout);
+  }
+
+  // Diapositive telle qu'affichée, brouillon compris.
+  #shown(slide: MassSlide): MassSlide {
+    const draft = this.#drafts.get(slide.uuid);
+
+    return draft ? { ...slide, objects: draft } : slide;
+  }
+
+  #travel(direction: Direction): string | null {
+    if (this.#changing > 0) {
+      return null;
+    }
+
     this.seal();
 
-    for (let entry = from.pop(); entry; entry = from.pop()) {
-      if (this.objectsOf(entry.slideUuid)) {
-        to.push(entry);
-        this.#setDraft(entry.slideUuid, entry[side]);
+    const from = direction === 'undo' ? this.#past : this.#future;
 
-        return entry.slideUuid;
+    for (let entry = from.pop(); entry; entry = from.pop()) {
+      const slideUuid = this.#replay(entry, direction);
+
+      if (slideUuid !== undefined) {
+        return slideUuid;
       }
     }
 
@@ -254,14 +466,197 @@ export class SlideEditorStore {
     return null;
   }
 
+  // Applique une entrée de l'historique dans un sens et la passe à l'autre
+  // pile. `undefined` : l'entrée ne s'applique plus (diapositive disparue),
+  // elle est oubliée.
+  #replay(entry: HistoryEntry, direction: Direction): string | null | undefined {
+    const undoing = direction === 'undo';
+    const displayed = this.#displayed();
+
+    if (entry.kind === 'content') {
+      if (!displayed.some((slide) => slide.uuid === entry.slideUuid)) {
+        return undefined;
+      }
+
+      this.#pass(entry, direction);
+      this.#setDraft(entry.slideUuid, undoing ? entry.before : entry.after);
+
+      return entry.slideUuid;
+    }
+
+    if (entry.kind === 'move') {
+      if (!displayed.some((slide) => slide.uuid === entry.slideUuid)) {
+        return undefined;
+      }
+
+      const after = resolveSlidePlace(
+        displayed.filter((slide) => slide.uuid !== entry.slideUuid),
+        undoing ? entry.from : entry.to,
+      );
+
+      this.#pass(entry, direction);
+      void this.#change(
+        { kind: 'move', slideUuid: entry.slideUuid, after },
+        { kind: 'move', slideUuid: entry.slideUuid, after },
+        (definitive) => this.#revert(entry, direction, definitive),
+      );
+
+      return entry.slideUuid;
+    }
+
+    const slideUuid = entry.slide.uuid;
+    const index = displayed.findIndex((slide) => slide.uuid === slideUuid);
+    // Ajoutée puis annulée, ou supprimée puis rétablie : elle repart.
+    const present = (entry.kind === 'insert') !== undoing;
+
+    if (present) {
+      if (index >= 0) {
+        return undefined;
+      }
+
+      const after = resolveSlidePlace(displayed, entry.place);
+
+      this.#pass(entry, direction);
+      void this.#change(
+        { kind: 'restore', slideUuid, after },
+        { kind: 'insert', slide: entry.slide, after },
+        (definitive) => this.#revert(entry, direction, definitive),
+      );
+
+      return slideUuid;
+    }
+
+    if (index < 0) {
+      return undefined;
+    }
+
+    entry.slide = this.#shown(displayed[index]);
+    this.#pass(entry, direction);
+    void this.#sendRemoval(slideUuid, (definitive) =>
+      this.#revert(entry, direction, definitive),
+    );
+
+    return displayed[index + 1]?.uuid ?? displayed[index - 1]?.uuid ?? null;
+  }
+
+  // Entrée appliquée : elle passe à l'autre pile.
+  #pass(entry: HistoryEntry, direction: Direction) {
+    if (direction === 'undo') {
+      this.#future.push(entry);
+    } else {
+      this.#past.push(entry);
+    }
+  }
+
+  // Annulation ou rétablissement refusés : l'entrée quitte la pile où elle
+  // était passée. Après un échec passager (réseau), elle revient à sa pile
+  // d'origine, pour un nouvel essai ; après un refus définitif, elle est
+  // oubliée.
+  #revert(entry: HistoryEntry, direction: Direction, definitive: boolean) {
+    if (direction === 'undo') {
+      this.#future = this.#future.filter((item) => item !== entry);
+
+      if (!definitive) {
+        this.#past.push(entry);
+      }
+    } else {
+      this.#past = this.#past.filter((item) => item !== entry);
+
+      if (!definitive) {
+        this.#future.push(entry);
+      }
+    }
+  }
+
+  // Geste refusé : son entrée quitte l'historique.
+  #drop(entry: HistoryEntry) {
+    this.#past = this.#past.filter((item) => item !== entry);
+  }
+
+  // Suppression envoyée après les retouches en attente ; une fois faite, le
+  // brouillon de la diapositive n'a plus où aller. Vrai une fois faite.
+  async #sendRemoval(
+    slideUuid: string,
+    onFailure: (definitive: boolean) => void,
+  ): Promise<boolean> {
+    this.sendPending();
+
+    const result = await this.#change(
+      { kind: 'remove', slideUuid },
+      { kind: 'remove', slideUuid },
+      onFailure,
+    );
+
+    if (result) {
+      this.#dropDraft(slideUuid);
+      this.#emit();
+    }
+
+    return result !== null;
+  }
+
+  // Envoie un changement de la liste, montré avant la réponse par `layout`.
+  // Renvoie la réponse, `null` après un échec : `onFailure` est appelé
+  // (`definitive` pour un refus qu'un nouvel essai ne changerait pas, la liste
+  // est alors relue), puis une notification est posée.
+  async #change(
+    change: SlideChange,
+    layout: SlideLayoutChange | null,
+    onFailure: (definitive: boolean) => void,
+  ): Promise<SlideChangeResult | null> {
+    const { massUuid, queryClient } = this.#options;
+
+    if (layout) {
+      this.#layout = [...this.#layout, layout];
+    }
+
+    this.#changing += 1;
+    this.#emit();
+
+    try {
+      const result = await this.#options.change(change);
+
+      // La liste reçue d'abord : retiré avant, le changement montré laisserait
+      // voir un instant l'ancien ordre.
+      await applySlides(queryClient, massUuid, result.slides);
+      this.#hasSaved = true;
+
+      return result;
+    } catch (error) {
+      const definitive = isDefinitiveFailure(error);
+
+      onFailure(definitive);
+      toast.error(getChangeFailureMessage(error, change.kind), {
+        id: CHANGE_TOAST_ID,
+      });
+
+      if (definitive) {
+        void queryClient.invalidateQueries({
+          queryKey: massKeys.slides(massUuid),
+        });
+      }
+
+      return null;
+    } finally {
+      if (layout) {
+        this.#layout = this.#layout.filter((item) => item !== layout);
+      }
+
+      this.#changing -= 1;
+      this.#emit();
+    }
+  }
+
   #record(entry: HistoryEntry) {
     this.#future = [];
 
     const last = this.#past.at(-1);
 
     if (
+      entry.kind === 'content' &&
       entry.mergeKey !== null &&
-      last?.mergeKey === entry.mergeKey &&
+      last?.kind === 'content' &&
+      last.mergeKey === entry.mergeKey &&
       last.slideUuid === entry.slideUuid
     ) {
       last.after = entry.after;
@@ -276,17 +671,28 @@ export class SlideEditorStore {
     }
   }
 
-  #forget(slideUuid: string) {
+  #dropDraft(slideUuid: string) {
     if (this.#drafts.delete(slideUuid)) {
       this.#draftsChanged = true;
     }
 
     this.#queued.delete(slideUuid);
     this.#failed.delete(slideUuid);
-    this.#past = this.#past.filter((entry) => entry.slideUuid !== slideUuid);
-    this.#future = this.#future.filter(
-      (entry) => entry.slideUuid !== slideUuid,
-    );
+  }
+
+  // Oublie le brouillon d'une diapositive et ses retouches dans l'historique ;
+  // `everything` : aussi ses changements de place (diapositive disparue).
+  #forget(slideUuid: string, everything: boolean) {
+    this.#dropDraft(slideUuid);
+
+    const concerns = (entry: HistoryEntry) =>
+      entry.kind === 'content' || entry.kind === 'move'
+        ? entry.slideUuid === slideUuid &&
+          (everything || entry.kind === 'content')
+        : everything && entry.slide.uuid === slideUuid;
+
+    this.#past = this.#past.filter((entry) => !concerns(entry));
+    this.#future = this.#future.filter((entry) => !concerns(entry));
   }
 
   #setDraft(slideUuid: string, objects: SlideObject[]) {
@@ -376,7 +782,7 @@ export class SlideEditorStore {
     // Diapositive supprimée entre-temps (autre appareil) : son contenu n'a
     // plus où aller, la liste est relue.
     if (isNotFoundError(error)) {
-      this.#forget(slideUuid);
+      this.#forget(slideUuid, true);
       toast.error("Cette diapositive n'existe plus : la liste a été rechargée.", {
         id: SAVE_TOAST_ID,
       });
@@ -397,7 +803,7 @@ export class SlideEditorStore {
 
   #emit() {
     const status: SlideSaveStatus =
-      this.#queued.size > 0 || this.#inFlight > 0
+      this.#queued.size > 0 || this.#inFlight > 0 || this.#changing > 0
         ? 'saving'
         : this.#failed.size > 0
           ? 'failed'
@@ -409,9 +815,11 @@ export class SlideEditorStore {
       drafts: this.#draftsChanged
         ? new Map(this.#drafts)
         : this.#snapshot.drafts,
+      layout: this.#layout,
       status,
       canUndo: this.#past.length > 0,
       canRedo: this.#future.length > 0,
+      busy: this.#changing > 0,
     };
     this.#draftsChanged = false;
 

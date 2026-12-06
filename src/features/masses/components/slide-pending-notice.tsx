@@ -11,9 +11,12 @@ import type { MassSlide, MassSlideAction } from '../types';
 type SlidePendingNoticeProps = {
   massUuid: string;
   slide: MassSlide;
-  // Appelé avec la liste à jour une fois le choix enregistré : le bouton
-  // touché disparaît avec l'encadré, l'écran rend le focus ailleurs.
-  onDone?: (slides: MassSlide[]) => void;
+  // Appelé une fois le choix enregistré : le bouton touché disparaît avec
+  // l'encadré, l'écran rend le focus ailleurs.
+  onDone: () => void;
+  // « Supprimer » (KAN-126) : par l'éditeur, comme le bouton de la barre
+  // d'actions (la diapositive disparaît tout de suite, « Annuler » la remet).
+  onRemove: () => void;
 };
 
 type Choice = {
@@ -52,6 +55,7 @@ export function SlidePendingNotice({
   massUuid,
   slide,
   onDone,
+  onRemove,
 }: SlidePendingNoticeProps) {
   const action = useMassSlideAction(massUuid);
   const pending = useIsSlideActionPending(massUuid);
@@ -83,14 +87,20 @@ export function SlidePendingNotice({
             aria-disabled={pending || undefined}
             aria-busy={running === choice.action || undefined}
             onClick={() => {
-              if (!pending) {
+              if (pending) {
+                return;
+              }
+
+              if (choice.action === 'delete') {
+                onRemove();
+              } else {
                 action.mutate(
                   {
                     slideUuid: slide.uuid,
                     action: choice.action,
                     status: slide.status,
                   },
-                  { onSuccess: (slides) => onDone?.(slides) },
+                  { onSuccess: onDone },
                 );
               }
             }}
