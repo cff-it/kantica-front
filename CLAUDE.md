@@ -3232,7 +3232,10 @@ liste envoyée.
   - une image que plus aucune diapositive ne cite (corbeille comprise), envoyée depuis plus de 24 heures (10 minutes avant la
     revue de la PR du back : une image dont l'enregistrement attend le retour du réseau ne doit pas partir quand un autre
     membre ouvre l'écran), est supprimée à la lecture suivante des diapositives (prochaine ouverture de l'écran), et toutes
-    partent avec la messe : d'ici là, « Annuler » peut remettre sur sa diapositive une image qu'on vient d'en retirer. Le PPTX dessine images (entières et
+    partent avec la messe : d'ici là, « Annuler » peut remettre sur sa diapositive une image qu'on vient d'en retirer. Un
+    éditeur resté ouvert plus d'un jour sans avoir enregistré une image envoyée (onglet en veille, réseau coupé) peut
+    recevoir ensuite cette 422 si l'écran a été ouvert entre-temps : « Non enregistré » et le message du back ; l'image est
+    à retirer puis à renvoyer. Le PPTX dessine images (entières et
     centrées dans leur cadre) et formes (pleines, sans contour).
 - **Code** :
   - types `SlideImageObject`, `SlideShapeObject`, `SlideShapeKind`, `MassSlideImage` ; `SlideObject` devient leur union
