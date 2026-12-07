@@ -3229,9 +3229,10 @@ liste envoyée.
   - objets `image` (`{ id, type, x, y, width, height, image }`) et `shape` (`{ id, type, x, y, width, height, shape:
     'rectangle' | 'ellipse', color: '#rrggbb' }`) dans `PUT …/slides/{slide}` ; une image citée qui n'existe plus donne une
     422 sur `objects.{n}.image` (« Cette image n'est plus disponible : retirez-la de la diapositive. ») ;
-  - une image que plus aucune diapositive ne cite (corbeille comprise), envoyée depuis plus de 10 minutes, est supprimée à
-    la lecture suivante des diapositives (prochaine ouverture de l'écran), et toutes partent avec la messe : d'ici là,
-    « Annuler » peut remettre sur sa diapositive une image qu'on vient d'en retirer. Le PPTX dessine images (entières et
+  - une image que plus aucune diapositive ne cite (corbeille comprise), envoyée depuis plus de 24 heures (10 minutes avant la
+    revue de la PR du back : une image dont l'enregistrement attend le retour du réseau ne doit pas partir quand un autre
+    membre ouvre l'écran), est supprimée à la lecture suivante des diapositives (prochaine ouverture de l'écran), et toutes
+    partent avec la messe : d'ici là, « Annuler » peut remettre sur sa diapositive une image qu'on vient d'en retirer. Le PPTX dessine images (entières et
     centrées dans leur cadre) et formes (pleines, sans contour).
 - **Code** :
   - types `SlideImageObject`, `SlideShapeObject`, `SlideShapeKind`, `MassSlideImage` ; `SlideObject` devient leur union
