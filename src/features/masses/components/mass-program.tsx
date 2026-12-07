@@ -20,6 +20,7 @@ export function MassProgramPreview({ program }: { program: MassProgram }) {
   const isWeb = useMediaQuery(LG_MEDIA_QUERY);
   const slides = useMassSlides(program.uuid);
   const preview = {
+    massUuid: program.uuid,
     slide: slides.data?.[0],
     loading: slides.isPending,
     failed: slides.isError && !slides.data,

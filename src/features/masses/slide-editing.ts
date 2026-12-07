@@ -1,5 +1,18 @@
-import { SLIDE_HEIGHT } from './slide-geometry';
-import type { MassSlide, SlideObject, SlideTextObject } from './types';
+import {
+  SLIDE_HEIGHT,
+  SLIDE_OBJECT_MIN_SIZE,
+  SLIDE_WIDTH,
+  type SlideRect,
+} from './slide-geometry';
+import type {
+  MassSlide,
+  MassSlideImage,
+  SlideImageObject,
+  SlideObject,
+  SlideShapeKind,
+  SlideShapeObject,
+  SlideTextObject,
+} from './types';
 
 // Éditeur des diapositives (KAN-125) : fonctions pures, sans état React.
 
@@ -165,11 +178,32 @@ export function resolveSlidePlace(
   return slides.at(-1)?.uuid ?? null;
 }
 
+// Changement d'un objet : sa place et sa taille, le texte et le style d'une
+// zone de texte, la forme et la couleur d'une forme (KAN-127). Une image ne
+// change que de place et de taille.
+export type SlideObjectChanges =
+  | Partial<SlideRect>
+  | Partial<Omit<SlideTextObject, 'id' | 'type'>>
+  | Partial<Pick<SlideShapeObject, 'shape' | 'color'>>;
+
+// Rien ne change (alignement ou forme déjà choisis, objet disparu) : la même
+// liste, que l'éditeur ne compte pas comme une retouche.
 export function updateSlideObject(
   objects: SlideObject[],
   id: string,
-  changes: Partial<Omit<SlideTextObject, 'id' | 'type'>>,
+  changes: SlideObjectChanges,
 ): SlideObject[] {
+  const current: Record<string, unknown> | undefined = objects.find(
+    (object) => object.id === id,
+  );
+
+  if (
+    !current ||
+    Object.entries(changes).every(([key, value]) => current[key] === value)
+  ) {
+    return objects;
+  }
+
   return objects.map((object) =>
     object.id === id ? { ...object, ...changes } : object,
   );
@@ -248,7 +282,7 @@ export function createTextBox(objects: SlideObject[]): SlideTextObject {
   const y = getNewBoxY(objects);
 
   return {
-    id: createObjectId(objects),
+    id: createObjectId(objects, 'text'),
     type: 'text',
     x,
     y,
@@ -263,18 +297,120 @@ export function createTextBox(objects: SlideObject[]): SlideTextObject {
 }
 
 // Identifiant unique dans la diapositive (lettres, chiffres et « - » : règle
-// du back). `crypto.randomUUID` manque hors HTTPS (essai depuis une adresse du
-// réseau local) : le hasard de `Math.random` suffit ici.
-function createObjectId(objects: SlideObject[]): string {
+// du back), préfixé par le type de l'objet. `crypto.randomUUID` manque hors
+// HTTPS (essai depuis une adresse du réseau local) : le hasard de
+// `Math.random` suffit ici.
+function createObjectId(
+  objects: SlideObject[],
+  type: SlideObject['type'],
+): string {
   const ids = new Set(objects.map((object) => object.id));
 
   for (;;) {
-    const id = `text-${Math.random().toString(36).slice(2, 10)}`;
+    const id = `${type}-${Math.random().toString(36).slice(2, 10)}`;
 
     if (!ids.has(id)) {
       return id;
     }
   }
+}
+
+// Images des diapositives (KAN-127, règles du back) : PNG ou JPEG de 10 Mo au
+// plus.
+export const SLIDE_IMAGE_TYPES = ['image/png', 'image/jpeg'];
+export const SLIDE_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+// Raison du refus d'un fichier choisi, avant l'envoi (mêmes mots que le
+// back) ; `null` s'il peut partir. Le type annoncé par le navigateur suffit
+// ici : le back reconnaît le type sur le contenu.
+export function getSlideImageRefusal(file: File): string | null {
+  if (!SLIDE_IMAGE_TYPES.includes(file.type)) {
+    return "L'image doit être un PNG ou un JPEG.";
+  }
+
+  if (file.size > SLIDE_IMAGE_MAX_BYTES) {
+    return "L'image ne peut pas dépasser 10 Mo.";
+  }
+
+  return null;
+}
+
+// Cadre d'un objet ajouté, centré dans la diapositive ; décalé de 20 pixels
+// vers le bas et la droite tant qu'un objet a déjà ce coin (ajouts l'un après
+// l'autre), sans sortir de la diapositive.
+const NEW_OBJECT_OFFSET = 20;
+
+function getNewObjectRect(
+  objects: SlideObject[],
+  width: number,
+  height: number,
+): SlideRect {
+  let x = Math.round((SLIDE_WIDTH - width) / 2);
+  let y = Math.round((SLIDE_HEIGHT - height) / 2);
+
+  while (
+    objects.some((object) => object.x === x && object.y === y) &&
+    x + width + NEW_OBJECT_OFFSET <= SLIDE_WIDTH &&
+    y + height + NEW_OBJECT_OFFSET <= SLIDE_HEIGHT
+  ) {
+    x += NEW_OBJECT_OFFSET;
+    y += NEW_OBJECT_OFFSET;
+  }
+
+  return { x, y, width, height };
+}
+
+// Une image ajoutée garde sa taille en pixels (celle de l'écran à 96 ppp,
+// comme dans PowerPoint), réduite s'il le faut pour tenir dans la moitié de
+// la diapositive en largeur et en hauteur : elle ne cache pas tout ce qui y
+// est déjà. Son cadre a ses proportions : elle le remplit.
+const NEW_IMAGE_MAX = { width: SLIDE_WIDTH / 2, height: SLIDE_HEIGHT / 2 };
+
+export function createImageObject(
+  objects: SlideObject[],
+  image: Pick<MassSlideImage, 'uuid' | 'width' | 'height'>,
+): SlideImageObject {
+  const scale = Math.min(
+    1,
+    NEW_IMAGE_MAX.width / image.width,
+    NEW_IMAGE_MAX.height / image.height,
+  );
+  const width = Math.max(
+    SLIDE_OBJECT_MIN_SIZE,
+    Math.round(image.width * scale),
+  );
+  const height = Math.max(
+    SLIDE_OBJECT_MIN_SIZE,
+    Math.round(image.height * scale),
+  );
+
+  return {
+    id: createObjectId(objects, 'image'),
+    type: 'image',
+    ...getNewObjectRect(objects, width, height),
+    image: image.uuid,
+  };
+}
+
+// Couleur d'une nouvelle forme : l'or des surtitres des diapositives, qui se
+// voit sur leur fond bleu nuit (une donnée `#rrggbb`, comme la couleur d'une
+// zone de texte).
+export const NEW_SHAPE_COLOR = '#e7c766';
+
+const NEW_SHAPE = { width: 320, height: 180 };
+
+// Nouvelle forme : un rectangle, au centre ; l'ellipse se choisit ensuite.
+export function createShapeObject(
+  objects: SlideObject[],
+  shape: SlideShapeKind = 'rectangle',
+): SlideShapeObject {
+  return {
+    id: createObjectId(objects, 'shape'),
+    type: 'shape',
+    ...getNewObjectRect(objects, NEW_SHAPE.width, NEW_SHAPE.height),
+    shape,
+    color: NEW_SHAPE_COLOR,
+  };
 }
 
 // API de position du curseur : `caretPositionFromPoint` (Firefox, Chrome
@@ -318,6 +454,40 @@ export function getTextOffsetAt(
 export function getTextBoxName(object: SlideTextObject): string {
   return object.text.trim().split('\n')[0]?.trim() || 'vide';
 }
+
+const SHAPE_NAMES: Record<SlideShapeKind, string> = {
+  rectangle: 'rectangle',
+  ellipse: 'ellipse',
+};
+
+// Nom d'un objet pour un lecteur d'écran, avec sa place dans l'empilement
+// (1 : tout dessous) : « Zone de texte 2 : Gloria », « Image 3 », « Forme 1 :
+// ellipse ».
+export function getSlideObjectName(
+  object: SlideObject,
+  position: number,
+): string {
+  switch (object.type) {
+    case 'text':
+      return `Zone de texte ${position} : ${getTextBoxName(object)}`;
+    case 'image':
+      return `Image ${position}`;
+    case 'shape':
+      return `Forme ${position} : ${SHAPE_NAMES[object.shape]}`;
+  }
+}
+
+// Nom commun d'un objet, pour les annonces et les boutons (« Zone de texte
+// supprimée. », « Supprimer l'image ») : trois noms féminins, les accords
+// des annonces n'en dépendent pas.
+export const SLIDE_OBJECT_NOUNS: Record<
+  SlideObject['type'],
+  { name: string; the: string }
+> = {
+  text: { name: 'Zone de texte', the: 'la zone de texte' },
+  image: { name: 'Image', the: "l'image" },
+  shape: { name: 'Forme', the: 'la forme' },
+};
 
 // Raccourcis de l'historique, comme dans les logiciels de bureau : Ctrl ou ⌘
 // + Z annule ; Maj + Ctrl ou ⌘ + Z, ou Ctrl + Y, rétablit (⌘ + Y ouvre

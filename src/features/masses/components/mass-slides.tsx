@@ -153,7 +153,7 @@ export function MassSlides({ mass }: { mass: MassComposition }) {
           <SlidesEmpty massUuid={mass.uuid} />
         ) : (
           <div className="pb-20">
-            <SlidesList slides={list} />
+            <SlidesList massUuid={mass.uuid} slides={list} />
             {/* Au-dessus de la barre d'onglets de `AppLayout`
                 (`--tabbar-height`), comme dans l'aperçu du programme. */}
             <div className="fixed inset-x-0 bottom-(--tabbar-height) z-30 border-t bg-background px-4 py-3 lg:hidden">
@@ -192,6 +192,7 @@ export function MassSlides({ mass }: { mass: MassComposition }) {
       )}
       {projection !== null && hasSlides ? (
         <SlidesProjection
+          massUuid={mass.uuid}
           slides={list}
           startIndex={projection}
           onClose={(index) => {

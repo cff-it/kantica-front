@@ -11,6 +11,8 @@ import { SlideBadge } from './slide-badge';
 import { SlideView } from './slide-view';
 
 type SlideThumbnailsProps = {
+  // Messe des diapositives : leurs images se lisent par elle (KAN-127).
+  massUuid: string;
   slides: MassSlide[];
   selectedUuid: string | null;
   onSelect: (uuid: string, index: number) => void;
@@ -29,6 +31,7 @@ type SlideThumbnailsProps = {
 // ou Entrée pour saisir, flèches, Espace ou Entrée pour poser, Échap pour
 // annuler). Le nouvel ordre est celui de la projection et du PPTX.
 export function SlideThumbnails({
+  massUuid,
   slides,
   selectedUuid,
   onSelect,
@@ -65,7 +68,11 @@ export function SlideThumbnails({
               </span>
             }
           >
-            <ThumbnailImage slide={slide} selected={false} />
+            <ThumbnailImage
+              massUuid={massUuid}
+              slide={slide}
+              selected={false}
+            />
           </ThumbnailRow>
         )}
         renderItem={(slide, { index, handle }) => {
@@ -82,7 +89,11 @@ export function SlideThumbnails({
                 onClick={() => onSelect(slide.uuid, index)}
                 className="group block w-full space-y-1.5 rounded-lg text-left outline-none"
               >
-                <ThumbnailImage slide={slide} selected={selected} />
+                <ThumbnailImage
+                  massUuid={massUuid}
+                  slide={slide}
+                  selected={selected}
+                />
               </button>
             </ThumbnailRow>
           );
@@ -121,9 +132,11 @@ function ThumbnailRow({ number, selected, handle, children }: ThumbnailRowProps)
 }
 
 function ThumbnailImage({
+  massUuid,
   slide,
   selected,
 }: {
+  massUuid: string;
   slide: MassSlide;
   selected: boolean;
 }) {
@@ -136,7 +149,7 @@ function ThumbnailImage({
           selected && 'ring-3 ring-link group-hover:ring-3 group-hover:ring-link',
         )}
       >
-        <SlideView slide={slide} />
+        <SlideView slide={slide} massUuid={massUuid} />
       </span>
       <SlideBadge slide={slide} />
     </>

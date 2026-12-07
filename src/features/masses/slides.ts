@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react';
 
-import { SLIDE_WIDTH } from './slide-geometry';
-import type { MassSlide, SlideFont, SlideTextObject } from './types';
+import { SLIDE_WIDTH, type SlideRect } from './slide-geometry';
+import type {
+  MassSlide,
+  SlideFont,
+  SlideShapeObject,
+  SlideTextObject,
+} from './types';
 
 // Diapositives enregistrées d'une messe (KAN-124) : fonctions pures, sans état
 // React.
@@ -43,8 +48,8 @@ export const SLIDE_FONTS = Object.keys(FONT_FAMILIES) as SlideFont[];
 export const SLIDE_TEXT_CLASS =
   'whitespace-pre-wrap wrap-break-word lining-nums';
 
-// Place et taille d'une zone de texte dans la diapositive.
-export function getSlideBoxStyle(object: SlideTextObject): CSSProperties {
+// Place et taille d'un objet dans la diapositive.
+export function getSlideBoxStyle(object: SlideRect): CSSProperties {
   return {
     left: toSlideLength(object.x),
     top: toSlideLength(object.y),
@@ -67,6 +72,15 @@ export function getSlideTextStyle(object: SlideTextObject): CSSProperties {
     textTransform: object.uppercase ? 'uppercase' : 'none',
     letterSpacing: toSlideFontSize(object.letter_spacing),
     lineHeight: object.line_height,
+  };
+}
+
+// Forme (KAN-127) : remplie de sa couleur, sans contour ; une ellipse
+// occupe tout son cadre, comme la forme automatique du PPTX.
+export function getSlideShapeStyle(object: SlideShapeObject): CSSProperties {
+  return {
+    backgroundColor: object.color,
+    borderRadius: object.shape === 'ellipse' ? '50%' : undefined,
   };
 }
 
@@ -107,9 +121,13 @@ export function getSlideBadge(slide: MassSlide): SlideBadge | null {
 }
 
 // Première ligne du premier texte (le surtitre d'une diapositive générée) : le
-// nom de la diapositive pour un lecteur d'écran.
+// nom de la diapositive pour un lecteur d'écran. Images et formes n'ont pas de
+// texte (KAN-127).
 export function getSlideTitle(slide: MassSlide): string {
-  const text = slide.objects.find((object) => object.text.trim() !== '')?.text;
+  const text = slide.objects.find(
+    (object): object is SlideTextObject =>
+      object.type === 'text' && object.text.trim() !== '',
+  )?.text;
 
   return text?.trim().split('\n')[0]?.trim() || 'Diapositive sans texte';
 }

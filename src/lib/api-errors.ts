@@ -19,3 +19,11 @@ export function isForbiddenError(error: unknown): boolean {
 export function isPayloadTooLargeError(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 413;
 }
+
+// 429 : limite d'appels du back atteinte (mot de passe oublié, KAN-85 : 5
+// demandes de lien et 10 essais de nouveau mot de passe par minute ; images des
+// diapositives, KAN-127 : 30 envois par minute). Un nouvel essai tout de suite
+// échouerait de même : l'écran dit d'attendre.
+export function isTooManyRequestsError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 429;
+}

@@ -26,6 +26,8 @@ import type { MassSlide } from '../types';
 import { SlideView } from './slide-view';
 
 type SlidesProjectionProps = {
+  // Messe des diapositives : leurs images se lisent par elle (KAN-127).
+  massUuid: string;
   slides: MassSlide[];
   startIndex: number;
   // Fin de la projection, avec la place de la dernière diapositive affichée.
@@ -53,6 +55,7 @@ const SWIPE_MIN_PX = 40;
 // clavier (Tab), puis s'effacent avec le pointeur. L'écran reste allumé pendant
 // la projection (`useWakeLock`).
 export function SlidesProjection({
+  massUuid,
   slides,
   startIndex,
   onClose,
@@ -282,6 +285,7 @@ export function SlidesProjection({
           {slide ? (
             <SlideView
               slide={slide}
+              massUuid={massUuid}
               className="w-[min(100vw,calc(100dvh*16/9))]"
             />
           ) : null}

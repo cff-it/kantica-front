@@ -454,8 +454,47 @@ export type SlideTextObject = {
   line_height: number;
 };
 
-// Objets d'une diapositive : des zones de texte (images et formes : KAN-127).
-export type SlideObject = SlideTextObject;
+// Image posée sur une diapositive (KAN-127) : `image` est l'UUID d'une image
+// envoyée pour la messe (`MassSlideImage`), montrée entière dans son cadre,
+// centrée, comme dans le PPTX.
+export type SlideImageObject = {
+  id: string;
+  type: 'image';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  image: string;
+};
+
+// Les deux formes de l'éditeur (KAN-127).
+export type SlideShapeKind = 'rectangle' | 'ellipse';
+
+// Forme d'une diapositive (KAN-127) : remplie de sa couleur, sans contour.
+export type SlideShapeObject = {
+  id: string;
+  type: 'shape';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  shape: SlideShapeKind;
+  color: string;
+};
+
+// Objets d'une diapositive : zones de texte, images et formes (KAN-127).
+export type SlideObject = SlideTextObject | SlideImageObject | SlideShapeObject;
+
+// Image envoyée pour les diapositives d'une messe (KAN-127,
+// `MassSlideImageResource`) : taille affichée en pixels (orientation d'un JPEG
+// appliquée), poids en octets.
+export type MassSlideImage = {
+  uuid: string;
+  mime: 'image/png' | 'image/jpeg';
+  width: number;
+  height: number;
+  size: number;
+};
 
 export type MassSlide = {
   uuid: string;

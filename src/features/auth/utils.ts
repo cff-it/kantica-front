@@ -19,13 +19,6 @@ export function isInvalidCredentialsError(error: unknown): boolean {
   return isAxiosError(error) && error.response?.status === 401;
 }
 
-// 429 : limite d'appels du back atteinte (mot de passe oublié, KAN-85 : 5
-// demandes de lien et 10 essais de nouveau mot de passe par minute). Un nouvel
-// essai tout de suite échouerait de même : l'écran dit d'attendre.
-export function isTooManyRequestsError(error: unknown): boolean {
-  return isAxiosError(error) && error.response?.status === 429;
-}
-
 // Adresse posée dans l'état de la navigation (`location.state.mail`) entre la
 // connexion et le mot de passe oublié (KAN-85), pour ne pas la ressaisir.
 // Jamais dans l'adresse de la page : elle finirait dans l'historique.

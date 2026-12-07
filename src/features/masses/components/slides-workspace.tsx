@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useSlideEditor } from '../hooks/use-slide-editor';
+import { useSlideImageUpload } from '../hooks/use-slide-image-upload';
 import { getSlideTitle } from '../slides';
 import type { MassSlide } from '../types';
 import { SlideEditor } from './slide-editor';
@@ -25,7 +26,9 @@ type SlidesWorkspaceProps = {
 // retouches pas encore enregistrées, que les miniatures suivent. KAN-126 : les
 // miniatures se réordonnent par glisser-déposer, et sous la diapositive,
 // « Nouvelle diapositive », « Dupliquer » et « Supprimer ». Sans diapositive,
-// « Nouvelle diapositive » et « Modifier la messe ».
+// « Nouvelle diapositive » et « Modifier la messe ». KAN-127 : l'envoi d'une
+// image est tenu ici, au-dessus de l'éditeur : il se poursuit quand on choisit
+// une autre diapositive, et l'image arrive sur celle d'où elle est partie.
 export function SlidesWorkspace({
   massUuid,
   slides,
@@ -33,6 +36,7 @@ export function SlidesWorkspace({
   onSelect,
 }: SlidesWorkspaceProps) {
   const editor = useSlideEditor();
+  const imageUpload = useSlideImageUpload(massUuid);
   const index = slides.findIndex((slide) => slide.uuid === selectedUuid);
   const slide = slides[index];
   // Deux annonces identiques de suite ne seraient pas relues : `tick` les
@@ -130,6 +134,7 @@ export function SlidesWorkspace({
       ) : (
         <div className="grid grid-cols-[12rem_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[14rem_minmax(0,1fr)]">
           <SlideThumbnails
+            massUuid={massUuid}
             listRef={listRef}
             slides={slides}
             selectedUuid={selectedUuid}
@@ -142,7 +147,12 @@ export function SlidesWorkspace({
               aria-label={`Diapositive ${index + 1} sur ${slides.length}`}
               className="sticky top-6 space-y-4"
             >
-              <SlideEditor key={slide.uuid} slide={slide} />
+              <SlideEditor
+                key={slide.uuid}
+                slide={slide}
+                massUuid={massUuid}
+                imageUpload={imageUpload}
+              />
               <div
                 ref={actionsRef}
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"

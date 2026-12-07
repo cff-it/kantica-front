@@ -15,11 +15,14 @@ import {
 // enregistrer ? » laisse choisir. Fermer ou recharger l'onglet fait demander
 // confirmation par le navigateur (`useUnsavedChangesGuard`). KAN-126 : un
 // changement de la liste en route (ajout, déplacement, suppression) retient
-// aussi la sortie, le temps de sa réponse.
+// aussi la sortie, le temps de sa réponse. KAN-127 : une image en cours
+// d'envoi aussi, jusqu'à sa pose sur la diapositive.
 export function SlideSavesGuard() {
   const editor = useSlideEditor();
-  const { drafts, busy } = useSlideEditorSnapshot(editor);
-  const { blocker } = useUnsavedChangesGuard(drafts.size > 0 || busy);
+  const { drafts, busy, uploading } = useSlideEditorSnapshot(editor);
+  const { blocker } = useUnsavedChangesGuard(
+    drafts.size > 0 || busy || uploading,
+  );
   // Navigation dont l'enregistrement a échoué (clé de son adresse).
   const [failedLeave, setFailedLeave] = useState<string | null>(null);
 

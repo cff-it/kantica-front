@@ -4,11 +4,11 @@ import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
 import { FormField } from '@/components/common/form-field';
+import { isTooManyRequestsError } from '@/lib/api-errors';
 import { applyServerErrors } from '@/lib/form-errors';
 
 import { useForgotPassword } from '../hooks/use-forgot-password';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '../schemas';
-import { isTooManyRequestsError } from '../utils';
 
 const TOO_MANY_REQUESTS_MESSAGE =
   'Trop de demandes en peu de temps : réessayez dans une minute.';

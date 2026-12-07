@@ -7,7 +7,14 @@ import { SlideView } from './slide-view';
 // l'une sous l'autre, chacune avec son numéro et son repère. Les choix
 // qu'attend une diapositive retouchée se font sur grand écran : un rappel le dit
 // quand il y en a.
-export function SlidesList({ slides }: { slides: MassSlide[] }) {
+export function SlidesList({
+  massUuid,
+  slides,
+}: {
+  // Messe des diapositives : leurs images se lisent par elle (KAN-127).
+  massUuid: string;
+  slides: MassSlide[];
+}) {
   const waiting = slides.some((slide) => slide.status !== null);
 
   return (
@@ -24,6 +31,7 @@ export function SlidesList({ slides }: { slides: MassSlide[] }) {
             <figure>
               <SlideView
                 slide={slide}
+                massUuid={massUuid}
                 className="rounded-xl shadow-md shadow-slide/20"
               />
               <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
