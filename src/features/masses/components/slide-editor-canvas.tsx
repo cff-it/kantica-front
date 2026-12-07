@@ -2,6 +2,7 @@ import {
   Fragment,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -13,8 +14,9 @@ import {
 import { cn } from '@/lib/utils';
 
 import {
-  getTextBoxName,
+  getSlideObjectName,
   getTextOffsetAt,
+  SLIDE_OBJECT_NOUNS,
   SLIDE_TEXT_MAX_LENGTH,
 } from '../slide-editing';
 import {
@@ -38,12 +40,13 @@ import {
 } from '../slide-geometry';
 import {
   getSlideBoxStyle,
+  getSlideShapeStyle,
   getSlideTextStyle,
   SLIDE_TEXT_CLASS,
   toSlideLength,
 } from '../slides';
-import type { MassSlide, SlideTextObject } from '../types';
-import { SlideFrame } from './slide-view';
+import type { MassSlide, SlideObject, SlideTextObject } from '../types';
+import { SlideFrame, SlideImageContent } from './slide-view';
 
 // Place du curseur à l'ouverture du texte : un décalage dans le texte, la fin,
 // ou tout le texte choisi (nouvelle zone : la frappe remplace « Texte »).
@@ -53,11 +56,15 @@ export type TextStyleToggle = 'bold' | 'italic';
 
 type SlideEditorCanvasProps = {
   slide: MassSlide;
+  // Messe de la diapositive : ses images se lisent par elle (KAN-127).
+  massUuid: string;
   selectedId: string | null;
   editing: { id: string; caret: TextCaret } | null;
-  // Consignes pour un lecteur d'écran (`aria-describedby`) : celle des zones,
-  // celle de la poignée de redimensionnement.
-  hintId: string;
+  // Consignes pour un lecteur d'écran (`aria-describedby`) : celle des zones
+  // de texte, celle des images et des formes, celle de la poignée de
+  // redimensionnement.
+  textHintId: string;
+  objectHintId: string;
   resizeHintId: string;
   canvasRef: Ref<HTMLDivElement>;
   onSelect: (id: string | null) => void;
@@ -70,7 +77,7 @@ type SlideEditorCanvasProps = {
   // fait qu'une entrée de l'historique jusqu'à `onSeal`.
   onChangeRect: (id: string, rect: SlideRect, mergeKey?: string) => void;
   onSeal: () => void;
-  // Annonce pour un lecteur d'écran : place ou taille d'une zone changée aux
+  // Annonce pour un lecteur d'écran : place ou taille d'un objet changée aux
   // flèches ou par un geste, ou limite atteinte.
   onAnnounce: (text: string) => void;
 };
@@ -82,14 +89,28 @@ const GESTURE_THRESHOLD_PX = 4;
 const EDGE_ANNOUNCEMENT = 'Bord de la diapositive atteint.';
 const MIN_SIZE_ANNOUNCEMENT = 'Taille minimale atteinte.';
 
-// Place ou taille d'une zone après une flèche ou un geste, pour un lecteur
+// Sujet des annonces de place et de taille : « Zone à 90 pixels… », « Image
+// de 320 pixels sur 180. ».
+const PLACE_NOUNS: Record<SlideObject['type'], string> = {
+  text: 'Zone',
+  image: 'Image',
+  shape: 'Forme',
+};
+
+// Place ou taille d'un objet après une flèche ou un geste, pour un lecteur
 // d'écran.
-function getPlaceAnnouncement(rect: SlideRect): string {
-  return `Zone à ${rect.x} pixels de la gauche, ${rect.y} du haut.`;
+function getPlaceAnnouncement(
+  type: SlideObject['type'],
+  rect: SlideRect,
+): string {
+  return `${PLACE_NOUNS[type]} à ${rect.x} pixels de la gauche, ${rect.y} du haut.`;
 }
 
-function getSizeAnnouncement(rect: SlideRect): string {
-  return `Zone de ${rect.width} pixels sur ${rect.height}.`;
+function getSizeAnnouncement(
+  type: SlideObject['type'],
+  rect: SlideRect,
+): string {
+  return `${PLACE_NOUNS[type]} de ${rect.width} pixels sur ${rect.height}.`;
 }
 
 // Geste de la souris (ou du doigt) sur un objet : déplacement, ou
@@ -97,6 +118,7 @@ function getSizeAnnouncement(rect: SlideRect): string {
 type Gesture = {
   pointerId: number;
   id: string;
+  type: SlideObject['type'];
   handle: ResizeHandle | null;
   startX: number;
   startY: number;
@@ -215,19 +237,22 @@ function getGestureRect(
 }
 
 // Diapositive choisie dans l'éditeur (KAN-125), dessinée comme `SlideView`
-// (mêmes mesures, mêmes styles) : chaque zone de texte se choisit (clic,
-// Tab), puis s'ouvre (second clic au point touché, Entrée) pour modifier son
-// texte sur place. Un clic à côté des zones retire le choix. KAN-127 : une
-// zone se déplace en la tirant, ou aux flèches du clavier ; la zone choisie
-// a huit poignées pour la redimensionner. Pendant un geste, l'objet se cale
-// sur les bords et les milieux de la diapositive et des autres objets
-// (repères en pointillés ; Alt les retire), Échap l'annule ; il n'est
-// enregistré qu'au relâchement, en une entrée de l'historique.
+// (mêmes mesures, mêmes styles) : chaque objet se choisit (clic, Tab) ; une
+// zone de texte s'ouvre ensuite (second clic au point touché, Entrée) pour
+// modifier son texte sur place. Un clic à côté des objets retire le choix.
+// KAN-127 : un objet (zone de texte, image, forme) se déplace en le tirant,
+// ou aux flèches du clavier ; l'objet choisi a huit poignées pour le
+// redimensionner. Pendant un geste, l'objet se cale sur les bords et les
+// milieux de la diapositive et des autres objets (repères en pointillés ; Alt
+// les retire), Échap l'annule ; il n'est enregistré qu'au relâchement, en une
+// entrée de l'historique.
 export function SlideEditorCanvas({
   slide,
+  massUuid,
   selectedId,
   editing,
-  hintId,
+  textHintId,
+  objectHintId,
   resizeHintId,
   canvasRef,
   onSelect,
@@ -283,6 +308,7 @@ export function SlideEditorCanvas({
     gestureRef.current = {
       pointerId: event.pointerId,
       id: object.id,
+      type: object.type,
       handle:
         (handleElement?.dataset.resizeHandle as ResizeHandle | undefined) ??
         null,
@@ -346,8 +372,8 @@ export function SlideEditorCanvas({
         onChangeRect(gesture.id, gesture.current);
         onAnnounce(
           gesture.handle
-            ? getSizeAnnouncement(gesture.current)
-            : getPlaceAnnouncement(gesture.current),
+            ? getSizeAnnouncement(gesture.type, gesture.current)
+            : getPlaceAnnouncement(gesture.type, gesture.current),
         );
       }
     },
@@ -394,10 +420,10 @@ export function SlideEditorCanvas({
     };
   }, [pointerId]);
 
-  // Flèches sur la zone choisie : une suite d'appuis (touche tenue) ne fait
+  // Flèches sur l'objet choisi : une suite d'appuis (touche tenue) ne fait
   // qu'une entrée de l'historique, close au relâchement de la touche. Chaque
   // appui annonce la nouvelle place, ou le bord atteint (revue de la PR).
-  const nudge = (object: SlideTextObject, dx: number, dy: number) => {
+  const nudge = (object: SlideObject, dx: number, dy: number) => {
     if (gestureRef.current?.started) {
       return;
     }
@@ -411,12 +437,12 @@ export function SlideEditorCanvas({
     }
 
     onChangeRect(object.id, rect, `move:${object.id}`);
-    onAnnounce(getPlaceAnnouncement(rect));
+    onAnnounce(getPlaceAnnouncement(object.type, rect));
   };
 
   // Flèches sur la poignée du coin bas droit : largeur et hauteur, annoncées
   // comme la place.
-  const resizeBy = (object: SlideTextObject, dx: number, dy: number) => {
+  const resizeBy = (object: SlideObject, dx: number, dy: number) => {
     if (gestureRef.current?.started) {
       return;
     }
@@ -430,7 +456,7 @@ export function SlideEditorCanvas({
     }
 
     onChangeRect(object.id, rect, `resize:${object.id}`);
-    onAnnounce(getSizeAnnouncement(rect));
+    onAnnounce(getSizeAnnouncement(object.type, rect));
   };
 
   const gestureCursor = preview
@@ -460,7 +486,7 @@ export function SlideEditorCanvas({
       )}
     >
       {slide.objects.map((object, index) => {
-        if (editing?.id === object.id) {
+        if (object.type === 'text' && editing?.id === object.id) {
           return (
             <SlideTextField
               key={object.id}
@@ -479,11 +505,12 @@ export function SlideEditorCanvas({
 
         return (
           <Fragment key={object.id}>
-            <SlideTextBox
+            <SlideObjectBox
               object={shown}
+              massUuid={massUuid}
               position={index + 1}
               selected={selected}
-              hintId={hintId}
+              hintId={object.type === 'text' ? textHintId : objectHintId}
               onSelect={() => onSelect(object.id)}
               onDeselect={() => onSelect(null)}
               onEdit={(caret) => onStartEditing(object.id, caret)}
@@ -508,8 +535,9 @@ export function SlideEditorCanvas({
   );
 }
 
-type SlideTextBoxProps = {
-  object: SlideTextObject;
+type SlideObjectBoxProps = {
+  object: SlideObject;
+  massUuid: string;
   position: number;
   selected: boolean;
   hintId: string;
@@ -522,13 +550,28 @@ type SlideTextBoxProps = {
   onSeal: () => void;
 };
 
-// Zone de texte dessinée, qu'on choisit : un premier clic (ou le focus du
-// clavier) la choisit, un clic sur la zone déjà choisie ouvre son texte au
-// point touché ; tirée, elle se déplace (geste suivi par le canevas). Au
-// clavier : Entrée ou F2 ouvre le texte, les flèches la déplacent, Suppr ou
-// Retour arrière la retire, Échap retire le choix.
-function SlideTextBox({
+// Style propre à un type d'objet, en plus de sa place : texte, remplissage
+// d'une forme ; une image remplit son cadre (`SlideImageContent`).
+function getObjectStyle(object: SlideObject) {
+  switch (object.type) {
+    case 'text':
+      return getSlideTextStyle(object);
+    case 'shape':
+      return getSlideShapeStyle(object);
+    case 'image':
+      return undefined;
+  }
+}
+
+// Objet dessiné, qu'on choisit : un premier clic (ou le focus du clavier) le
+// choisit ; tiré, il se déplace (geste suivi par le canevas). Au clavier : les
+// flèches le déplacent, Suppr ou Retour arrière le retire, Échap retire le
+// choix. Une zone de texte s'ouvre en plus par un clic quand elle est déjà
+// choisie (au point touché), par Entrée ou F2 ; Ctrl ou ⌘ + B et I y mettent
+// le gras et l'italique.
+function SlideObjectBox({
   object,
+  massUuid,
   position,
   selected,
   hintId,
@@ -539,19 +582,25 @@ function SlideTextBox({
   onToggle,
   onNudge,
   onSeal,
-}: SlideTextBoxProps) {
-  // Choisie avant ce clic ? Le focus pris à l'appui la choisit déjà : sans ce
+}: SlideObjectBoxProps) {
+  // Choisi avant ce clic ? Le focus pris à l'appui le choisit déjà : sans ce
   // relevé, le premier clic ouvrirait le texte.
   const selectedOnPress = useRef(false);
+  const isText = object.type === 'text';
+  // Image introuvable : son texte, sous le nom de l'objet, n'est lu que cité
+  // dans la description (un identifiant absent de la page est ignoré).
+  const missingTextId = useId();
 
   return (
     <div
       role="button"
       tabIndex={0}
       data-object-id={object.id}
-      aria-label={`Zone de texte ${position} : ${getTextBoxName(object)}`}
+      aria-label={getSlideObjectName(object, position)}
       aria-current={selected || undefined}
-      aria-describedby={hintId}
+      aria-describedby={
+        object.type === 'image' ? `${missingTextId} ${hintId}` : hintId
+      }
       onPointerDown={() => {
         selectedOnPress.current = selected;
       }}
@@ -562,13 +611,18 @@ function SlideTextBox({
           return;
         }
 
-        onEdit(
-          getTextOffsetAt(event.currentTarget, event.clientX, event.clientY) ??
-            'end',
-        );
+        if (isText) {
+          onEdit(
+            getTextOffsetAt(
+              event.currentTarget,
+              event.clientX,
+              event.clientY,
+            ) ?? 'end',
+          );
+        }
       }}
       onKeyDown={(event) => {
-        const style = getStyleShortcut(event);
+        const style = isText ? getStyleShortcut(event) : null;
         const delta = getArrowDelta(event);
 
         if (style) {
@@ -577,7 +631,7 @@ function SlideTextBox({
         } else if (delta) {
           event.preventDefault();
           onNudge(...delta);
-        } else if (event.key === 'Enter' || event.key === 'F2') {
+        } else if (isText && (event.key === 'Enter' || event.key === 'F2')) {
           event.preventDefault();
           onEdit('end');
         } else if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -595,29 +649,40 @@ function SlideTextBox({
       }}
       className={cn(
         'absolute touch-none outline-offset-2',
-        SLIDE_TEXT_CLASS,
+        isText && SLIDE_TEXT_CLASS,
         selected
-          ? 'cursor-text outline-2 outline-slide-label'
+          ? [
+              'outline-2 outline-slide-label',
+              isText ? 'cursor-text' : 'cursor-move',
+            ]
           : 'cursor-move hover:outline-1 hover:outline-slide-foreground/60 hover:outline-dashed',
       )}
-      style={{ ...getSlideBoxStyle(object), ...getSlideTextStyle(object) }}
+      style={{ ...getSlideBoxStyle(object), ...getObjectStyle(object) }}
     >
-      {object.text}
+      {object.type === 'text' ? (
+        object.text
+      ) : object.type === 'image' ? (
+        <SlideImageContent
+          massUuid={massUuid}
+          imageUuid={object.image}
+          missingTextId={missingTextId}
+        />
+      ) : null}
     </div>
   );
 }
 
 type SlideObjectHandlesProps = {
-  object: SlideTextObject;
+  object: SlideObject;
   resizeHintId: string;
   onResize: (dx: number, dy: number) => void;
   onSeal: () => void;
 };
 
-// Poignées de la zone choisie, aux quatre coins et au milieu des côtés, à
+// Poignées de l'objet choisi, aux quatre coins et au milieu des côtés, à
 // tirer à la souris. Celle du coin bas droit se prend aussi au clavier (Tab
-// depuis la zone) : les flèches changent la largeur et la hauteur, Échap
-// rend le focus à la zone. Au-dessus de tous les objets ; au bord de la
+// depuis l'objet) : les flèches changent la largeur et la hauteur, Échap
+// rend le focus à l'objet. Au-dessus de tous les objets ; au bord de la
 // diapositive, la moitié d'une poignée est coupée.
 function SlideObjectHandles({
   object,
@@ -642,7 +707,7 @@ function SlideObjectHandles({
             key={handle}
             role="button"
             tabIndex={0}
-            aria-label="Redimensionner la zone de texte"
+            aria-label={`Redimensionner ${SLIDE_OBJECT_NOUNS[object.type].the}`}
             aria-describedby={resizeHintId}
             data-resize-handle={handle}
             data-handle-for={object.id}

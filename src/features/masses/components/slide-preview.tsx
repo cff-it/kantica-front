@@ -2,6 +2,8 @@ import type { MassSlide } from '../types';
 import { SlideView } from './slide-view';
 
 type SlidePreviewProps = {
+  // Messe de la diapositive : ses images se lisent par elle (KAN-127).
+  massUuid: string;
   // `undefined` : la messe n'a aucune diapositive.
   slide: MassSlide | undefined;
   loading?: boolean;
@@ -16,6 +18,7 @@ type SlidePreviewProps = {
 // elles n'ont pu être lues, un cadre de même format le dit ; sans diapositive
 // (messe sans rien à projeter), un cadre l'annonce.
 export function SlidePreview({
+  massUuid,
   slide,
   loading = false,
   failed = false,
@@ -27,6 +30,7 @@ export function SlidePreview({
       {slide ? (
         <SlideView
           slide={slide}
+          massUuid={massUuid}
           className="rounded-2xl shadow-lg shadow-slide/25"
         />
       ) : (

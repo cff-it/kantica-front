@@ -69,7 +69,7 @@ src/
 │   │                         # diapositives enregistrées (KAN-124, écran chargé à part par `lazy.ts`) ; « Projeter » et
 │   │                         # « Télécharger le PPTX » (KAN-128) ; éditeur de texte des diapositives (KAN-125) ;
 │   │                         # ordre, ajout et suppression des diapositives (KAN-126) ; objets des diapositives :
-│   │                         # déplacer, redimensionner, repères, ordre (KAN-127)
+│   │                         # déplacer, redimensionner, repères, ordre, images et formes (KAN-127)
 │   ├── events/               # « Répétitions et événements » (KAN-117, KAN-118) : liste (« À venir », « Passés »,
 │   │                         # « À saisir »), fiche, création, modification, annulation, suppression ; « Réglages des
 │   │                         # événements » (types, lieux) ; `EventTypeLabel` exporté (historique de présence) ;
@@ -108,7 +108,8 @@ src/
 ├── lib/
 │   ├── api-client.ts         # Instance Axios unique (jeton Bearer, intercepteur 401)
 │   ├── api-errors.ts         # isNotFoundError(), isForbiddenError() : 404 et 403 de l'API (membres, répertoire) ;
-│   │                         # isPayloadTooLargeError() : 413 d'un nginx (partitions, KAN-100)
+│   │                         # isPayloadTooLargeError() : 413 d'un nginx (partitions, KAN-100) ;
+│   │                         # isTooManyRequestsError() : 429 (mot de passe oublié, KAN-85 ; images, KAN-127)
 │   ├── auth-token.ts         # Jeton Bearer : lecture, écriture, effacement (localStorage)
 │   ├── download-file.ts      # downloadBlob() et nom de fichier de Content-Disposition (exports, PPTX) ;
 │   │                         # readBlobErrorBody() : corps JSON d'une erreur lue en Blob (422 du PPTX)
@@ -1661,7 +1662,8 @@ sombre), sur le modèle de la connexion et de l'écran d'attente. Seul le lien �
 - **Code** : `paths.forgotPassword` et `paths.resetPassword` ; `forgotPasswordSchema` (adresse nettoyée comme à la
   connexion) et `resetPasswordSchema`, qui partage avec `registerSchema` les champs du mot de passe (`newPasswordFields`)
   et le contrôle de la confirmation ; API `forgot-password.ts` et `reset-password.ts` ; hooks `useForgotPassword` et
-  `useResetPassword` (`networkMode: 'always'`) ; `isTooManyRequestsError` et `readStateMail` (`features/auth/utils.ts`) ;
+  `useResetPassword` (`networkMode: 'always'`) ; `readStateMail` (`features/auth/utils.ts`) et `isTooManyRequestsError`
+  (`features/auth/utils.ts`, puis `lib/api-errors.ts` depuis KAN-127) ;
   composants `ForgotPasswordForm`, `ResetPasswordForm`, `PasswordHint` (indicateur « Au moins 8 caractères », sorti de
   l'inscription), `AuthBackLink` (flèche de retour, mobile seulement) et `AuthMessage` (pastille, titre qui prend le focus,
   texte, actions ; mise en page de l'écran d'attente).
@@ -2944,9 +2946,9 @@ canevas ni nouvelle dépendance ; sous `lg`, consultation seule. Aucune maquette
     (`getSlidesScope`, `applySlides`, sortie de `use-mass-slide-actions.ts`) ; API `updateMassSlide` ; clé
     `massKeys.slideSaves(uuid)` ;
   - composants `SlideEditor` (diapositive choisie, `key` par diapositive), `SlideEditorCanvas` (zones et champ de frappe),
-    `SlideTextToolbar`, `SlideSaveControls` (en-tête), `SlideSavesGuard` (sortie de l'écran) ; `SlideFrame` (fond, logo,
-    échelle) sort de `SlideView`, qui devient `memo` ; `getSlideBoxStyle`, `getSlideTextStyle`, `SLIDE_TEXT_CLASS` et
-    `SLIDE_FONTS` (`slides.ts`) servent au dessin comme au champ de frappe.
+    `SlideTextToolbar` (`SlideToolbar` depuis KAN-127), `SlideSaveControls` (en-tête), `SlideSavesGuard` (sortie de
+    l'écran) ; `SlideFrame` (fond, logo, échelle) sort de `SlideView`, qui devient `memo` ; `getSlideBoxStyle`,
+    `getSlideTextStyle`, `SLIDE_TEXT_CLASS` et `SLIDE_FONTS` (`slides.ts`) servent au dessin comme au champ de frappe.
 - **Zones de texte** : un clic (ou le focus du clavier, Tab) choisit une zone (contour doré) ; un second clic ouvre son texte
   au point touché, Entrée ou F2 à la fin. Le texte se modifie dans un champ posé à la place de la zone, au même style, qui
   grandit et rétrécit avec ses lignes (une copie invisible du texte lui donne sa hauteur) ; Entrée passe à la ligne. Échap
@@ -3121,10 +3123,11 @@ suit l'ordre enregistré. Aucune maquette : fait d'après le besoin.
 
 Décisions du cadrage du lot 9 (5 décembre 2026) : KAN-127 se fait en deux temps. Premier temps, décrit ici : déplacer et
 redimensionner les objets, à la souris comme au clavier, repères d'alignement, ordre des objets (« Premier plan »,
-« Arrière-plan », « Avancer », « Reculer » : on ne dit pas « calques »), suppression. Second temps, à venir : images (PNG ou
-JPEG, 10 Mo, progression de l'envoi) et formes (rectangle, ellipse, couleur). Aucune maquette : fait d'après le besoin, sur
-le modèle de PowerPoint et de Google Slides. Front seul : le back de KAN-125 accepte déjà toute place et toute taille qui
-tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoyée.
+« Arrière-plan », « Avancer », « Reculer » : on ne dit pas « calques »), suppression. Second temps : images (PNG ou JPEG,
+10 Mo, progression de l'envoi) et formes (rectangle, ellipse, couleur), voir « Images et formes » plus bas. Aucune
+maquette : fait d'après le besoin, sur le modèle de PowerPoint et de Google Slides. Premier temps en front seul : le back de
+KAN-125 accepte déjà toute place et toute taille qui tiennent dans la diapositive, et l'ordre des objets est celui de la
+liste envoyée.
 
 - **Code** :
   - `slide-geometry.ts` (fonctions pures) : mesures de la diapositive (`SLIDE_WIDTH`, `SLIDE_HEIGHT`), `moveRect` et
@@ -3135,7 +3138,8 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
   - `NEW_TEXT_STYLE` (`slide-editing.ts`) : style d'une nouvelle zone, repris par les outils invisibles de la barre ;
   - `SlideEditorCanvas` suit les gestes (pointeur écouté sur toute la page, `useEffectEvent`) et dessine les poignées
     (`SlideObjectHandles`) et les repères (`SlideGuideLines`) ; `SlideEditor` enregistre la place (`changeRect`) et l'ordre
-    (`restack`) par l'éditeur de l'écran ; `SlideTextToolbar` reçoit le groupe « Ordre des objets ».
+    (`restack`) par l'éditeur de l'écran ; `SlideTextToolbar` (`SlideToolbar` depuis le second temps) reçoit le groupe
+    « Ordre des objets ».
 - **À la souris** :
   - tirer une zone la déplace. Au-delà de 4 px, c'est un geste ; en deçà, un clic, qui choisit la zone puis ouvre son texte
     comme avant. Le clic qui suit un geste n'ouvre pas le texte. Une zone non choisie montre le curseur de déplacement, et
@@ -3173,8 +3177,8 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
     petites zones ; l'éditeur n'existe que dès `lg` (souris ou pavé tactile) ;
   - au bord de la diapositive, la moitié d'une poignée est coupée (`overflow-hidden` du cadre) ; sa moitié intérieure se prend
     toujours ;
-  - pendant un geste, chaque mouvement du pointeur redessine le canevas et toutes ses zones (`SlideTextBox` n'est pas
-    mémoïsé). Mesuré à la revue de la PR (build de développement, 1440 px, 80 mouvements simulés, trois séries ; temps de
+  - pendant un geste, chaque mouvement du pointeur redessine le canevas et toutes ses zones (`SlideTextBox`, devenu
+    `SlideObjectBox` au second temps, n'est pas mémoïsé). Mesuré à la revue de la PR (build de développement, 1440 px, 80 mouvements simulés, trois séries ; temps de
     l'événement au rendu et à la mise en page) : avec 50 zones, le plafond du back, 1,7 à 2,4 ms par mouvement en médiane
     (2,3 à 3,5 ms au 90e centile une fois la page chauffée, 8 ms à la première série) ; avec 3 zones, 1,2 à 1,3 ms. Une image
     dure 16,7 ms à 60 Hz, et Chrome ne délivre qu'un `pointermove` par image : ni `memo` ni regroupement par
@@ -3213,6 +3217,117 @@ tiennent dans la diapositive, et l'ordre des objets est celui de la liste envoy�
   **Non vérifié** : un glisser lent à la souris réelle, panneau affiché (les gestes en plusieurs temps sont simulés ; le
   glisser réel s'est fait d'un seul mouvement), le toucher (tablette), Safari, un lecteur d'écran réel, la préprod (après la
   fusion).
+
+### Images et formes (KAN-127, second temps)
+
+- **Back** (section « Images et formes des diapositives (KAN-127, lot 9) » de `kantica-back/CLAUDE.md`) :
+  - `POST /api/masses/{uuid}/slide-images` (multipart `file`) : PNG ou JPEG reconnu sur son contenu, 10 Mo et 8000 px de
+    côté au plus, 100 images par messe, 30 envois par minute (429) ; 201 `{ uuid, mime, width, height, size }`, taille
+    affichée (orientation d'un JPEG appliquée) ;
+  - `GET …/slide-images/{image}` : le fichier, `Cache-Control: immutable` (le contenu d'un UUID ne change jamais) ; 404
+    pour une image d'une autre messe, retirée, ou dont le fichier a disparu ;
+  - objets `image` (`{ id, type, x, y, width, height, image }`) et `shape` (`{ id, type, x, y, width, height, shape:
+    'rectangle' | 'ellipse', color: '#rrggbb' }`) dans `PUT …/slides/{slide}` ; une image citée qui n'existe plus donne une
+    422 sur `objects.{n}.image` (« Cette image n'est plus disponible : retirez-la de la diapositive. ») ;
+  - une image que plus aucune diapositive ne cite (corbeille comprise), envoyée depuis plus de 24 heures (10 minutes avant la
+    revue de la PR du back : une image dont l'enregistrement attend le retour du réseau ne doit pas partir quand un autre
+    membre ouvre l'écran), est supprimée à la lecture suivante des diapositives (prochaine ouverture de l'écran), et toutes
+    partent avec la messe : d'ici là, « Annuler » peut remettre sur sa diapositive une image qu'on vient d'en retirer. Un
+    éditeur resté ouvert plus d'un jour sans avoir enregistré une image envoyée (onglet en veille, réseau coupé) peut
+    recevoir ensuite cette 422 si l'écran a été ouvert entre-temps : « Non enregistré » et le message du back ; l'image est
+    à retirer puis à renvoyer. Le PPTX dessine images (entières et
+    centrées dans leur cadre) et formes (pleines, sans contour).
+- **Code** :
+  - types `SlideImageObject`, `SlideShapeObject`, `SlideShapeKind`, `MassSlideImage` ; `SlideObject` devient leur union
+    avec `SlideTextObject` ;
+  - API `mass-slide-images.ts` (`uploadMassSlideImage`, avec la progression de l'envoi ; `getMassSlideImage`, en `Blob`) ;
+  - `use-slide-image.ts` : `useSlideImageUrl` garde chaque fichier dans le cache en adresse `blob:` (clé
+    `massKeys.slideImage(uuid, imageUuid)`, hors de `massKeys.all`, `staleTime: Infinity`), partagée par la diapositive, les
+    miniatures et la projection ; l'adresse est rendue (`revokeObjectURL`) quand sa requête quitte le cache.
+    `primeSlideImage` y pose le fichier qu'on vient d'envoyer : il s'affiche sans être téléchargé. Une adresse en cache
+    n'est jamais remplacée (revue de la PR) : une requête relancée (tout le cache invalidé par les catégories de chants, par
+    exemple) la garde sans relire le fichier, et `primeSlideImage` ne fait rien pour une image déjà en cache ; sinon
+    l'adresse rendue pouvait être celle d'une image encore affichée ;
+  - `use-slide-image-upload.ts` : `useSlideImageUpload`, tenu par `SlidesWorkspace` au-dessus de l'éditeur ;
+  - `slide-editing.ts` : `SlideObjectChanges`, `SLIDE_IMAGE_TYPES`, `SLIDE_IMAGE_MAX_BYTES`, `getSlideImageRefusal`,
+    `createImageObject`, `createShapeObject`, `NEW_SHAPE_COLOR`, `getSlideObjectName`, `SLIDE_OBJECT_NOUNS` ;
+    `updateSlideObject` rend la même liste quand rien ne change (alignement ou forme déjà choisis), sans entrée de
+    l'historique ;
+  - `slides.ts` : `getSlideShapeStyle` (ellipse : `border-radius: 50%`) ; `getSlideTitle` ne lit que les zones de texte ;
+  - `SlideView` dessine images et formes et reçoit `massUuid` (miniatures, projection, liste mobile, aperçu du
+    programme) ; `SlideImageContent`, exporté de `slide-view.tsx`, sert aussi à l'éditeur ;
+  - `SlideTextToolbar` devient `SlideToolbar` (`slide-toolbar.tsx`), `SlideTextBox` devient `SlideObjectBox` ;
+  - `SlideEditorStore.track` : l'envoi d'une image compte comme un enregistrement (« Enregistrement… » dans l'en-tête ;
+    `flush` l'attend, donc la sortie de l'écran et « Télécharger le PPTX ») ; `uploading` dans l'instantané, lu par
+    `SlideSavesGuard` ;
+  - `isTooManyRequestsError` passe de `features/auth/utils.ts` à `lib/api-errors.ts`.
+- **Ajouter une image** (« Image ») : choix d'un fichier de l'appareil (PNG ou JPEG). Refus sans envoi, en notification :
+  « L'image doit être un PNG ou un JPEG. », « L'image ne peut pas dépasser 10 Mo. ». Une image à la fois :
+  - pendant l'envoi, l'icône d'« Image » tourne (sauf mouvement réduit) et le bouton attend (`aria-disabled`, bulle « Une
+    image est en cours d'envoi ») ; « Envoi de l'image : 40 % » et sa barre (`role="progressbar"`) sont posés sur le bas
+    de la diapositive qui la recevra, sans rien décaler, et laissent passer clics et gestes ; annonce « Envoi de
+    l'image… » ;
+  - l'envoi continue si l'on choisit une autre diapositive : l'image arrive sur celle d'où elle est partie ;
+  - l'image est posée au centre, à sa taille en pixels, réduite pour tenir dans la moitié de la diapositive en largeur et
+    en hauteur ; son cadre a ses proportions. Elle est choisie (sauf pendant la frappe d'un texte, qu'elle n'interrompt
+    pas) et prend le focus s'il était dans l'éditeur ou perdu ; annonce « Image ajoutée. » ;
+  - échecs, une notification à la fois : 422 du back (son message : un faux PNG, une image trop grande, la 101e image),
+    413 d'un nginx (« L'image est trop lourde pour être envoyée : 10 Mo au plus. »), 403, 404, 429 (« Trop d'images
+    envoyées en une minute : réessayez dans un instant. »), sinon « Impossible d'envoyer l'image. Réessayez. » ;
+    diapositive supprimée ou remplie pendant l'envoi : « Image non ajoutée : … » (le back retire plus tard le fichier).
+- **Image dessinée** : entière dans son cadre et centrée (`object-contain`), comme dans le PPTX ; le navigateur applique
+  l'orientation d'un JPEG. Rien pendant sa lecture ; une image introuvable (404) laisse un cadre en pointillés et une icône
+  (« Image introuvable »). Dans l'éditeur, son objet a pour description « Image introuvable » (le nom « Image 3 » cachait ce
+  texte aux lecteurs d'écran, revue de la PR) ; la copie des miniatures leur reste masquée, comme toute la miniature. Elle
+  se choisit, se déplace, se redimensionne (son cadre change, elle y garde ses proportions), change d'ordre et se supprime
+  comme une zone de texte, sans texte à ouvrir. Phrase de la barre : « Tirez l'image pour la déplacer, ou ses poignées pour
+  changer son cadre : elle y garde ses proportions. ».
+- **Formes** (« Forme ») : un rectangle de 320 × 180 au centre, de l'or des surtitres (`#e7c766`, une donnée comme la
+  couleur d'un texte), choisi et focalisé ; annonce « Forme ajoutée. ». Outils de la forme choisie : « Type de forme »
+  (« Rectangle », « Ellipse », `aria-pressed`) et « Couleur de la forme » (carré de sa couleur sur le fond des
+  diapositives, choix de couleur du navigateur ; un choix ne fait qu'une entrée de l'historique).
+- **Noms, consignes et annonces** : « Image 3 », « Forme 4 : ellipse » (rang dans l'ordre des objets, qui change avec
+  lui) ; « Supprimer l'image », « Redimensionner la forme » ; consigne « Flèches : déplacer l'objet, d'un pixel avec Maj.
+  Suppr : le supprimer. Échap : le désélectionner. » ; annonces « Image supprimée. », « Forme passée au premier plan. »,
+  « Image à 490 pixels de la gauche, 271 du haut. », « Forme de 320 pixels sur 180. » (les trois noms sont féminins).
+- **Barre d'outils** : en haut « Texte », « Image », « Forme », puis la corbeille et l'ordre de l'objet choisi ; en bas, à
+  hauteur fixe, les outils de l'objet choisi (style du texte, type et couleur de la forme, phrase de l'image) ou « Choisissez
+  un objet de la diapositive pour le modifier. ». Les libellés des trois ajouts ne s'affichent que si la barre a 36 rem
+  (requête de conteneur, `@container` et `@xl:`) : à 1024 px, icônes seules (nom au survol et pour les lecteurs d'écran),
+  sans quoi la ligne du haut passait sur deux lignes et la barre faisait 218 px. Hauteur mesurée : 114 px à 1440 et
+  1280 px, 166 px à 1024 px, la même sans choix et avec une zone de texte, une image ou une forme choisie.
+- **Quitter l'écran pendant un envoi** : la navigation attend que l'image soit posée et enregistrée, puis reprend seule ;
+  même attente avant le PPTX.
+- **Vérifié contre le vrai back** (branches `feature/kan-127-images-formes`, base de dev du lot 9, compte membre par jeton
+  de test, messe de test ; fichiers fabriqués dans la page et posés dans le champ par un script) :
+  - 1440 px en sombre :
+    - envoi d'un PNG 16:9 puis d'un JPEG en portrait : progression 0, 25, 50 et 75 % (envoi retardé dans la page),
+      « Enregistrement… », icône qui tourne ; images posées au centre à leur taille (640 × 360 et 270 × 360), choisies,
+      focus et annonce ; rechargées depuis le back après un rechargement de la page ;
+    - forme ajoutée, passée en ellipse, couleur changée (deux valeurs, une entrée de l'historique), trois « Annuler » puis
+      trois « Rétablir » ; flèches, Maj, Suppr (« Forme supprimée. ») et ⌘ + Z ;
+    - « Mettre au premier plan » d'une image (annonce, focus rendu à l'image) ; poignée au clavier (« Image de 640 pixels
+      sur 460. », image entière et centrée dans son cadre) ;
+    - refus d'un GIF et d'un fichier de plus de 10 Mo, sans requête ; faux PNG : 422 du back et son message ;
+    - image introuvable (fichier retiré côté back) : cadre en pointillés sur la diapositive et la miniature ; image retirée
+      en base, puis la diapositive changée : « Non enregistré » et le message du back, puis l'image supprimée :
+      « Enregistré » ;
+    - sortie de l'écran pendant un envoi : attente, puis page de la messe, image enregistrée ;
+    - projection et aperçu du programme avec les images ; PPTX lu par l'API (les trois images, l'ellipse de sa couleur) ;
+  - 1024 px en clair (thème changé dans la page) : barre à icônes seules, outils de la forme ; 1024, 1280 et 1440 px :
+    hauteur de la barre constante dans les cinq états ;
+  - 390 px en sombre : liste des diapositives avec les images ;
+  - après la revue de la PR, 1440 px en sombre : tout le cache invalidé depuis la page (requêtes des images relancées,
+    aucun fichier relu, mêmes adresses, images toujours affichées) ; image mise en erreur dans la page (cadre en pointillés,
+    description « Image introuvable » de l'objet, copie de la miniature masquée), puis relue ; envoi réel (image posée sans
+    être relue, choisie, focus, « Image ajoutée. »), puis supprimée et enregistrée ;
+  - `npm run lint`, `npm run build`.
+
+  **Non vérifié** : un vrai choix de fichier dans la fenêtre du système, un envoi lent réel (progression simulée dans la
+  page), un JPEG tourné par son EXIF à l'écran (vérifié côté back), le coût du rendu pendant un geste avec des images (non
+  mesuré), Safari, le toucher, un lecteur d'écran réel, la préprod (après la fusion). Le panneau du navigateur intégré
+  était masqué pendant une partie des essais : ce qui suit un geste a été relu dans la page (attributs, styles, région
+  `aria-live`) plutôt qu'à l'écran.
 
 ## Composition d'une messe
 

@@ -53,6 +53,9 @@ export type SlideEditorSnapshot = {
   // Un changement de la liste est en route : « Annuler » et « Rétablir »
   // attendent sa réponse.
   busy: boolean;
+  // Une image est en cours d'envoi (KAN-127) : quitter l'écran attend qu'elle
+  // soit posée sur sa diapositive.
+  uploading: boolean;
 };
 
 type ContentEntry = {
@@ -184,6 +187,8 @@ export class SlideEditorStore {
   #inFlight = 0;
   // Changements de la liste en route (KAN-126), et leur effet affiché.
   #changing = 0;
+  // Images en cours d'envoi (KAN-127), jusqu'à leur pose sur la diapositive.
+  #uploads = 0;
   #layout: SlideLayoutChange[] = [];
   #hasSaved = false;
   #past: HistoryEntry[] = [];
@@ -199,6 +204,7 @@ export class SlideEditorStore {
     canUndo: false,
     canRedo: false,
     busy: false,
+    uploading: false,
   };
 
   constructor(options: SlideEditorOptions) {
@@ -387,9 +393,24 @@ export class SlideEditorStore {
     this.#sendQueued();
   };
 
+  // Envoi d'une image et pose de son objet sur la diapositive (KAN-127) :
+  // l'en-tête dit « Enregistrement… », et `flush` attend la fin de `task`
+  // (l'objet posé, son enregistrement part comme toute retouche).
+  track = async <T>(task: () => Promise<T>): Promise<T> => {
+    this.#uploads += 1;
+    this.#emit();
+
+    try {
+      return await task();
+    } finally {
+      this.#uploads -= 1;
+      this.#emit();
+    }
+  };
+
   // Envoie tout de suite ce qui attend et attend la fin des envois, changements
-  // de la liste compris : avant de télécharger le PPTX ou de quitter l'écran.
-  // Rejetée si l'enregistrement d'une retouche échoue.
+  // de la liste et images comprises : avant de télécharger le PPTX ou de
+  // quitter l'écran. Rejetée si l'enregistrement d'une retouche échoue.
   flush = (): Promise<void> => {
     this.retry();
 
@@ -398,7 +419,8 @@ export class SlideEditorStore {
         if (
           this.#queued.size > 0 ||
           this.#inFlight > 0 ||
-          this.#changing > 0
+          this.#changing > 0 ||
+          this.#uploads > 0
         ) {
           return;
         }
@@ -803,7 +825,10 @@ export class SlideEditorStore {
 
   #emit() {
     const status: SlideSaveStatus =
-      this.#queued.size > 0 || this.#inFlight > 0 || this.#changing > 0
+      this.#queued.size > 0 ||
+      this.#inFlight > 0 ||
+      this.#changing > 0 ||
+      this.#uploads > 0
         ? 'saving'
         : this.#failed.size > 0
           ? 'failed'
@@ -820,6 +845,7 @@ export class SlideEditorStore {
       canUndo: this.#past.length > 0,
       canRedo: this.#future.length > 0,
       busy: this.#changing > 0,
+      uploading: this.#uploads > 0,
     };
     this.#draftsChanged = false;
 

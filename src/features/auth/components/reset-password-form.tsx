@@ -4,11 +4,11 @@ import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/common/action-button';
 import { PasswordField } from '@/components/common/password-field';
+import { isTooManyRequestsError } from '@/lib/api-errors';
 import { applyShownServerErrors } from '@/lib/form-errors';
 
 import { useResetPassword } from '../hooks/use-reset-password';
 import { resetPasswordSchema, type ResetPasswordInput } from '../schemas';
-import { isTooManyRequestsError } from '../utils';
 import { PasswordHint } from './password-hint';
 
 const TOO_MANY_ATTEMPTS_MESSAGE =

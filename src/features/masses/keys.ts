@@ -32,6 +32,12 @@ export const massKeys = {
   // suppression, retour), même file d'envoi.
   slideChanges: (uuid: string) =>
     [...massKeys.all, 'slide-changes', uuid] as const,
+  // Fichier d'une image des diapositives (KAN-127), gardé en adresse `blob:`.
+  // Hors de `massKeys.all` : le contenu d'une image ne change jamais, et
+  // l'invalidation de toutes les messes (statut du programme) le ferait
+  // télécharger de nouveau.
+  slideImage: (uuid: string, imageUuid: string) =>
+    ['mass-slide-images', uuid, imageUuid] as const,
   // Programme lu sans connexion (KAN-11), par l'UUID de la messe (KAN-105).
   publicProgram: (uuid: string) => [...massKeys.all, 'public', uuid] as const,
   publicLyrics: (uuid: string, partId: number) =>
