@@ -12,7 +12,8 @@ import { massKeys } from '../keys';
 // d'une même image partagent (diapositive, miniature, projection). Une adresse
 // `blob:` retient son fichier jusqu'à `URL.revokeObjectURL` : elle est rendue
 // quand sa requête quitte le cache (plus aucun dessin depuis `gcTime`), ou si
-// une autre la remplace.
+// une autre la remplace. Une adresse en cache n'est jamais remplacée (revue de
+// la PR) : une image affichée ne perd pas la sienne.
 
 const SLIDE_IMAGE_PREFIX = massKeys.slideImage('', '')[0];
 
@@ -69,8 +70,16 @@ function trackSlideImageUrls(client: QueryClient) {
 export function useSlideImageUrl(massUuid: string, imageUuid: string) {
   return useQuery({
     queryKey: massKeys.slideImage(massUuid, imageUuid),
-    queryFn: async ({ client, signal }) => {
+    queryFn: async ({ client, queryKey, signal }) => {
       trackSlideImageUrls(client);
+
+      // Requête relancée (cache invalidé en entier, par exemple) : le fichier
+      // d'un UUID ne change pas, l'adresse déjà là reste, sans nouvelle lecture.
+      const known = client.getQueryData<string>(queryKey);
+
+      if (known) {
+        return known;
+      }
 
       const blob = await getMassSlideImage(massUuid, imageUuid, signal);
 
@@ -81,16 +90,20 @@ export function useSlideImageUrl(massUuid: string, imageUuid: string) {
 }
 
 // Image qu'on vient d'envoyer : le fichier choisi est déjà là, le même que le
-// back a rangé. Posé dans le cache, il s'affiche sans être téléchargé.
+// back a rangé. Posé dans le cache, il s'affiche sans être téléchargé ; déjà
+// en cache, rien ne change.
 export function primeSlideImage(
   client: QueryClient,
   massUuid: string,
   imageUuid: string,
   file: Blob,
 ) {
+  const key = massKeys.slideImage(massUuid, imageUuid);
+
+  if (client.getQueryData(key) !== undefined) {
+    return;
+  }
+
   trackSlideImageUrls(client);
-  client.setQueryData(
-    massKeys.slideImage(massUuid, imageUuid),
-    URL.createObjectURL(file),
-  );
+  client.setQueryData(key, URL.createObjectURL(file));
 }

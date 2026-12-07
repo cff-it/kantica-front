@@ -2,6 +2,7 @@ import {
   Fragment,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -586,6 +587,9 @@ function SlideObjectBox({
   // relevé, le premier clic ouvrirait le texte.
   const selectedOnPress = useRef(false);
   const isText = object.type === 'text';
+  // Image introuvable : son texte, sous le nom de l'objet, n'est lu que cité
+  // dans la description (un identifiant absent de la page est ignoré).
+  const missingTextId = useId();
 
   return (
     <div
@@ -594,7 +598,9 @@ function SlideObjectBox({
       data-object-id={object.id}
       aria-label={getSlideObjectName(object, position)}
       aria-current={selected || undefined}
-      aria-describedby={hintId}
+      aria-describedby={
+        object.type === 'image' ? `${missingTextId} ${hintId}` : hintId
+      }
       onPointerDown={() => {
         selectedOnPress.current = selected;
       }}
@@ -656,7 +662,11 @@ function SlideObjectBox({
       {object.type === 'text' ? (
         object.text
       ) : object.type === 'image' ? (
-        <SlideImageContent massUuid={massUuid} imageUuid={object.image} />
+        <SlideImageContent
+          massUuid={massUuid}
+          imageUuid={object.image}
+          missingTextId={missingTextId}
+        />
       ) : null}
     </div>
   );

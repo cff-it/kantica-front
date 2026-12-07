@@ -125,6 +125,9 @@ function SlideImage({ object, massUuid }: SlideImageProps) {
 type SlideImageContentProps = {
   massUuid: string;
   imageUuid: string;
+  // Identifiant du texte « Image introuvable », que l'objet de l'éditeur cite
+  // dans sa description (son nom le cache aux lecteurs d'écran).
+  missingTextId?: string;
 };
 
 // Image d'un objet (KAN-127), entière dans son cadre et centrée, comme dans le
@@ -135,6 +138,7 @@ type SlideImageContentProps = {
 export function SlideImageContent({
   massUuid,
   imageUuid,
+  missingTextId,
 }: SlideImageContentProps) {
   const image = useSlideImageUrl(massUuid, imageUuid);
 
@@ -156,7 +160,9 @@ export function SlideImageContent({
         className="pointer-events-none flex size-full items-center justify-center border border-dashed border-slide-foreground/60 text-slide-foreground/70"
       >
         <ImageOff aria-hidden className="size-[min(40%,4cqw)]" />
-        <span className="sr-only">Image introuvable</span>
+        <span id={missingTextId} className="sr-only">
+          Image introuvable
+        </span>
       </div>
     );
   }

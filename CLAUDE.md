@@ -3241,7 +3241,10 @@ liste envoyée.
   - `use-slide-image.ts` : `useSlideImageUrl` garde chaque fichier dans le cache en adresse `blob:` (clé
     `massKeys.slideImage(uuid, imageUuid)`, hors de `massKeys.all`, `staleTime: Infinity`), partagée par la diapositive, les
     miniatures et la projection ; l'adresse est rendue (`revokeObjectURL`) quand sa requête quitte le cache.
-    `primeSlideImage` y pose le fichier qu'on vient d'envoyer : il s'affiche sans être téléchargé ;
+    `primeSlideImage` y pose le fichier qu'on vient d'envoyer : il s'affiche sans être téléchargé. Une adresse en cache
+    n'est jamais remplacée (revue de la PR) : une requête relancée (tout le cache invalidé par les catégories de chants, par
+    exemple) la garde sans relire le fichier, et `primeSlideImage` ne fait rien pour une image déjà en cache ; sinon
+    l'adresse rendue pouvait être celle d'une image encore affichée ;
   - `use-slide-image-upload.ts` : `useSlideImageUpload`, tenu par `SlidesWorkspace` au-dessus de l'éditeur ;
   - `slide-editing.ts` : `SlideObjectChanges`, `SLIDE_IMAGE_TYPES`, `SLIDE_IMAGE_MAX_BYTES`, `getSlideImageRefusal`,
     `createImageObject`, `createShapeObject`, `NEW_SHAPE_COLOR`, `getSlideObjectName`, `SLIDE_OBJECT_NOUNS` ;
@@ -3271,9 +3274,11 @@ liste envoyée.
     diapositive supprimée ou remplie pendant l'envoi : « Image non ajoutée : … » (le back retire plus tard le fichier).
 - **Image dessinée** : entière dans son cadre et centrée (`object-contain`), comme dans le PPTX ; le navigateur applique
   l'orientation d'un JPEG. Rien pendant sa lecture ; une image introuvable (404) laisse un cadre en pointillés et une icône
-  (« Image introuvable »). Elle se choisit, se déplace, se redimensionne (son cadre change, elle y garde ses proportions),
-  change d'ordre et se supprime comme une zone de texte, sans texte à ouvrir. Phrase de la barre : « Tirez l'image pour la
-  déplacer, ou ses poignées pour changer son cadre : elle y garde ses proportions. ».
+  (« Image introuvable »). Dans l'éditeur, son objet a pour description « Image introuvable » (le nom « Image 3 » cachait ce
+  texte aux lecteurs d'écran, revue de la PR) ; la copie des miniatures leur reste masquée, comme toute la miniature. Elle
+  se choisit, se déplace, se redimensionne (son cadre change, elle y garde ses proportions), change d'ordre et se supprime
+  comme une zone de texte, sans texte à ouvrir. Phrase de la barre : « Tirez l'image pour la déplacer, ou ses poignées pour
+  changer son cadre : elle y garde ses proportions. ».
 - **Formes** (« Forme ») : un rectangle de 320 × 180 au centre, de l'or des surtitres (`#e7c766`, une donnée comme la
   couleur d'un texte), choisi et focalisé ; annonce « Forme ajoutée. ». Outils de la forme choisie : « Type de forme »
   (« Rectangle », « Ellipse », `aria-pressed`) et « Couleur de la forme » (carré de sa couleur sur le fond des
@@ -3309,6 +3314,10 @@ liste envoyée.
   - 1024 px en clair (thème changé dans la page) : barre à icônes seules, outils de la forme ; 1024, 1280 et 1440 px :
     hauteur de la barre constante dans les cinq états ;
   - 390 px en sombre : liste des diapositives avec les images ;
+  - après la revue de la PR, 1440 px en sombre : tout le cache invalidé depuis la page (requêtes des images relancées,
+    aucun fichier relu, mêmes adresses, images toujours affichées) ; image mise en erreur dans la page (cadre en pointillés,
+    description « Image introuvable » de l'objet, copie de la miniature masquée), puis relue ; envoi réel (image posée sans
+    être relue, choisie, focus, « Image ajoutée. »), puis supprimée et enregistrée ;
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : un vrai choix de fichier dans la fenêtre du système, un envoi lent réel (progression simulée dans la
