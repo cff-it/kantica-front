@@ -3215,8 +3215,11 @@ liste envoyée.
   - `npm run lint`, `npm run build`.
 
   **Non vérifié** : un glisser lent à la souris réelle, panneau affiché (les gestes en plusieurs temps sont simulés ; le
-  glisser réel s'est fait d'un seul mouvement), le toucher (tablette), Safari, un lecteur d'écran réel, la préprod (après la
-  fusion).
+  glisser réel s'est fait d'un seul mouvement), le toucher (tablette), Safari, un lecteur d'écran réel, les écrans en
+  préprod.
+
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` le 6 décembre 2026 : `1ab11ab` ; code servi relu) ;
+  écran non revu en préprod.
 
 ### Images et formes (KAN-127, second temps)
 
@@ -3325,9 +3328,13 @@ liste envoyée.
 
   **Non vérifié** : un vrai choix de fichier dans la fenêtre du système, un envoi lent réel (progression simulée dans la
   page), un JPEG tourné par son EXIF à l'écran (vérifié côté back), le coût du rendu pendant un geste avec des images (non
-  mesuré), Safari, le toucher, un lecteur d'écran réel, la préprod (après la fusion). Le panneau du navigateur intégré
-  était masqué pendant une partie des essais : ce qui suit un geste a été relu dans la page (attributs, styles, région
+  mesuré), Safari, le toucher, un lecteur d'écran réel, les écrans en préprod. Le panneau du navigateur intégré était
+  masqué pendant une partie des essais : ce qui suit un geste a été relu dans la page (attributs, styles, région
   `aria-live`) plutôt qu'à l'écran.
+
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` le 7 décembre 2026 : front `0107c7c`, back `0a85162` ;
+  code servi relu : « Type de forme » et « Couleur de la forme » dans le morceau de l'éditeur, routes des images du back en
+  401 sans jeton) ; écran non revu en préprod.
 
 ## Composition d'une messe
 
