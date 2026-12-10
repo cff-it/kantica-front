@@ -1789,7 +1789,8 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
 - **Ouverture de la session** (`openSession`, `features/auth/session.ts`), au retour d'une connexion, après la création du
   compte et après une liaison par l'écran de confirmation : l'écran de retour n'est sous aucun guard, une session peut déjà
   être ouverte sur l'appareil, même celle d'un autre compte. Elle est close côté back (`POST /auth/logout`, un jeton
-  n'expire pas de lui-même), le nouveau jeton est rangé, les données de l'ancien compte quittent le cache, et `me` est
+  n'expire pas de lui-même ; un échec de cette fermeture n'empêche pas d'ouvrir la session, comme `useLogout` : voir
+  « Limites connues »), le nouveau jeton est rangé, les données de l'ancien compte quittent le cache, et `me` est
   **lu** avant la fin de la mutation : le guard de l'écran suivant lit le bon compte, sans écran de chargement ni
   seconde lecture. La lecture passe par `fetchQuery` (`staleTime: 0`, `retry: false`), et non par
   `invalidateQueries` : l'écran de retour s'ouvre par un chargement de page et aucun de ses composants ne lit `me`,
@@ -1812,8 +1813,9 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
   comme au compte connecté, et choisit lui-même l'écran d'arrivée ; titre de l'onglet « Connexion », même pour une
   liaison ; la page ne fait qu'assembler, sa logique est dans `useSocialReturn`) :
   - attente (« Connexion avec Google… », « Liaison de votre compte Facebook… », `role="status"`) ;
-  - identité déjà liée : session ouverte, puis l'écran demandé ou l'accueil ; les guards envoient un compte en attente vers
-    sa fiche ou son écran d'attente ;
+  - identité déjà liée : session ouverte, puis l'écran demandé ou l'accueil (`paths.home`, comme après la création du
+    compte, une liaison et « Continuer » : aucun chemin écrit en dur, revue de la PR) ; les guards envoient un compte en
+    attente vers sa fiche ou son écran d'attente ;
   - retour d'une liaison : « Comptes liés », avec le toast « Compte Facebook lié. » ;
   - messages plein écran (`SocialReturnMessage`, mise en page de l'écran d'attente, titre qui prend le focus, un seul
     bouton : « Retour à la connexion », ou « Retour aux comptes liés » pour une liaison) : « Connexion annulée » ou
@@ -1890,7 +1892,12 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
   prochain rechargement) ; un compte créé par Facebook doit
   encore vérifier son adresse (mail du back), et un compte actif dont l'adresse n'est pas vérifiée reçoit toujours le 403
   `EMAIL_NOT_VERIFIED`, que le front ne traite pas (limite d'avant KAN-2) ; l'écran de retour n'a qu'un titre d'onglet
-  (« Connexion »).
+  (« Connexion ») ; au retour d'un fournisseur sur un appareil où une session est déjà ouverte, si la fermeture de
+  cette session échoue (réseau, 5xx), son jeton quitte le navigateur (remplacé par le nouveau, autres onglets
+  rechargés) mais reste valable côté back jusqu'au prochain nouveau mot de passe ou à la prochaine déliaison de ce
+  compte : plus rien ne le porte, et rien n'est signalé à l'écran (revue de la PR ; le retenter demanderait d'envoyer
+  un autre jeton que celui du navigateur, et un 401 tardif sur lui renverrait à l'écran de connexion la personne qui
+  vient d'entrer).
 - **Vérifié contre le vrai back** (branche `feature/kan-2-connexion-google-facebook` du back, base de travail à part ;
   **Google et Facebook simulés** par un faux fournisseur local, de fausses clés : aucun des deux n'a été contacté, les
   départs réels étant interceptés avant de quitter la page) :
@@ -1953,6 +1960,12 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
     après le 409, formulaire du mot de passe après le 422 (à 390 px, la page défile : 1044 px de haut) ; aucun
     débordement horizontal ;
   - `npm run lint`, `npm run build`.
+
+- **Revérifié après la revue de la PR** (10 décembre 2026 ; accueil pris dans `paths.home` ; mêmes conditions, navigation
+  seule, aucune mise en page changée) : identité liée sans écran demandé (répertoire) ; identité liée d'un compte en
+  attente, une autre session étant ouverte (fiche de choriste) ; retour annulé avec une session ouverte (« Continuer »
+  mène à `/songs`) ; liaison par l'écran de confirmation (compte lié, répertoire) ; création d'un compte par Facebook
+  (compte en attente, fiche de choriste) ; `npm run lint`, `npm run build`.
 
   **Non vérifié** : une vraie connexion par Google et par Facebook (aucune clé créée au 10 décembre 2026 : le client Google
   et l'application Meta se créent avec l'utilisateur), donc leurs vraies pages d'autorisation, un refus réel et le retour

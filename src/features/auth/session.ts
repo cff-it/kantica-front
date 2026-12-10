@@ -11,6 +11,11 @@ import { authKeys } from './keys';
 // sous aucun guard : une session peut déjà être ouverte sur l'appareil, même
 // celle d'un autre compte. Elle est d'abord close côté back (un jeton
 // n'expire pas de lui-même), puis les données de ce compte quittent le cache.
+// Si cette fermeture échoue (réseau, 5xx), la session s'ouvre quand même,
+// comme `useLogout` oublie le jeton sans attendre le back : l'ancien jeton
+// quitte le navigateur (remplacé ici, autres onglets rechargés), plus rien ne
+// le porte. Il reste valable côté back jusqu'au prochain nouveau mot de passe
+// ou à la prochaine déliaison de ce compte : limite acceptée.
 // `me` est lu avec le nouveau jeton avant la fin : le guard de l'écran suivant
 // y trouve le compte, sans écran de chargement. `fetchQuery`, et non
 // `invalidateQueries` : l'écran de retour s'ouvre par un chargement de page et

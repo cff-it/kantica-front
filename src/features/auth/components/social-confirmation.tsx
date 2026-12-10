@@ -126,7 +126,7 @@ export function SocialConfirmation({
   const createAccount = () => {
     setNotice(null);
     register.mutate(ticket, {
-      onSuccess: () => enter('/'),
+      onSuccess: () => enter(paths.home),
       onError: (error) => showRefusal(error, REGISTER_FAILURE),
     });
   };
@@ -137,7 +137,7 @@ export function SocialConfirmation({
   ) => {
     setNotice(null);
     link.mutate(input, {
-      onSuccess: () => enter(returnTo ?? '/'),
+      onSuccess: () => enter(returnTo ?? paths.home),
       onError: (error) => {
         if (!showFieldErrors?.(error)) {
           showRefusal(error, LINK_FAILURE);

@@ -44,7 +44,7 @@ export function SocialReturnMessage({
             ) : sessionOpen ? (
               // Les guards choisissent l'écran : accueil, ou parcours d'un
               // compte en attente.
-              <Link to="/">Continuer</Link>
+              <Link to={paths.home}>Continuer</Link>
             ) : (
               <Link to={paths.login}>Retour à la connexion</Link>
             )}

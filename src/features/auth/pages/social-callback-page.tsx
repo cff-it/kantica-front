@@ -192,7 +192,7 @@ export function SocialCallbackPage() {
   if (login.data?.status === 'authenticated') {
     // La session est ouverte et le compte lu (`openSession`) : les guards de
     // l'écran d'arrivée envoient un compte en attente vers son parcours.
-    return <Navigate to={result.returnTo ?? '/'} replace />;
+    return <Navigate to={result.returnTo ?? paths.home} replace />;
   }
 
   return <Waiting>{`Connexion${withProvider}…`}</Waiting>;
