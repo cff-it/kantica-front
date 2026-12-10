@@ -1969,10 +1969,17 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
 
   **Non vérifié** : une vraie connexion par Google et par Facebook (aucune clé créée au 10 décembre 2026 : le client Google
   et l'application Meta se créent avec l'utilisateur), donc leurs vraies pages d'autorisation, un refus réel et le retour
-  depuis l'application Facebook d'un téléphone ; la préprod (après la fusion : sans clés, les boutons y restent masqués) ;
-  un vrai retour arrière du navigateur depuis la page du fournisseur ; un lecteur d'écran réel ; le hors-ligne
-  (`networkMode: 'always'`) ; pour la session changée ailleurs : une page réellement rendue par le cache des pages
-  précédentes, un onglet gelé par un téléphone, et le rechargement refusé par un formulaire modifié.
+  depuis l'application Facebook d'un téléphone ; un vrai retour arrière du navigateur depuis la page du fournisseur ; un
+  lecteur d'écran réel ; le hors-ligne (`networkMode: 'always'`) ; pour la session changée ailleurs : une page réellement
+  rendue par le cache des pages précédentes, un onglet gelé par un téléphone, et le rechargement refusé par un formulaire
+  modifié.
+
+  **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` le 10 décembre 2026 : front `a1aff38`, back
+  `efa6ecc` ; code servi relu : « Continuer avec », « Comptes liés » et `/profile/linked-accounts` dans le script de
+  l'application). Aucune clé n'y est configurée : `GET /api/auth/providers` rend une liste vide, et les écrans de
+  connexion et d'inscription, revus, n'ont ni bouton ni séparateur. Le front a été en ligne environ cinq minutes avant
+  le back : la même route répondait alors 404, et les deux écrans s'affichaient de même. Non revus en préprod : la ligne
+  « Comptes liés » du Profil (aucune connexion faite) et tout parcours avec un fournisseur (aucune clé).
 
 ## Répertoire
 
