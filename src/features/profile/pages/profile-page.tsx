@@ -1,5 +1,9 @@
 import { ThemeSwitch } from '@/components/common/theme-switch';
-import { LogoutButton, useCurrentUser } from '@/features/auth';
+import {
+  LogoutButton,
+  useCurrentUser,
+  useLinkedAccountsSummary,
+} from '@/features/auth';
 import { paths } from '@/lib/paths';
 
 import { ProfileIdentityCard } from '../components/profile-identity-card';
@@ -14,13 +18,15 @@ import {
 // ouvre « Répétitions et événements » (KAN-118) ; « Mes cotisations » (KAN-120)
 // remplace la ligne « Paiements » de la maquette. Réglages : « Modifier ma
 // fiche » (fiche de choriste, retour au Profil) et « Préférences » (KAN-103),
-// puis « Mode sombre ». « Gestion des rôles », fonction d'admin, est dans
-// Membres et non dans Réglages comme sur la maquette ; « Saisir les
-// présences » est l'onglet « À saisir » de « Répétitions et événements », et
-// non une ligne de Présence.
+// « Comptes liés » (KAN-2, quand le back propose Google ou Facebook, ou que le
+// compte en a un de lié), puis « Mode sombre ». « Gestion des rôles », fonction
+// d'admin, est dans Membres et non dans Réglages comme sur la maquette ;
+// « Saisir les présences » est l'onglet « À saisir » de « Répétitions et
+// événements », et non une ligne de Présence.
 // « Se déconnecter » : en haut à droite dès `lg`, en bas de l'écran en dessous.
 export function ProfilePage() {
   const { data: user } = useCurrentUser();
+  const linkedAccountsSummary = useLinkedAccountsSummary();
 
   if (!user) {
     return null;
@@ -68,6 +74,13 @@ export function ProfilePage() {
             description="Liste du répertoire, thème, taille du texte"
             to={paths.preferences}
           />
+          {linkedAccountsSummary ? (
+            <ProfileLinkRow
+              label="Comptes liés"
+              description={linkedAccountsSummary}
+              to={paths.linkedAccounts}
+            />
+          ) : null}
           <ProfileControlRow label="Mode sombre" labelId="profile-dark-mode">
             <ThemeSwitch labelId="profile-dark-mode" />
           </ProfileControlRow>
