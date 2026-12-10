@@ -29,7 +29,8 @@
 ```
 src/
 ├── app/                      # Démarrage de l'appli : rien de métier
-│   ├── providers.tsx         # QueryClient, ThemeProvider, Router, Toaster, handler 401
+│   ├── providers.tsx         # QueryClient, ThemeProvider, Router, Toaster, handler 401 ; page rechargée quand la
+│   │                         # session change hors du document (autre onglet, KAN-2)
 │   ├── router.tsx            # Table des routes uniquement
 │   ├── guards.tsx            # RequireAuth, RequirePending, RequireGuest, RequireRole, RequireRight (KAN-114)
 │   ├── lazy-route.ts         # lazyRoute() : écran chargé à part, rechargement après une mise en ligne (KAN-124)
@@ -47,9 +48,13 @@ src/
 │   │   ├── hooks/            # Hooks TanStack Query (useQuery / useMutation)
 │   │   ├── components/       # Composants propres à la feature
 │   │   ├── pages/            # Pages routées
-│   │   ├── keys.ts           # Clés de cache (authKeys)
+│   │   ├── keys.ts           # Clés de cache (authKeys ; socialAccountKeys, KAN-2)
 │   │   ├── schemas.ts        # Schémas Zod
 │   │   ├── types.ts          # Types de la feature
+│   │   ├── social.ts         # Google et Facebook (KAN-2) : noms des fournisseurs, refus `SOCIAL_…` du back
+│   │   ├── social-request.ts # Demande en cours chez un fournisseur (KAN-2) : `state` gardé dans le navigateur,
+│   │   │                     # départ contrôlé, lecture du retour, chemin de retour sûr
+│   │   ├── session.ts        # openSession() : session ouverte au retour d'un fournisseur (KAN-2)
 │   │   └── index.ts          # API publique de la feature
 │   ├── members/              # Lot 1 : liste, fiche, export, import Excel ; « Gestion des rôles » (KAN-63) ;
 │   │                         # « Commissions et droits » (KAN-114) ; « Types de voix » (KAN-116) ; « Externes »
@@ -110,7 +115,8 @@ src/
 │   ├── api-errors.ts         # isNotFoundError(), isForbiddenError() : 404 et 403 de l'API (membres, répertoire) ;
 │   │                         # isPayloadTooLargeError() : 413 d'un nginx (partitions, KAN-100) ;
 │   │                         # isTooManyRequestsError() : 429 (mot de passe oublié, KAN-85 ; images, KAN-127)
-│   ├── auth-token.ts         # Jeton Bearer : lecture, écriture, effacement (localStorage)
+│   ├── auth-token.ts         # Jeton Bearer : lecture, écriture, effacement (localStorage) ; abonnement à un jeton
+│   │                         # changé hors du document (`subscribeToAuthTokenChanges`, KAN-2)
 │   ├── download-file.ts      # downloadBlob() et nom de fichier de Content-Disposition (exports, PPTX) ;
 │   │                         # readBlobErrorBody() : corps JSON d'une erreur lue en Blob (422 du PPTX)
 │   ├── clipboard.ts          # copyText() : copie dans le presse-papiers, avec repli
@@ -350,7 +356,7 @@ chemin n'est écrit en dur ailleurs.
 - `RequireGuest` : un visiteur voit `/login` et `/register` ; un compte `pending` est renvoyé vers son
   parcours, un compte actif vers l'accueil. C'est ce guard, et non la page, qui envoie le nouvel inscrit
   vers l'étape 2 après `useRegister`. `/forgot-password` et `/reset-password` ne sont sous aucun guard (voir
-  « Mot de passe oublié »).
+  « Mot de passe oublié »), `/auth/:provider/callback` non plus (voir « Connexion par Google et par Facebook »).
 - `RequirePending` : réservé aux comptes `pending` (un compte actif retourne à l'accueil). Avec
   `requireProfile`, une fiche non enregistrée (`profile.completed: false`) renvoie à l'étape 2.
 - `RequireAuth` : réservé aux comptes actifs ; un compte `pending` est renvoyé vers `getPendingPath()`.
@@ -387,6 +393,9 @@ chemin n'est écrit en dur ailleurs.
 - « Mot de passe oublié ? » (maquette, sous le mot de passe) ouvre `/forgot-password` avec l'adresse déjà saisie,
   passée par l'état de la navigation (`state={{ mail }}`) ; l'écran de connexion reprend de même l'adresse reçue
   (`readStateMail(location.state)`), au retour du mot de passe oublié. Voir « Mot de passe oublié (KAN-85, lot 7) ».
+- Sous le formulaire, « ou », puis « Continuer avec Google » et « Continuer avec Facebook » (`SocialLoginButtons`,
+  hors maquette), quand le back les propose ; de même sous le formulaire de l'inscription. Voir « Connexion par Google
+  et par Facebook (KAN-2) ».
 - `/profile` : écran « Mon profil » (voir « Profil »), avec `LogoutButton` (« Se déconnecter »).
 - Un compte actif dont l'email n'est pas vérifié reçoit un 403 `EMAIL_NOT_VERIFIED` sur les routes
   protégées ; ce cas n'est pas encore traité côté front.
@@ -1206,14 +1215,16 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
   événements, reste à payer », `ProfileLinkRow` vers `/profile/dues`, KAN-120 : il remplace la ligne « Paiements » au
   badge « Bientôt », et `ProfileSoonRow` a disparu avec elle). Réglages (KAN-103) : « Modifier ma
   fiche » (`/profile/edit`, retour au Profil) et « Préférences » (`/profile/preferences`), deux `ProfileLinkRow` avec
-  une phrase sous le libellé, puis « Mode sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
+  une phrase sous le libellé, « Comptes liés » (« Connexion avec Google ou Facebook », `/profile/linked-accounts`,
+  KAN-2 : affichée seulement quand le back propose un fournisseur ou que le compte en a un de lié,
+  `useLinkedAccountsSummary`), puis « Mode sombre » (`ThemeSwitch`, `role="switch"`). **« Gestion des rôles » n'est pas dans le Profil** malgré la
   maquette : c'est une fonction d'admin, rangée dans Membres (décision du 26 novembre 2026). **« Saisir les
   présences » n'y est pas non plus** : c'est une fonction du droit « saisir les présences », rangée dans l'onglet
   « À saisir » de « Répétitions et événements » (décisions du 29 novembre et du 5 décembre 2026).
 - **Se déconnecter** : en haut à droite dès `lg`, pleine largeur en bas sous `lg` (deux montages, un seul visible).
 - Écarts avec les maquettes : pas de flèche de retour sur mobile (Profil est un onglet, faute d'écran Accueil) ;
   « Modifier ma fiche » et « Préférences » ajoutés aux Réglages (absents de la maquette, KAN-103) ; « Mes cotisations » à
-  la place de « Paiements » (KAN-120).
+  la place de « Paiements » (KAN-120) ; « Comptes liés » ajouté aux Réglages (KAN-2).
 
 ## Historique de présence
 
@@ -1709,6 +1720,259 @@ sombre), sur le modèle de la connexion et de l'écran d'attente. Seul le lien �
   envoi de mail n'y est configuré : les mails partent dans ses journaux), un vrai mail ouvert depuis une messagerie, un
   vrai téléphone (clavier virtuel), un lecteur d'écran réel, l'enregistrement par un gestionnaire de mots de passe, le
   hors-ligne (`networkMode: 'always'`).
+
+Depuis KAN-2, un nouveau mot de passe délie aussi les comptes Google et Facebook du compte : la réponse du back le dit
+alors, et le toast l'affiche tel quel (rien à changer dans cet écran).
+
+## Connexion par Google et par Facebook (KAN-2)
+
+Décisions du cadrage (6 décembre 2026, validé par l'utilisateur) : se connecter et s'inscrire aussi par **Google** et par
+**Facebook**, et **lier** un compte Google ou Facebook à un compte Kantica existant ; **jamais de fusion silencieuse** (une
+confirmation à l'écran, avec le mot de passe du compte quand le fournisseur ne fait pas foi pour son adresse) ; un compte
+créé par un fournisseur suit le parcours d'une inscription (fiche à remplir, validation par le bureau) ; un compte garde au
+moins un moyen de connexion. Aucune maquette : écrans faits d'après le besoin et la charte, sur le modèle de la connexion,
+du mot de passe oublié et des « Préférences ». Section du même nom dans `kantica-back/CLAUDE.md` pour les règles du back.
+
+- **Mécanisme** : redirection de toute la page, sans SDK ni script de Google ou de Facebook (aucun code tiers dans
+  l'application). Le bouton demande au back l'adresse du fournisseur et le `state` de la demande, la page part chez le
+  fournisseur, qui renvoie le navigateur sur `/auth/:provider/callback?code=…&state=…` (adresse déclarée chez chaque
+  fournisseur, écrite par le back d'après `KANTICA_FRONT_URL`). L'écran de retour envoie le code et le `state` au back. Aucun
+  secret, aucune clé et aucun jeton du fournisseur ne passent par le front ; il n'a pas de variable d'environnement de plus.
+- **Le `state` est contrôlé par le front** (`features/auth/social-request.ts`) : l'API, sans session, ne sait pas quel
+  navigateur a fait la demande. Avant de quitter la page, la demande est gardée dans `localStorage` (clé
+  `kantica-social-request` : `state`, fournisseur, intention `login` ou `link`, écran où revenir, dix minutes comme côté
+  back ; `localStorage` et non `sessionStorage` : sur un téléphone, le retour peut s'ouvrir dans un autre onglet). L'écran
+  de retour n'envoie le code que si le `state` revenu est celui gardé, pour le même fournisseur (`readSocialReturn`) : un
+  lien forgé avec le code de quelqu'un d'autre ne fait entrer personne dans un compte qui n'est pas le sien, et n'efface pas
+  la demande en cours. **Ne jamais retirer ce contrôle.** Autres garde-fous du même fichier :
+  - `leaveForProvider` ne quitte la page que vers `https://accounts.google.com` ou `https://www.facebook.com`, quelle que
+    soit l'adresse rendue par l'API, et seulement si la demande a pu être écrite (stockage bloqué : toast « Votre
+    navigateur bloque le stockage local (navigation privée ?) : la connexion avec Google ne peut pas se faire ici. ») ;
+  - `toSafeReturnPath` : l'écran où revenir, relu depuis le stockage puis donné au routeur, est un chemin de ce site et rien
+    d'autre (`//hôte`, `/\hôte`, espaces et caractères de contrôle refusés) ;
+  - le code et le `state` sont retirés de l'adresse dès l'arrivée (`navigate(pathname, { replace: true })`), et envoyés une
+    seule fois (`handledRef`, même quand React rejoue les effets).
+- **Back** (routes sans connexion, puis du compte connecté) :
+  - `GET /api/auth/providers` : `{ data: ["google", "facebook"] }`, les fournisseurs dont le back a les clés ;
+  - `POST /api/auth/{provider}/redirect` (`{ rerequest? }`) : `{ url, state }` ;
+  - `POST /api/auth/{provider}/callback` (`{ code, state }`) : `{ status: "authenticated", token }` quand l'identité est déjà
+    liée ; sinon `{ status: "confirmation_required", ticket, provider, identity: { email, name }, account_exists,
+    link_without_password, can_register }`, et rien n'est créé ni lié ;
+  - `POST /api/auth/social/register` (`{ ticket }`) : 201 `{ token, user }`, compte en attente sans mot de passe ;
+  - `POST /api/auth/social/link` (`{ ticket, mail?, password? }`) : `{ token }` ;
+  - `GET /api/me/social-accounts` : `[{ provider, available, linked, email, name, linked_at, can_unlink }]` ;
+    `POST /api/me/social-accounts/{provider}/redirect` et `…/callback`, `DELETE /api/me/social-accounts/{provider}` : la
+    liste à jour ;
+  - refus : corps `{ message, code }`, code en `SOCIAL_…`, message en français qui nomme le fournisseur.
+- **Code** (`features/auth`) : types `SocialProvider`, `SocialIntent`, `SocialRedirect`, `SocialLoginResult`,
+  `SocialLoginConfirmation`, `SocialAccount` ; clés `authKeys.socialProviders()` (les mêmes pour tous) et
+  `socialAccountKeys` (hors de `authKeys` : propres à un compte, retirées du cache à la déconnexion) ; neuf fonctions
+  d'API (`start-social-login`, `complete-social-login`, `register-with-social-account`, `link-social-account`,
+  `get-social-providers`, `get-social-accounts`, `start-social-link`, `complete-social-link`, `unlink-social-account`) ;
+  hooks `useSocialProviders` (cinq minutes de fraîcheur), `useStartSocialRequest`, `useSocialReturn` (toute la logique
+  de l'écran de retour : lecture du retour, envoi unique du code, session déjà ouverte), `useCompleteSocialLogin`,
+  `useRegisterWithSocialAccount`, `useLinkSocialAccount`, `useSocialAccounts`, `useLinkedAccountsSummary`,
+  `useCompleteSocialLink`, `useUnlinkSocialAccount` (mutations en `networkMode: 'always'`) ; composants
+  `SocialLoginButtons`, `SocialProviderIcon` (logos en SVG dans le code, couleurs des marques), `SocialIdentityCard`,
+  `SocialConfirmation`, `SocialLinkForm`, `SocialReturnMessage`, `SocialAccountRow`, `UnlinkSocialAccountDialog` ; pages
+  `SocialCallbackPage` et `LinkedAccountsPage` ; `paths.socialCallback` et `paths.linkedAccounts`. `AuthHeading`
+  (`components/common`) gagne `focusOnMount` (le titre prend le focus quand un écran en remplace un autre sans changer de
+  page) et accepte plusieurs paragraphes en description.
+- **Refus du back** (`features/auth/social.ts`) : `getSocialErrorCode` et `getSocialFailureMessage` ne lisent que les corps
+  `{ message, code }` dont le code commence par `SOCIAL_` ; leur message s'affiche tel quel. Un 429 sans ce corps (limite
+  d'appels d'une route) donne « Trop d'essais en peu de temps : réessayez dans une minute. » ; toute autre erreur, le
+  message de repli de l'écran. **Un nouveau refus `SOCIAL_…` du back s'affiche donc sans changer le front** ; seuls
+  quatre codes changent l'écran : `SOCIAL_TICKET_INVALID` (la demande ne vaut plus), `SOCIAL_EMAIL_TAKEN` (un compte
+  porte maintenant l'adresse : l'écran propose de le lier), `SOCIAL_PASSWORD_REQUIRED` (il ne reste que la liaison par
+  mot de passe) et, au départ, `SOCIAL_PROVIDER_DISABLED` (le fournisseur n'est plus proposé : la liste des boutons
+  est relue). Voir « Confirmation » et « Boutons ».
+- **Ouverture de la session** (`openSession`, `features/auth/session.ts`), au retour d'une connexion, après la création du
+  compte et après une liaison par l'écran de confirmation : l'écran de retour n'est sous aucun guard, une session peut déjà
+  être ouverte sur l'appareil, même celle d'un autre compte. Elle est close côté back (`POST /auth/logout`, un jeton
+  n'expire pas de lui-même ; un échec de cette fermeture n'empêche pas d'ouvrir la session, comme `useLogout` : voir
+  « Limites connues »), le nouveau jeton est rangé, les données de l'ancien compte quittent le cache, et `me` est
+  **lu** avant la fin de la mutation : le guard de l'écran suivant lit le bon compte, sans écran de chargement ni
+  seconde lecture. La lecture passe par `fetchQuery` (`staleTime: 0`, `retry: false`), et non par
+  `invalidateQueries` : l'écran de retour s'ouvre par un chargement de page et aucun de ses composants ne lit `me`,
+  la requête n'existe donc pas encore, et une invalidation ne recharge que des requêtes existantes (relecture du
+  10 décembre 2026 : la navigation partait avant `me`). Une lecture de `me` encore en cours, qui porterait l'ancien
+  jeton, est d'abord abandonnée (`cancelQueries`) : `fetchQuery` la reprendrait telle quelle.
+- **Boutons** (`SocialLoginButtons`, sous le formulaire de `/login` et de `/register`) : séparateur « ou », puis un bouton
+  par fournisseur proposé, dans l'ordre du back (« Continuer avec Google », « Continuer avec Facebook », logo à gauche,
+  56 px de haut). Le même bouton connecte un compte déjà lié ou mène à la création du compte. Sans fournisseur proposé, ou
+  tant que la liste n'est pas lue, rien n'est affiché, pas même le séparateur : **sans clés côté back, les deux écrans sont
+  ceux d'avant KAN-2**. Pendant le départ, les boutons attendent (celui qui a été touché tourne) ; si la personne revient
+  par la flèche du navigateur, la page rendue telle quelle redevient utilisable (`pageshow` avec `persisted`,
+  `useStartSocialRequest`). Ils redeviennent aussi utilisables quand l'onglet revient au premier plan
+  (`visibilitychange` : sur un téléphone, le fournisseur peut s'ouvrir dans son application, et la page reste
+  derrière), et dix secondes après le départ s'il n'a pas eu lieu (`LEAVE_DELAY_MS`) : sans cela, ils tournaient sans
+  fin. Un fournisseur retiré côté back depuis la lecture de la liste (404 `SOCIAL_PROVIDER_DISABLED` au départ) :
+  toast avec le message du back, et la liste est relue, le bouton disparaît. L'écran demandé avant la connexion
+  (`location.state.from`, posé par `RequireAuth`) suit la demande : la personne y arrive après le retour.
+- **Écran de retour** (`/auth/:provider/callback`, `SocialCallbackPage`, `AuthLayout`, **sans guard** : il sert au visiteur
+  comme au compte connecté, et choisit lui-même l'écran d'arrivée ; titre de l'onglet « Connexion », même pour une
+  liaison ; la page ne fait qu'assembler, sa logique est dans `useSocialReturn`) :
+  - attente (« Connexion avec Google… », « Liaison de votre compte Facebook… », `role="status"`) ;
+  - identité déjà liée : session ouverte, puis l'écran demandé ou l'accueil (`paths.home`, comme après la création du
+    compte, une liaison et « Continuer » : aucun chemin écrit en dur, revue de la PR) ; les guards envoient un compte en
+    attente vers sa fiche ou son écran d'attente ;
+  - retour d'une liaison : « Comptes liés », avec le toast « Compte Facebook lié. » ;
+  - messages plein écran (`SocialReturnMessage`, mise en page de l'écran d'attente, titre qui prend le focus, un seul
+    bouton : « Retour à la connexion », ou « Retour aux comptes liés » pour une liaison) : « Connexion annulée » ou
+    « Liaison annulée » (la personne a refusé chez le fournisseur, `error=access_denied`), « Connexion interrompue » ou
+    « Liaison interrompue » (autre erreur du fournisseur ; retour sans code, expiré, déjà servi ou qui ne répond à aucune
+    demande de ce navigateur), « Connexion impossible » ou « Liaison impossible » (refus du back, son message : fournisseur
+    en panne, identité déjà liée à un autre compte…), « Session expirée » (liaison revenue après la fin de la session) ;
+  - **session déjà ouverte sur l'appareil** (un jeton est rangé à l'arrivée) et retour annulé ou interrompu d'une
+    connexion : le bouton devient « Continuer » (vers l'accueil) et le message finit par « Une session est déjà
+    ouverte sur cet appareil : vous pouvez continuer. », au lieu de renvoyer à l'écran de connexion, d'où le guard
+    ramenait à l'accueil sans un mot. Le message reste affiché (pas de redirection muette) : la demande a pu être
+    une liaison commencée dans un autre onglet, et la personne doit savoir qu'elle n'a pas abouti. Les messages d'une
+    liaison ne changent pas.
+- **Confirmation** (`SocialConfirmation`, sur l'écran de retour, quand aucun compte n'est lié à l'identité reconnue ; la
+  carte `SocialIdentityCard` montre le compte reconnu : logo, « Compte Google », nom, adresse ou « Adresse email non
+  communiquée ») :
+  - **« Créer votre compte ? »** (aucun compte ne porte l'adresse) : « Créer mon compte » (compte en attente, puis
+    `/register/profile`, nom et prénom repris du fournisseur), ou « J'ai déjà un compte Kantica » ;
+  - **« Lier votre compte Google ? »** (un compte porte l'adresse et le fournisseur fait foi pour elle : Gmail, Google
+    Workspace) : « Lier et me connecter », d'un appui ;
+  - **« Lier votre compte Facebook »** (un compte porte l'adresse sans que le fournisseur fasse foi, ou « J'ai déjà un
+    compte Kantica ») : `SocialLinkForm`, les champs et le schéma de la connexion (adresse remplie quand un compte la
+    porte), « Mot de passe oublié ? », « Lier et me connecter », et la phrase « Votre compte Kantica n'a pas de mot de
+    passe ? Connectez-vous comme d'habitude, puis liez votre compte Facebook depuis « Comptes liés », dans votre profil. » ;
+    « Retour » revient au choix quand il y en avait un ;
+  - **« Adresse email manquante »** (Facebook n'a pas donné d'adresse) : « Autoriser mon adresse email » (nouveau départ
+    avec `rerequest`), ou « J'ai déjà un compte Kantica » ;
+  - **un compte a pris l'adresse entre le retour et l'appui** : « Créer mon compte » reçoit le 409 `SOCIAL_EMAIL_TAKEN`,
+    et l'écran devient « Lier votre compte Google ? », le message du back au-dessus du bouton (« Un compte Kantica
+    existe déjà avec cette adresse : liez-le plutôt que d'en créer un autre. »), « Lier et me connecter » d'un appui,
+    sans « Créer mon compte ». Le front ne sait pas alors si le fournisseur fait foi pour l'adresse : si le back
+    demande le mot de passe (422 `SOCIAL_PASSWORD_REQUIRED`), l'écran passe au formulaire du mot de passe, adresse
+    remplie, son message au-dessus, sans « Retour » (il ne reste que ce moyen). Le ticket sert toujours ;
+  - refus : adresse ou mot de passe faux, 422 sous le champ (« Adresse email ou mot de passe incorrect. ») ; refus qui
+    laisse la demande valable, au-dessus des actions (`role="alert"`), dont le 429 `SOCIAL_TOO_MANY_ATTEMPTS` (dix mots de
+    passe faux pour une adresse : « Trop de mots de passe faux pour cette adresse : réessayez dans 14 minutes. En
+    attendant, connectez-vous à Kantica avec votre mot de passe (ou « Mot de passe oublié »), puis liez votre compte
+    Facebook depuis « Comptes liés », dans votre profil. ») ; demande qui ne vaut plus (`SOCIAL_TICKET_INVALID` : quinze
+    minutes passées, cinq mots de passe faux, ou demande qui a déjà ouvert une session) : « Connexion interrompue » avec
+    le message du back ; erreur sans message : toast ;
+  - le ticket reste en mémoire : page rechargée, la connexion se recommence.
+- **« Comptes liés »** (`/profile/linked-accounts`, `LinkedAccountsPage`, sous `RequireAuth` et `AppLayout`, tous les rôles,
+  ouvert depuis les Réglages du Profil ; le mail « compte lié » du back y mène) : une ligne par fournisseur
+  (`SocialAccountRow`) : logo, nom, puis « adresse · lié le 8 décembre 2026 » ou « Non lié » ; « Lier » (départ chez le
+  fournisseur, la session vaut preuve : pas d'autre confirmation) ou « Délier » (noms accessibles « Lier mon compte
+  Facebook », « Délier mon compte Google »). Sans bouton : le dernier moyen de connexion (`can_unlink` faux), avec la
+  phrase « C'est le seul moyen de connexion de votre compte. Pour le délier, liez d'abord un autre compte, ou choisissez un
+  mot de passe avec « Mot de passe oublié » sur l'écran de connexion : cela le déliera. » ; un fournisseur que le back ne
+  propose plus garde sa ligne tant qu'un compte y est lié (« La connexion avec Google n'est plus proposée… »).
+  **« Délier »** ouvre `UnlinkSocialAccountDialog` (feuille en bas sous `md`, fenêtre centrée au-delà) : « Délier votre
+  compte Google ? », « Vous ne pourrez plus vous connecter à Kantica avec votre compte Google (<adresse>). Vos sessions
+  sur vos autres appareils seront fermées ; celle-ci reste ouverte. » (« avec <adresse> » seul laissait croire que
+  l'adresse elle-même, souvent celle du compte Kantica, ne servirait plus à se connecter), « Annuler » et « Délier » ;
+  toast « Compte Google délié. » ; un refus du back (dernier moyen de connexion, compte déjà délié) s'affiche en toast
+  et la liste est relue **avant** la fin de la mutation (`onError` de `useUnlinkSocialAccount` rend la promesse de la
+  relecture) : la fenêtre se ferme sur une ligne déjà à jour, et le focus ne retombe pas sur un bouton « Délier » qui
+  va disparaître. Une erreur sans refus du back (réseau) n'attend pas la relecture. Le focus revient au bouton de la
+  ligne, ou au titre quand il a disparu (`useReturnFocus`).
+- **Session changée hors du document** (`subscribeToAuthTokenChanges` de `lib/auth-token.ts`, abonné une fois par
+  `app/providers.tsx`) : quand le jeton rangé dans le navigateur n'est plus celui que ce document a vu (connexion,
+  déconnexion ou autre compte dans un autre onglet), **la page se recharge** sur la session du navigateur. Sans cela,
+  l'onglet gardait les écrans et le cache d'un compte et envoyait ses requêtes avec le jeton d'un autre : `getAuthToken`
+  lit le stockage à chaque requête. C'est le retour d'un fournisseur dans un second onglet qui a rendu ce cas courant
+  (`localStorage` partagé, voir plus haut), mais la règle vaut pour toute connexion ou déconnexion. Trois signaux :
+  `storage` (un autre document a écrit la clé ; jamais déclenché dans le document qui écrit), `pageshow` avec
+  `persisted` (page rendue par le cache des pages précédentes, qui n'a rien reçu pendant son sommeil) et le retour au
+  premier plan (`visibilitychange`, filet pour un onglet gelé). Le jeton vu est noté avant de prévenir : un
+  rechargement refusé ne se redemande pas en boucle. Un stockage illisible n'est pas un changement (une session
+  gardée en mémoire seulement survit).
+- **Limites connues** : le navigateur ne garde qu'une demande à la fois (deux onglets partis chez un fournisseur : seul le
+  retour du dernier est accepté, l'autre voit « Connexion interrompue » et recommence) ; un onglet rechargé parce que la
+  session a changé ailleurs perd une saisie non enregistrée (un formulaire modifié fait demander confirmation au
+  navigateur, `beforeunload` ; si la personne refuse, l'onglet garde ses écrans avec la nouvelle session jusqu'à son
+  prochain rechargement) ; un compte créé par Facebook doit
+  encore vérifier son adresse (mail du back), et un compte actif dont l'adresse n'est pas vérifiée reçoit toujours le 403
+  `EMAIL_NOT_VERIFIED`, que le front ne traite pas (limite d'avant KAN-2) ; l'écran de retour n'a qu'un titre d'onglet
+  (« Connexion ») ; au retour d'un fournisseur sur un appareil où une session est déjà ouverte, si la fermeture de
+  cette session échoue (réseau, 5xx), son jeton quitte le navigateur (remplacé par le nouveau, autres onglets
+  rechargés) mais reste valable côté back jusqu'au prochain nouveau mot de passe ou à la prochaine déliaison de ce
+  compte : plus rien ne le porte, et rien n'est signalé à l'écran (revue de la PR ; le retenter demanderait d'envoyer
+  un autre jeton que celui du navigateur, et un 401 tardif sur lui renverrait à l'écran de connexion la personne qui
+  vient d'entrer).
+- **Vérifié contre le vrai back** (branche `feature/kan-2-connexion-google-facebook` du back, base de travail à part ;
+  **Google et Facebook simulés** par un faux fournisseur local, de fausses clés : aucun des deux n'a été contacté, les
+  départs réels étant interceptés avant de quitter la page) :
+  - sans clés : `/login` sans bouton ni séparateur (390 px en clair, 1440 px en clair) ; messages de retour (annulée,
+    interrompue) à 390 px en clair et 1440 px en sombre ;
+  - boutons de `/login` et de `/register` à 390 px et 1440 px, en clair et en sombre (56 px de haut, texte de 16 px, aucun
+    débordement) ; un vrai appui sur « Continuer avec Google » : demande gardée (même `state`, dix minutes), boutons en
+    attente, départ vers `https://accounts.google.com/o/oauth2/v2/auth` avec `redirect_uri`, `scope`, `state`, `nonce`,
+    `code_challenge` (S256) et `prompt=select_account` ; « Lier » de « Comptes liés » : départ vers
+    `https://www.facebook.com/v27.0/dialog/oauth`, intention `link` ; « Autoriser mon adresse email » :
+    `auth_type=rerequest` ; boutons rendus après un retour arrière simulé (`pageshow` avec `persisted`) ;
+  - création d'un compte par Google : « Créer votre compte ? », focus sur le titre, code retiré de l'adresse, demande
+    effacée, puis `/register/profile` (nom et prénom remplis) ; en base : compte en attente, sans mot de passe, adresse
+    vérifiée, rôle Membre, aucun mail ; la même identité ensuite : connexion directe ;
+  - création d'un compte par Facebook : compte en attente, adresse à vérifier, mail « Vérifiez votre adresse email
+    Kantica » lu dans le journal du back ;
+  - liaison d'un appui (adresse Gmail), avec la session d'un autre compte ouverte : compte lié, arrivée sur l'écran demandé
+    (`/profile`), ancienne session fermée côté back, mail « Un compte Google est lié à votre compte Kantica » ;
+  - liaison par mot de passe (Facebook, adresse d'un compte) : mot de passe faux refusé sous le champ (`aria-invalid`, focus
+    gardé), bon mot de passe : compte lié, session ouverte, mail parti ; « J'ai déjà un compte Kantica » (adresse vide) et
+    « Retour » ; dix mots de passe faux pour une adresse : message d'attente du back au-dessus du formulaire (revu
+    après la revue de la PR du back, qui l'a allongé : cinq lignes à 390 px, sans débordement, en clair et en sombre) ;
+  - « Adresse email manquante », fournisseur en panne (« Connexion impossible », message du back), demande expirée
+    (« Connexion interrompue ») ;
+  - « Comptes liés » : Google lié et Facebook « Non lié » ; « Lier » puis retour avec le toast ; « Délier » : dialogue,
+    toast, focus sur le bouton « Lier » de la ligne, mails « lié » puis « n'est plus lié » ; « Annuler » rend le focus au
+    bouton ; compte sans mot de passe à un seul compte lié : phrase du dernier moyen de connexion, sans bouton ; liaison
+    annulée (« Liaison annulée », « Retour aux comptes liés ») ; ligne « Comptes liés » du Profil ;
+  - affichages : confirmation (créer, lier d'un appui, mot de passe, adresse manquante), « Comptes liés » et Profil à
+    390 px et 1440 px, en clair et en sombre ; dialogue « Délier » à 390 px en sombre et 1440 px dans les deux thèmes ;
+  - `npm run lint`, `npm run build`.
+- **Revérifié après la relecture du 10 décembre 2026** (mêmes conditions : back de la branche, faux fournisseur, comptes
+  d'essai) :
+  - compte arrivé entre le retour et l'appui (créé en base pendant que « Créer votre compte ? » était affiché) :
+    Google, 409 puis « Lier votre compte Google ? » avec le message du back, focus sur le titre, « Lier et me
+    connecter » : compte lié en base, session ouverte, répertoire ; Facebook, 409, puis 422 au second appui :
+    formulaire du mot de passe, adresse remplie, sans « Retour », bon mot de passe : session ouverte ;
+  - ordre des requêtes d'une liaison par ticket : `POST /api/auth/social/link`, puis `GET /api/me`, puis la
+    navigation ; un seul `GET /api/me`, aucun écran de chargement ;
+  - session déjà ouverte : retour annulé, interrompu ou qui ne vaut plus, chacun avec « Continuer » (qui mène au
+    répertoire) et la phrase ; sans session, textes et bouton d'avant ; avec une liaison en cours dans le
+    navigateur, « Liaison interrompue » et « Retour aux comptes liés » ;
+  - session changée ailleurs, deux onglets réels : l'onglet du profil d'un compte se recharge sur le compte connecté
+    dans l'autre onglet, puis sur l'écran de connexion après sa déconnexion, puis rentre dans l'application après une
+    nouvelle connexion ; dans un seul document : `pageshow` avec `persisted` et un jeton changé recharge la page, le
+    même jeton ou un `pageshow` ordinaire ne font rien ;
+  - boutons : départ retenu dans la page (vrai appui, vraie réponse du back) : en attente à 1,5 s et à 8,5 s,
+    utilisables à 11 s ; au second essai, utilisables dès le retour au premier plan ; clé de Facebook retirée du back
+    le temps d'un appui : toast « La connexion avec Facebook n'est pas proposée. », bouton Facebook retiré, Google et
+    le séparateur gardés ;
+  - « Délier » : compte délié en base, fenêtre ouverte : toast du back, liste relue avant la fermeture, focus sur
+    « Lier mon compte Google » ; mot de passe retiré en base, fenêtre ouverte : toast du dernier moyen de connexion,
+    ligne sans bouton, focus sur le titre ;
+  - parcours rejoués après le passage de la logique dans `useSocialReturn` : connexion d'une identité liée (arrivée
+    sur l'écran demandé), compte en attente (fiche de choriste), fournisseur en panne, liaison depuis « Comptes liés »
+    avec son toast, liaison refusée (identité liée à un autre compte) ;
+  - affichages à 390 px et 1440 px, en clair et en sombre (thème changé dans la page) : fenêtre « Délier » et son
+    nouveau texte (cinq lignes à 390 px, trois à 1440 px), message de retour avec « Continuer » (« Connexion
+    annulée » à 1440 px, « Connexion interrompue » et ses deux paragraphes à 390 px), « Lier votre compte Google ? »
+    après le 409, formulaire du mot de passe après le 422 (à 390 px, la page défile : 1044 px de haut) ; aucun
+    débordement horizontal ;
+  - `npm run lint`, `npm run build`.
+
+- **Revérifié après la revue de la PR** (10 décembre 2026 ; accueil pris dans `paths.home` ; mêmes conditions, navigation
+  seule, aucune mise en page changée) : identité liée sans écran demandé (répertoire) ; identité liée d'un compte en
+  attente, une autre session étant ouverte (fiche de choriste) ; retour annulé avec une session ouverte (« Continuer »
+  mène à `/songs`) ; liaison par l'écran de confirmation (compte lié, répertoire) ; création d'un compte par Facebook
+  (compte en attente, fiche de choriste) ; `npm run lint`, `npm run build`.
+
+  **Non vérifié** : une vraie connexion par Google et par Facebook (aucune clé créée au 10 décembre 2026 : le client Google
+  et l'application Meta se créent avec l'utilisateur), donc leurs vraies pages d'autorisation, un refus réel et le retour
+  depuis l'application Facebook d'un téléphone ; la préprod (après la fusion : sans clés, les boutons y restent masqués) ;
+  un vrai retour arrière du navigateur depuis la page du fournisseur ; un lecteur d'écran réel ; le hors-ligne
+  (`networkMode: 'always'`) ; pour la session changée ailleurs : une page réellement rendue par le cache des pages
+  précédentes, un onglet gelé par un téléphone, et le rechargement refusé par un formulaire modifié.
 
 ## Répertoire
 

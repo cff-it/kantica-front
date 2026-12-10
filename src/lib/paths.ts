@@ -9,6 +9,10 @@ export const paths = {
   // par le back : `ResetPasswordNotification`).
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
+  // Retour de Google ou de Facebook après une connexion ou une liaison (KAN-2) :
+  // adresse déclarée chez chaque fournisseur, écrite par le back
+  // (`{KANTICA_FRONT_URL}/auth/{provider}/callback`, `SocialProviders::redirectUri`).
+  socialCallback: '/auth/:provider/callback',
   register: '/register',
   registerProfile: '/register/profile',
   pendingAccount: '/pending-account',
@@ -119,6 +123,10 @@ export const paths = {
   // « Mes cotisations » (KAN-120), ouvert depuis le Profil : cotisations des
   // événements du compte connecté.
   myDues: '/profile/dues',
+  // « Comptes liés » (KAN-2), ouvert depuis le Profil : comptes Google et
+  // Facebook du compte connecté. Le mail « compte lié » du back y mène
+  // (`SocialAccountLinkedNotification`) : l'adresse ne change pas sans lui.
+  linkedAccounts: '/profile/linked-accounts',
   // Premier onglet de la navigation, page d'accueil après connexion.
   home: '/songs',
 } as const;

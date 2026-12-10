@@ -12,11 +12,13 @@ import {
 import {
   EditProfilePage,
   ForgotPasswordPage,
+  LinkedAccountsPage,
   LoginPage,
   PendingAccountPage,
   ProfileFormPage,
   RegisterPage,
   ResetPasswordPage,
+  SocialCallbackPage,
 } from '@/features/auth';
 import {
   EventDuesPage,
@@ -151,6 +153,15 @@ const routes: RouteObject[] = [
         path: paths.resetPassword,
         element: <ResetPasswordPage />,
         handle: { title: 'Nouveau mot de passe' },
+      },
+      {
+        // Retour de Google ou de Facebook (KAN-2), après une connexion comme
+        // après la liaison d'un compte. Sans guard : la session s'ouvre sur
+        // cet écran, qui choisit lui-même l'écran d'arrivée (`RequireGuest`
+        // l'enverrait à l'accueil avant), et une liaison y revient connectée.
+        path: paths.socialCallback,
+        element: <SocialCallbackPage />,
+        handle: { title: 'Connexion' },
       },
     ],
   },
@@ -501,6 +512,13 @@ const routes: RouteObject[] = [
             path: paths.preferences,
             element: <PreferencesPage />,
             handle: { title: 'Préférences' },
+          },
+          {
+            // « Comptes liés » (KAN-2), ouvert depuis le Profil, tous les
+            // rôles : comptes Google et Facebook du compte connecté.
+            path: paths.linkedAccounts,
+            element: <LinkedAccountsPage />,
+            handle: { title: 'Comptes liés' },
           },
           {
             // « Modifier ma fiche » d'un compte actif, ouvert depuis le Profil

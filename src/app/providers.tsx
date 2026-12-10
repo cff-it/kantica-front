@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom';
 import { Toaster } from '@/components/common/toaster';
 import { authKeys } from '@/features/auth';
 import { setUnauthorizedHandler } from '@/lib/api-client';
+import { subscribeToAuthTokenChanges } from '@/lib/auth-token';
 import { paths } from '@/lib/paths';
 import { queryClient } from '@/lib/query-client';
 
@@ -27,6 +28,16 @@ export function Providers() {
 
     return () => setUnauthorizedHandler(null);
   }, []);
+
+  useEffect(
+    // Session ouverte ou fermée hors de ce document (autre onglet, ou pendant
+    // que la page attendait dans le cache des pages précédentes) : le compte
+    // et les données affichés ne sont plus ceux du jeton rangé, que les
+    // prochaines requêtes enverraient. La page se recharge sur la session du
+    // navigateur (KAN-2).
+    () => subscribeToAuthTokenChanges(() => window.location.reload()),
+    [],
+  );
 
   return (
     <ThemeProvider
