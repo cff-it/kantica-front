@@ -1967,19 +1967,37 @@ du mot de passe oublié et des « Préférences ». Section du même nom dans `k
   mène à `/songs`) ; liaison par l'écran de confirmation (compte lié, répertoire) ; création d'un compte par Facebook
   (compte en attente, fiche de choriste) ; `npm run lint`, `npm run build`.
 
-  **Non vérifié** : une vraie connexion par Google et par Facebook (aucune clé créée au 10 décembre 2026 : le client Google
-  et l'application Meta se créent avec l'utilisateur), donc leurs vraies pages d'autorisation, un refus réel et le retour
-  depuis l'application Facebook d'un téléphone ; un vrai retour arrière du navigateur depuis la page du fournisseur ; un
-  lecteur d'écran réel ; le hors-ligne (`networkMode: 'always'`) ; pour la session changée ailleurs : une page réellement
-  rendue par le cache des pages précédentes, un onglet gelé par un téléphone, et le rechargement refusé par un formulaire
-  modifié.
+  **Vérifié avec les vrais Google et Facebook, en local** (10 décembre 2026, clés créées ce jour-là : voir la section du
+  même nom dans `kantica-back/CLAUDE.md` ; front sur `http://localhost:5175`, Chrome de l'utilisateur à 1568 px, en
+  sombre ; il a fait lui-même chaque geste chez les fournisseurs) :
+  - `/login` avec les deux boutons ; « Continuer avec Google » mène à la page « Sélectionnez un compte » de Google
+    (« Accéder à l'application Kantica »), « Continuer avec Facebook » à la fenêtre de consentement de Facebook ;
+  - première connexion, par chacun : retour sur `/auth/:provider/callback`, « Créer votre compte ? » avec le nom et
+    l'adresse rendus par le fournisseur, rien de créé avant l'appui, puis `/register/profile` ; relevé pour Google :
+    adresse de la page sans code ni `state`, demande effacée, nom et prénoms repris de Google ;
+  - reconnexion, par chacun : session ouverte sans confirmation, puis l'écran du compte (fiche de choriste pour un compte
+    en attente) ; Google redemande de choisir le compte, Facebook de continuer (« Continuer en tant que … ») ;
+  - « Comptes liés » : compte créé par Facebook, sans bouton « Délier » et avec la phrase du seul moyen de connexion ;
+    « Lier » Google : retour sur « Comptes liés », « Délier » sur les deux lignes ; « Délier » Google : fenêtre (adresse
+    citée), toast « Compte Google délié. », focus rendu à « Lier mon compte Google », session gardée.
+
+  **Non vérifié** : avec les vrais fournisseurs, un refus réel, la liaison à un compte existant depuis l'écran de
+  connexion (d'un appui ou par mot de passe), « Adresse email manquante », la liaison de Facebook depuis « Comptes
+  liés », le retour depuis l'application Facebook d'un téléphone, et ces écrans à 390 px ou en clair (vus avec le faux
+  fournisseur seulement) ; un vrai retour arrière du navigateur depuis la page du fournisseur ; un lecteur d'écran
+  réel ; le hors-ligne (`networkMode: 'always'`) ; pour la session changée ailleurs : une page réellement rendue par le
+  cache des pages précédentes, un onglet gelé par un téléphone, et le rechargement refusé par un formulaire modifié.
 
   **Préprod** : en ligne depuis la fusion (contrôlé par `/version.txt` le 10 décembre 2026 : front `a1aff38`, back
   `efa6ecc` ; code servi relu : « Continuer avec », « Comptes liés » et `/profile/linked-accounts` dans le script de
-  l'application). Aucune clé n'y est configurée : `GET /api/auth/providers` rend une liste vide, et les écrans de
-  connexion et d'inscription, revus, n'ont ni bouton ni séparateur. Le front a été en ligne environ cinq minutes avant
-  le back : la même route répondait alors 404, et les deux écrans s'affichaient de même. Non revus en préprod : la ligne
-  « Comptes liés » du Profil (aucune connexion faite) et tout parcours avec un fournisseur (aucune clé).
+  l'application). Sans clés, `GET /api/auth/providers` rendait une liste vide, et les écrans de connexion et
+  d'inscription, revus, n'avaient ni bouton ni séparateur ; le front a été en ligne environ cinq minutes avant le back :
+  la même route répondait alors 404, et les deux écrans s'affichaient de même. **Les clés y sont depuis le 10 décembre
+  2026 au soir** (variables du back, collées par l'utilisateur) : la route rend les deux fournisseurs à travers le proxy
+  du front ; avec une session admin déjà ouverte, la ligne « Comptes liés » du Profil et l'écran « Comptes liés »
+  (Google et Facebook « Non lié », chacun avec « Lier ») s'affichent (1568 px, en clair). Non revus en préprod : l'écran
+  de connexion avec ses boutons (une session était ouverte dans le navigateur) et tout parcours avec un fournisseur
+  (l'utilisateur a choisi de ne pas le faire le 10 décembre 2026).
 
 ## Répertoire
 
