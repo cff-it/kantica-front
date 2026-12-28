@@ -4,6 +4,8 @@ import type { DocumentDetail } from '../types';
 
 export type SetDocumentPublicationVariables = {
   uuid: string;
+  // Version affichée : dépassée, le back répond 409.
+  version: number;
   published: boolean;
 };
 
@@ -11,11 +13,12 @@ export type SetDocumentPublicationVariables = {
 // encore vide.
 export async function setDocumentPublication({
   uuid,
+  version,
   published,
 }: SetDocumentPublicationVariables): Promise<DocumentDetail> {
   const { data } = await apiClient.put<{ data: DocumentDetail }>(
     `/documents/${uuid}/publication`,
-    { published },
+    { published, version },
   );
 
   return data.data;

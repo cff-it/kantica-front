@@ -76,7 +76,8 @@ export function cleanPastedHtml(html: string): string {
   body
     .querySelectorAll('b[id^="docs-internal-guid"]')
     .forEach((wrapper) => wrapper.replaceWith(...wrapper.childNodes));
-  // Paragraphes vides de Word (`<o:p>&nbsp;</o:p>`).
+  // Ce qui n'est pas du texte. Les lignes vides de Word restent : elles aèrent
+  // le document comme dans l'original.
   body.querySelectorAll('style, script, title, meta').forEach((node) => node.remove());
   convertWordLists(body);
 

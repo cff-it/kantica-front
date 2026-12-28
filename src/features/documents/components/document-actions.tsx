@@ -64,7 +64,11 @@ export function DocumentActions({ document }: { document: DocumentDetail }) {
     if (refusal) {
       toast.error(refusal);
     } else {
-      replace.mutate({ uuid: document.uuid, file });
+      replace.mutate({
+        uuid: document.uuid,
+        version: document.version,
+        file,
+      });
     }
   };
 
@@ -87,7 +91,11 @@ export function DocumentActions({ document }: { document: DocumentDetail }) {
         aria-disabled={busy}
         aria-busy={publication.isPending || undefined}
         onClick={run(() =>
-          publication.mutate({ uuid: document.uuid, published: !published }),
+          publication.mutate({
+            uuid: document.uuid,
+            version: document.version,
+            published: !published,
+          }),
         )}
         className={BUTTON_CLASS}
       >

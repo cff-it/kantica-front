@@ -15,7 +15,7 @@ import { setDocumentPublication } from '../api/set-document-publication';
 import { updateDocumentContent } from '../api/update-document-content';
 import { updateDocumentInfo } from '../api/update-document-info';
 import { convertDocument } from '../convert-document';
-import { getDocumentErrorMessage } from '../errors';
+import { getDocumentErrorMessage, isConflictError } from '../errors';
 import { documentKeys } from '../keys';
 import type { DocumentDetail } from '../types';
 
@@ -25,6 +25,24 @@ function refreshDocument(queryClient: QueryClient, document: DocumentDetail) {
   queryClient.setQueryData(documentKeys.detail(document.uuid), document);
   void queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
   void queryClient.invalidateQueries({ queryKey: documentKeys.categories() });
+}
+
+// Échec d'une action de la page. Modifié entre-temps (409) : la dernière version
+// est relue, sinon l'action échouerait tant que la page reste ouverte.
+function showActionError(
+  queryClient: QueryClient,
+  uuid: string,
+  error: unknown,
+  fallback: string,
+) {
+  if (isConflictError(error)) {
+    void queryClient.invalidateQueries({ queryKey: documentKeys.detail(uuid) });
+    toast.error(
+      'Ce document vient d\'être modifié par quelqu\'un d\'autre. Vérifiez sa dernière version, puis recommencez.',
+    );
+  } else {
+    toast.error(getDocumentErrorMessage(error, fallback));
+  }
 }
 
 // `networkMode: 'always'` : hors ligne, l'échec s'affiche tout de suite. Les
@@ -70,12 +88,12 @@ export function useReplaceDocumentFile() {
       refreshDocument(queryClient, document);
       toast.success('PDF remplacé.');
     },
-    onError: (error) =>
-      toast.error(
-        getDocumentErrorMessage(
-          error,
-          'Impossible de remplacer le PDF. Réessayez.',
-        ),
+    onError: (error, { uuid }) =>
+      showActionError(
+        queryClient,
+        uuid,
+        error,
+        'Impossible de remplacer le PDF. Réessayez.',
       ),
   });
 }
@@ -94,12 +112,12 @@ export function useSetDocumentPublication() {
           : 'Document repassé en brouillon : les membres ne le voient plus.',
       );
     },
-    onError: (error) =>
-      toast.error(
-        getDocumentErrorMessage(
-          error,
-          'Impossible de changer la publication. Réessayez.',
-        ),
+    onError: (error, { uuid }) =>
+      showActionError(
+        queryClient,
+        uuid,
+        error,
+        'Impossible de changer la publication. Réessayez.',
       ),
   });
 }

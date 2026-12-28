@@ -4357,6 +4357,7 @@ conduite) et les informations pratiques des événements. Tous lisent ; le droit
   - Enregistrement **volontaire** (bouton ou Ctrl+S), et non automatique : le texte d'un document publié est aussitôt lu.
     `useUnsavedChangesGuard` protège la sortie.
   - Document modifié ailleurs (409) : `ConflictDialog`, revenir à son texte, ouvrir la dernière version ou la remplacer.
+    Publier et remplacer un PDF contrôlent aussi la version : la page relit alors le document.
     L'éditeur relit toujours le document à l'ouverture (`fresh` de `DocumentLoader`).
   - Extensions dans `editor-extensions.ts` : **les mêmes éléments que `DocumentContent` du back**, qui refuse les autres. Tout
     ajout se fait aux quatre endroits : ici, `DocumentContentView`, `DocumentContent` et `DocumentHtml`.
