@@ -26,8 +26,8 @@ export type RightOption = {
   description: string;
 };
 
-// Les huit droits, dans l'ordre du back (PermissionName), avec les libellés du
-// cadrage du lot 7.
+// Les neuf droits, dans l'ordre du back (PermissionName), avec les libellés du
+// cadrage du lot 7 ; « Gérer la documentation » est venu après.
 export const RIGHT_OPTIONS: readonly RightOption[] = [
   {
     right: 'manage_songs',
@@ -68,6 +68,11 @@ export const RIGHT_OPTIONS: readonly RightOption[] = [
     right: 'track_dues',
     label: 'Suivre les cotisations',
     description: 'Cotisations des événements.',
+  },
+  {
+    right: 'manage_documents',
+    label: 'Gérer la documentation',
+    description: 'Rédiger, importer, classer et publier les documents.',
   },
 ];
 

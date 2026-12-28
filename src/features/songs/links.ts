@@ -49,14 +49,7 @@ export function getLinkLabel(url: string, type: SongLinkType): string {
   }
 }
 
-// « 1,2 Mo », « 340 Ko » : taille d'une partition.
-export function getFileSizeLabel(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
-  }
-
-  return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
-}
+export { getFileSizeLabel } from '@/lib/file-size';
 
 // Partition acceptée avant l'envoi (KAN-100), comme le back : PDF, JPEG ou PNG
 // de 10 Mo au plus, reconnu à son extension ou au type annoncé par le

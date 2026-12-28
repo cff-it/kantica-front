@@ -17,6 +17,8 @@
 - **Icônes** : lucide-react
 - **Glisser-déposer** : dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`), enveloppé dans
   `components/common/sortable-list.tsx` (KAN-93, voir « Listes triables ») : aucun écran ne l'importe directement
+- **Éditeur de documents** : TipTap (`@tiptap/*`), et pdf.js (`pdfjs-dist`) pour lire le texte d'un PDF ; seulement dans
+  `features/documents`, chargés à la demande (voir « Documentation »)
 - **Notifications** : sonner, enveloppé dans `components/common/toaster.tsx`
 - **Conteneurs** : Docker, nginx non-root en production (voir la section Docker)
 - **API** : back-end Laravel `kantica-back`, authentification Laravel Sanctum par jeton Bearer (le back
@@ -81,6 +83,8 @@ src/
 │   │                         # inscriptions et liste des inscrits (KAN-119) ; cotisations : bloc de la fiche, tableau
 │   │                         # d'un événement et « Mes cotisations » (KAN-120) ; historique des modifications de la
 │   │                         # fiche (KAN-123)
+│   ├── documents/            # « Documentation » : liste par catégorie, lecture, PDF importés, publication, catégories ;
+│   │                         # éditeur chargé à part par `lazy.ts` ; `EventDocumentsCard` (fiche d'un événement)
 │   └── attendance/           # Saisie des présences d'un événement (KAN-12, par UUID depuis KAN-118) ; Top 7 de la
 │                             # présence aux répétitions (KAN-3, KAN-122), Top 3 de l'animation (KAN-26), affiches à
 │                             # partager (KAN-16) ; historique de présence du membre (KAN-22)
@@ -133,7 +137,7 @@ src/
 │   │                         # (saisie « 10 000 ») ; cotisations des événements (KAN-120)
 │   ├── roles.ts              # hasAnyRole(), getHighestRole(), getRoleLabel(), ROLE_OPTIONS (libellés et
 │                             # couleurs des badges) : guards, navigation, carte de l'utilisateur, rôles
-│   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des huit droits), toggleRight() :
+│   ├── rights.ts             # hasRight(), hasAnyRight(), RIGHT_OPTIONS (libellés des neuf droits), toggleRight() :
 │                             # guards, navigation et actions selon les droits du compte (KAN-114)
 │   ├── names.ts              # getFullName(), getInitials() : prénom, nom et avatars
 │   ├── voices.ts             # Les 4 pupitres (S, A, T, B) : libellés et classes de couleur
@@ -141,6 +145,7 @@ src/
 │   ├── phone.ts              # Téléphones : liste des pays et drapeaux, saisie vers E.164, validation, affichage international
 │   ├── phone-schema.ts       # phonesSchema() : règle Zod d'un ou plusieurs numéros (auth) ; optionalPhonesSchema() : même
 │   │                         # règle, champ vide accepté (members)
+│   ├── file-size.ts          # getFileSizeLabel() : « 1,2 Mo », « 340 Ko » (partitions, documents)
 │   ├── sortable.ts           # Listes triables : moveItem(), annonces en français, consignes du clavier (KAN-93)
 │   ├── lyrics-size.ts        # Cran de la taille des paroles : gardé dans le navigateur, abonnements (KAN-25, KAN-103)
 │   ├── fullscreen.ts         # Plein écran de la page : demande, sortie, état (projection des diapositives, KAN-128)
@@ -300,7 +305,7 @@ pour une notification ; structure des messes, KAN-107).
 
 ### 6. Les droits sont gérés à deux niveaux
 
-Depuis KAN-114, un écran ou une action dépend d'un **droit** (`Right`, les huit droits de `rights` de `GET /api/me`), et
+Depuis KAN-114, un écran ou une action dépend d'un **droit** (`Right`, les neuf droits de `rights` de `GET /api/me`), et
 non plus du rôle : voir « Commissions et droits (KAN-114, lot 7) ».
 
 - **Routeur** : `RequireRight` (`app/guards.tsx`) bloque l'accès aux pages sans l'un des droits donnés ; `RequireRole`
@@ -540,6 +545,9 @@ plus du rôle.
 |---|---|
 | sans le droit « gérer les membres » (le Membre, au départ) | Répertoire, Messes, Événements, Profil |
 | avec le droit « gérer les membres » (le Bureau au départ, l'admin toujours) | Répertoire, Messes, Événements, Membres, Profil |
+
+**« Documentation »** n'est que dans la barre latérale (dès `lg`) : `tabbar: false` dans `nav-items.ts`. Un sixième onglet ne
+tiendrait pas sur 390 px ; sous `lg`, elle s'ouvre depuis Profil, « Vie de la chorale ».
 
 L'onglet « Événements » s'appelle **« Répétitions et événements »** (KAN-118, à la place de « Présences et
 Classements » : titre de l'écran, onglet du navigateur, barre latérale web) ; classements, saisie des présences et
@@ -1213,7 +1221,8 @@ Route `/profile` (`paths.profile`, `ProfilePage` de `features/profile`), maquett
   lien, chevron décoratif ; KAN-22, voir « Historique de présence ») ; Vie de la chorale : « Événements » (« Répétitions,
   messes, concerts », `ProfileLinkRow` vers la liste des événements, KAN-118) et « Mes cotisations » (« Cotisations des
   événements, reste à payer », `ProfileLinkRow` vers `/profile/dues`, KAN-120 : il remplace la ligne « Paiements » au
-  badge « Bientôt », et `ProfileSoonRow` a disparu avec elle). Réglages (KAN-103) : « Modifier ma
+  badge « Bientôt », et `ProfileSoonRow` a disparu avec elle) et « Documentation » (vers `/documents`, seul accès sous
+  `lg`). Réglages (KAN-103) : « Modifier ma
   fiche » (`/profile/edit`, retour au Profil) et « Préférences » (`/profile/preferences`), deux `ProfileLinkRow` avec
   une phrase sous le libellé, « Comptes liés » (« Connexion avec Google ou Facebook », `/profile/linked-accounts`,
   KAN-2 : affichée seulement quand le back propose un fournisseur ou que le compte en a un de lié,
@@ -1377,7 +1386,7 @@ comme une messe (KAN-105) : son numéro se devine en comptant.
 
 ## Commissions et droits (KAN-114, lot 7)
 
-Décisions du cadrage du lot 7 (4 décembre 2026) : **huit droits d'accès** ; les droits d'un compte sont **ceux de son rôle
+Décisions du cadrage du lot 7 (4 décembre 2026) : **huit droits d'accès**, neuf depuis « Documentation » ; les droits d'un compte sont **ceux de son rôle
 plus ceux de ses commissions** ; **l'admin les a tous, toujours**. Le front masque, le back refuse. Aucune maquette : écrans
 faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Livrets ».
 
@@ -1403,6 +1412,7 @@ faits d'après le besoin, sur le modèle de « Gestion des rôles » et de « Li
   | Gérer les événements (`manage_events`) | « Nouvel événement » et « Réglages » de « Répétitions et événements » (KAN-117, KAN-118) ; « Modifier », « Annuler l'événement » ou « Rétablir l'événement », « Supprimer » de la fiche ; « Réglages des événements » (types, lieux) ; « Voir les inscrits » de tout événement (KAN-119 ; le responsable voit ceux du sien) ; « Historique des modifications » de la fiche de tout événement (KAN-123 ; le responsable voit celui du sien) |
   | Saisir les présences (`record_attendances`) | onglet « À saisir » de la liste des événements, « Saisir les présences » ou « Corriger les présences » de la fiche (`can.record_attendances`), saisie d'un événement |
   | Suivre les cotisations (`track_dues`) | « Suivi des cotisations » du bloc « Cotisation » de la fiche, tableau des cotisations d'un événement (`/events/:uuid/dues`) : enregistrer et annuler les paiements (KAN-120) ; lignes des paiements dans l'historique des modifications d'un événement (KAN-123) |
+  | Gérer la documentation (`manage_documents`) | « Catégories », « Importer un PDF » et « Nouveau document » de la documentation, bloc « Gérer le document », éditeur, brouillons ; « Ajouter un document » sur la fiche d'un événement. Donné à aucun rôle au départ |
 
   Restent à l'admin seul (`RequireRole`, `RoleGuard`) : « Gestion des rôles », « Commissions et droits » et « Changer » le
   rôle sur la fiche d'un membre.
@@ -4326,6 +4336,48 @@ le modèle des autres blocs de la fiche et de « Mon historique de présence ».
   les cotisations (règles du back, couvertes par ses tests ; à l'écran, la phrase sans « des paiements ») ; l'écran d'un
   membre (l'API lui donne `can.view_history` faux : le bloc n'est pas monté) ; le 403, le 404 et une erreur réseau à
   l'écran ; un lecteur d'écran réel ; un vrai téléphone.
+
+## Documentation
+
+Validé le 28 décembre 2026, sans maquette. Les documents que tous les membres doivent connaître (statuts, règlement, codes de
+conduite) et les informations pratiques des événements. Tous lisent ; le droit **« gérer la documentation »**
+(`manage_documents`) ouvre la gestion, et le back refuse les autres. Feature `features/documents`.
+
+- **Liste** (`/documents`) : documents par catégorie, recherche (titre, description, événement, sans accents) et filtre par
+  catégorie, gardés dans l'adresse (`?q=`, `?category=`). Le back envoie tout en une fois : le filtre se fait à l'écran.
+- **Lecture** (`/documents/:uuid`) : texte et « Télécharger le PDF » (fabriqué par le back), ou « Ouvrir le PDF » pour un PDF
+  importé (adresse signée, nouvel onglet ; relue toutes les 5 minutes, celle d'un brouillon en dure 10). `DocumentContentView`
+  écrit le texte en éléments React, **sans HTML injecté ni TipTap** : les membres ne chargent pas l'éditeur.
+- **Gestion** (`DocumentActions`) : « Publier » ou « Repasser en brouillon » (un brouillon est invisible des membres), « Modifier
+  le texte », « Titre et classement », « Supprimer » ; pour un PDF importé, « Remplacer le PDF » et « Créer une version
+  modifiable ». Ajout, informations et catégories s'ouvrent en fenêtres.
+- **Éditeur** (`/documents/:uuid/edit`, `lazy.ts`, environ 485 Ko à part) : styles de titre, taille, gras, italique, souligné,
+  barré, couleurs, listes et retraits, alignement, lien, citation, tableau (cellules fusionnées, largeurs), ligne, saut de
+  page. Sous `lg`, l'essentiel sur une ligne et « Plus d'outils » pour le reste.
+  - Enregistrement **volontaire** (bouton ou Ctrl+S), et non automatique : le texte d'un document publié est aussitôt lu.
+    `useUnsavedChangesGuard` protège la sortie.
+  - Document modifié ailleurs (409) : `ConflictDialog`, revenir à son texte, ouvrir la dernière version ou la remplacer.
+    L'éditeur relit toujours le document à l'ouverture (`fresh` de `DocumentLoader`).
+  - Extensions dans `editor-extensions.ts` : **les mêmes éléments que `DocumentContent` du back**, qui refuse les autres. Tout
+    ajout se fait aux quatre endroits : ici, `DocumentContentView`, `DocumentContent` et `DocumentHtml`.
+  - Collage (`paste-html.ts`) : les listes de Word, collées en paragraphes, redeviennent des listes ; le noir et la taille
+    courante ne sont pas gardés.
+- **Version modifiable d'un PDF** (`convert-document.ts`, `pdf-content.ts`) : pdf.js lit le texte dans le navigateur, les titres
+  sont devinés à la taille, et un nouveau document en brouillon est créé ; l'original ne change pas. Ni mise en page, ni
+  tableaux, ni images. PDF scanné : « Aucun texte trouvé ». pdf.js est chargé à cet instant seulement (environ 1,7 Mo) ; son worker
+  passe par `?worker`, qui donne un fichier `.js` (le `.mjs` d'origine dépendrait des types MIME de nginx).
+- **Feuille toujours claire** : `.theme-light` (`index.css`) garde les couleurs claires en mode sombre, sinon les couleurs du
+  texte y seraient illisibles. Ne pas y mettre de classes `dark:`. Aspect du texte : `.document-content`, partagé par
+  l'éditeur et la lecture. Le texte courant fait 11 points dans le PDF et 16 px à l'écran.
+- **Événement** : un document de la catégorie « Événementiel » (`code` `event`) peut être lié à un événement (les 20 prochains ou
+  les 20 derniers) ; il s'affiche dans le bloc « Documents » de sa fiche (`EventDocumentsCard`). `features/events` importe
+  `features/documents`, jamais l'inverse : la liste des événements est lue par l'API de la documentation.
+- **Dépendances ajoutées** : `@tiptap/*` et `pdfjs-dist` : reconstruire le conteneur de dev (voir « Docker »).
+- **Vérifié** : types, lint, build ; contre le vrai back local (SQLite), à 1440 px en clair et 390 px en sombre, comptes d'une
+  commission ayant le droit et d'un membre : import, version modifiable, PDF sans texte, fichier refusé, collage au format de
+  Word, enregistrement, conflit, sortie sans enregistrer, publication, téléchargement, document d'un événement, catégories,
+  suppression ; membre sans action ni brouillon, éditeur refusé.
+- **Non vérifié** : le neuvième droit sur l'écran « Commissions et droits », les fenêtres à 1440 px, un collage depuis le vrai Word, un vrai téléphone (clavier affiché), un lecteur d'écran, la préprod.
 
 ## Saisie des présences et classements
 

@@ -23,7 +23,9 @@ export function AppLayout() {
 
   const { data: user } = useCurrentUser();
   const items = NAV_ITEMS.filter(
-    (item) => !item.rights || hasAnyRight(user, item.rights),
+    (item) =>
+      item.tabbar !== false &&
+      (!item.rights || hasAnyRight(user, item.rights)),
   );
 
   return (

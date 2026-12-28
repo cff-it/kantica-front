@@ -16,6 +16,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { EventDocumentsCard } from '@/features/documents';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 import { isForbiddenError, isNotFoundError } from '@/lib/api-errors';
 import { getEventAttendancesPath } from '@/lib/paths';
@@ -328,6 +329,7 @@ export function EventDetailView({ event, listPath }: EventDetailViewProps) {
       >
         <div className="space-y-6">
           <EventInfoCard event={event} />
+          <EventDocumentsCard event={event} />
           <EventSubscriptionCard event={event} listPath={listPath} />
           <EventDuesCard event={event} listPath={listPath} />
         </div>

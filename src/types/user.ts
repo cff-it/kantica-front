@@ -4,7 +4,7 @@
 // Valeurs de l'enum RoleName du back.
 export type Role = 'admin' | 'bureau' | 'membre';
 
-// Valeurs de l'enum PermissionName du back (KAN-114), dans son ordre : les huit
+// Valeurs de l'enum PermissionName du back (KAN-114), dans son ordre : les neuf
 // droits d'accès. Un compte a ceux de son rôle et ceux de ses commissions ;
 // l'admin les a tous.
 export type Right =
@@ -15,7 +15,8 @@ export type Right =
   | 'manage_members'
   | 'manage_events'
   | 'record_attendances'
-  | 'track_dues';
+  | 'track_dues'
+  | 'manage_documents';
 
 // Commission d'un compte (KAN-114) : fiche d'un membre.
 export type UserCommission = {

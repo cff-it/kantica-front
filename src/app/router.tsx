@@ -20,6 +20,7 @@ import {
   ResetPasswordPage,
   SocialCallbackPage,
 } from '@/features/auth';
+import { DocumentPage, DocumentsListPage } from '@/features/documents';
 import {
   EventDuesPage,
   EventPage,
@@ -322,6 +323,32 @@ const routes: RouteObject[] = [
                 path: paths.massesConfig,
                 element: <MassesConfigPage />,
                 handle: { title: 'Réglages des messes' },
+              },
+            ],
+          },
+          {
+            // « Documentation » : tous les rôles ; les brouillons et la gestion
+            // avec le droit « gérer la documentation ».
+            path: paths.documents,
+            element: <DocumentsListPage />,
+            handle: { title: 'Documentation' },
+          },
+          {
+            path: paths.document,
+            element: <DocumentPage />,
+            handle: { title: 'Document' },
+          },
+          {
+            // Éditeur d'un document : chargé à part, à la première visite.
+            element: <RequireRight rights={['manage_documents']} />,
+            children: [
+              {
+                path: paths.documentEdit,
+                lazy: lazyRoute(
+                  async () =>
+                    (await import('@/features/documents/lazy')).DocumentEditPage,
+                ),
+                handle: { title: 'Modifier le document' },
               },
             ],
           },
