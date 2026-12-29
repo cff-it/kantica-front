@@ -27,8 +27,13 @@
  * Les noms des variables suivent la convention shadcn/ui : les composants
  * ajoutés par la CLI shadcn héritent donc automatiquement de la charte.
  * Aucune couleur en dur dans les composants : toujours passer par ces tokens.
+ *
+ * `.theme-light` rend les couleurs claires à une partie de l'écran en mode
+ * sombre : la feuille d'un document, dont les couleurs choisies ou collées dans
+ * le texte seraient illisibles sur fond sombre.
  */
-:root {
+:root,
+.theme-light {
   --radius: 0.75rem;
 
   /* Mode clair */
@@ -312,5 +317,123 @@
   h2,
   h3 {
     @apply font-heading font-semibold;
+  }
+}
+
+/* Texte d'un document : le même aspect dans l'éditeur, à la lecture et, à
+   l'échelle près, dans son PDF (`resources/views/exports/document.blade.php` du
+   back). L'éditeur écrit `h1` à `h3` ; la page de lecture, dont le titre est
+   déjà un `h1`, `h2` à `h4` avec `data-level`. */
+@layer components {
+  .theme-light {
+    color: var(--foreground);
+    color-scheme: light;
+  }
+
+  .document-content {
+    @apply text-base leading-relaxed wrap-anywhere;
+
+    & > * + * {
+      @apply mt-3;
+    }
+
+    & :is(h1, h2, h3, h4) {
+      @apply mt-6 leading-tight text-role-admin;
+    }
+
+    & > :first-child {
+      @apply mt-0;
+    }
+
+    & :is(h1:not([data-level]), [data-level='1']) {
+      @apply text-2xl;
+    }
+
+    & :is(h2:not([data-level]), [data-level='2']) {
+      @apply text-xl;
+    }
+
+    & :is(h3:not([data-level]), [data-level='3']) {
+      @apply text-lg;
+    }
+
+    & ul {
+      @apply list-disc pl-6;
+    }
+
+    & ul ul {
+      list-style-type: circle;
+    }
+
+    & ol {
+      @apply list-decimal pl-7;
+    }
+
+    & li + li,
+    & li > * + * {
+      @apply mt-1;
+    }
+
+    & blockquote {
+      @apply border-l-4 pl-4 text-muted-foreground;
+    }
+
+    & blockquote > * + * {
+      @apply mt-2;
+    }
+
+    & hr {
+      @apply my-5 border-t border-input;
+    }
+
+    & a {
+      @apply text-link underline underline-offset-2;
+    }
+
+    & mark {
+      color: inherit;
+    }
+
+    & :is(.tableWrapper, .document-table) {
+      @apply my-4 overflow-x-auto;
+    }
+
+    & table {
+      @apply w-full border-collapse;
+    }
+
+    & :is(td, th) {
+      @apply relative min-w-12 border border-input px-3 py-2 text-left align-top;
+    }
+
+    & th {
+      @apply bg-muted font-semibold;
+    }
+
+    & :is(td, th) > * + * {
+      @apply mt-1;
+    }
+
+    /* Éditeur : saut de page, élément ou cellules choisis, poignée de largeur
+       d'une colonne. */
+    & .document-page-break {
+      @apply my-6 border-t-2 border-dashed border-input pt-1 text-center text-sm text-muted-foreground;
+    }
+
+    & .ProseMirror-selectednode {
+      @apply rounded-sm outline-2 outline-ring;
+    }
+
+    & .selectedCell {
+      @apply bg-secondary;
+    }
+
+    & .column-resize-handle {
+      @apply pointer-events-none absolute top-0 -right-0.5 bottom-0 w-1 bg-ring;
+    }
+
+    &.resize-cursor {
+      cursor: col-resize;
+    }
   }
 }

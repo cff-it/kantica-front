@@ -16,7 +16,8 @@ import {
 // « Mon profil » (maquettes 06-Administration-et-navigation/03-Profil).
 // « Mon historique de présence » ouvre l'historique (KAN-22) ; « Événements »
 // ouvre « Répétitions et événements » (KAN-118) ; « Mes cotisations » (KAN-120)
-// remplace la ligne « Paiements » de la maquette. Réglages : « Modifier ma
+// remplace la ligne « Paiements » de la maquette ; « Documentation » n'a pas
+// d'onglet sur mobile, c'est là qu'elle s'ouvre. Réglages : « Modifier ma
 // fiche » (fiche de choriste, retour au Profil) et « Préférences » (KAN-103),
 // « Comptes liés » (KAN-2, quand le back propose Google ou Facebook, ou que le
 // compte en a un de lié), puis « Mode sombre ». « Gestion des rôles », fonction
@@ -60,6 +61,11 @@ export function ProfilePage() {
             label="Mes cotisations"
             description="Cotisations des événements, reste à payer"
             to={paths.myDues}
+          />
+          <ProfileLinkRow
+            label="Documentation"
+            description="Statuts, règlement, informations pratiques"
+            to={paths.documents}
           />
         </ProfileSection>
         <ProfileSection title="Réglages">

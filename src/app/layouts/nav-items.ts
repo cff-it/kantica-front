@@ -2,6 +2,7 @@ import {
   BookOpen,
   CalendarCheck,
   CalendarDays,
+  FileText,
   UserRound,
   Users,
   type LucideIcon,
@@ -23,6 +24,9 @@ export type NavItem = {
   // `false` : absent de la barre latérale du grand écran (le profil s'ouvre
   // depuis la carte de l'utilisateur, en bas de la barre).
   sidebar?: false;
+  // `false` : absent de la barre d'onglets mobile, déjà pleine avec cinq onglets
+  // (la documentation s'y ouvre depuis le Profil).
+  tabbar?: false;
 };
 
 // Onglets de la barre de navigation, dans l'ordre de la maquette
@@ -39,6 +43,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Répétitions et événements',
     shortLabel: 'Événements',
     icon: CalendarCheck,
+  },
+  {
+    to: paths.documents,
+    label: 'Documentation',
+    icon: FileText,
+    tabbar: false,
   },
   {
     to: paths.members,

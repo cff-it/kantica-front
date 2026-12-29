@@ -88,6 +88,13 @@ export const paths = {
   legacyRankings: '/rankings',
   legacyAttendances: '/rankings/attendances',
   legacyEventAttendances: '/rankings/attendances/:id',
+  // « Documentation » : les documents que tous les membres doivent connaître, par
+  // catégorie.
+  documents: '/documents',
+  // Page d'un document, par son UUID.
+  document: '/documents/:uuid',
+  // Éditeur du texte d'un document : droit « gérer la documentation ».
+  documentEdit: '/documents/:uuid/edit',
   members: '/members',
   // Import Excel : le segment fixe `import` l'emporte sur `:uuid` de `member`.
   membersImport: '/members/import',
@@ -212,6 +219,16 @@ export function getEventSubscriptionsPath(uuid: string): string {
 // motif de la route).
 export function getEventDuesPath(uuid: string): string {
   return `${getEventPath(uuid)}/dues`;
+}
+
+// Chemin d'un document (`paths.document` est le motif de la route).
+export function getDocumentPath(uuid: string): string {
+  return `${paths.documents}/${uuid}`;
+}
+
+// Chemin de l'éditeur d'un document (`paths.documentEdit` est le motif).
+export function getDocumentEditPath(uuid: string): string {
+  return `${getDocumentPath(uuid)}/edit`;
 }
 
 // Onglet « À saisir » de la liste des événements (KAN-118), qui remplace
